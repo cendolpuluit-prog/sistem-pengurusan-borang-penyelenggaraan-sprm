@@ -4354,7 +4354,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                     </td>
                     <td class="flex gap-8">
                       <a href="#" role="button" class="btn btn-outline btn-sm btn-icon" @click.prevent="openEquipHistory('cameras',c)" title="Sejarah PM/CM">🕐</a>
-                      <button v-if="canEditEquip || c._temp" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('cameras',c._idx)" :title="c._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(c,'cameras')}" @click="openRmaFromEquip('cameras',c._idx)" :title="rmaBtnTitle(c,'cameras')">📦</button>
+                      <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('cameras',c._idx)" :title="c._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(c,'cameras')}" @click="openRmaFromEquip('cameras',c._idx)" :title="rmaBtnTitle(c,'cameras')">📦</button>
                       <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="editEquipItem('cameras',c._idx)" title="Edit">✏️</button>
                       <button v-if="canEditEquip" class="btn btn-danger btn-sm btn-icon" @click="removeItem(selSite.id,'cameras',c._idx)" title="Padam">🗑</button>
                     </td>
@@ -4421,6 +4421,12 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
               <template v-if="canViewCredentials">
                 <div class="form-group"><label>Username Akses <span class="text-muted text-sm">(pilihan)</span></label><input class="form-control" v-model="nNVR.accessUser" autocomplete="off"></div>
                 <div class="form-group"><label>Password Akses <span class="text-muted text-sm">(pilihan)</span></label><input class="form-control" type="password" v-model="nNVR.accessPw" autocomplete="new-password"></div>
+                <!-- BMC (e.g. Bosch servers): its own IP + the unique login on the label at the back of the unit. Team reference only — never printed in a borang. -->
+                <template v-if="currentProject!=='vir'">
+                  <div class="form-group"><label>🔐 BMC IP <span class="text-muted text-sm">(pilihan)</span></label><input class="form-control" v-model="nNVR.bmcIp" placeholder="cth: 192.168.0.200" autocomplete="off"></div>
+                  <div class="form-group"><label>BMC Username <span class="text-muted text-sm">(pilihan)</span></label><input class="form-control" v-model="nNVR.bmcUser" placeholder="cth: admin" autocomplete="off"></div>
+                  <div class="form-group"><label>BMC Password <span class="text-muted text-sm">(pilihan — label di belakang server)</span></label><input class="form-control" type="password" v-model="nNVR.bmcPw" autocomplete="new-password"></div>
+                </template>
               </template>
             </div>
             <div class="flex gap-8">
@@ -4439,7 +4445,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
             </div>
             <div class="tbl-wrap">
               <table class="equip-table equip-table-sticky equip-tbl-nvr">
-                <thead><tr><th style="width:30px"><input type="checkbox" :disabled="!canEditEquip" :checked="isEquipAllSelected('nvr')" @change="toggleEquipSelectAll('nvr')"></th><th>#</th><th class="th-sort" @click="toggleEquipSort('nvr','name')">Nama<span class="sort-ind" :class="{on:equipSort.nvr.key==='name'}">{{equipSortIcon('nvr','name')}}</span></th><th class="th-sort" @click="toggleEquipSort('nvr','type')">Jenis<span class="sort-ind" :class="{on:equipSort.nvr.key==='type'}">{{equipSortIcon('nvr','type')}}</span></th><th>Peranan</th><th class="th-sort" @click="toggleEquipSort('nvr','brand')">Brand<span class="sort-ind" :class="{on:equipSort.nvr.key==='brand'}">{{equipSortIcon('nvr','brand')}}</span></th><th class="th-sort" @click="toggleEquipSort('nvr','model')">Model<span class="sort-ind" :class="{on:equipSort.nvr.key==='model'}">{{equipSortIcon('nvr','model')}}</span></th><th class="th-sort" @click="toggleEquipSort('nvr','serial')">No. Siri<span class="sort-ind" :class="{on:equipSort.nvr.key==='serial'}">{{equipSortIcon('nvr','serial')}}</span></th><th class="th-sort" @click="toggleEquipSort('nvr','ip')">IP<span class="sort-ind" :class="{on:equipSort.nvr.key==='ip'}">{{equipSortIcon('nvr','ip')}}</span></th><th v-if="currentProject!=='vir'">Lesen Kamera</th><th>Nota</th><th v-if="canViewCredentials">Username</th><th v-if="canViewCredentials">Password</th><th>Tindakan</th></tr></thead>
+                <thead><tr><th style="width:30px"><input type="checkbox" :disabled="!canEditEquip" :checked="isEquipAllSelected('nvr')" @change="toggleEquipSelectAll('nvr')"></th><th>#</th><th class="th-sort" @click="toggleEquipSort('nvr','name')">Nama<span class="sort-ind" :class="{on:equipSort.nvr.key==='name'}">{{equipSortIcon('nvr','name')}}</span></th><th class="th-sort" @click="toggleEquipSort('nvr','type')">Jenis<span class="sort-ind" :class="{on:equipSort.nvr.key==='type'}">{{equipSortIcon('nvr','type')}}</span></th><th>Peranan</th><th class="th-sort" @click="toggleEquipSort('nvr','brand')">Brand<span class="sort-ind" :class="{on:equipSort.nvr.key==='brand'}">{{equipSortIcon('nvr','brand')}}</span></th><th class="th-sort" @click="toggleEquipSort('nvr','model')">Model<span class="sort-ind" :class="{on:equipSort.nvr.key==='model'}">{{equipSortIcon('nvr','model')}}</span></th><th class="th-sort" @click="toggleEquipSort('nvr','serial')">No. Siri<span class="sort-ind" :class="{on:equipSort.nvr.key==='serial'}">{{equipSortIcon('nvr','serial')}}</span></th><th class="th-sort" @click="toggleEquipSort('nvr','ip')">IP<span class="sort-ind" :class="{on:equipSort.nvr.key==='ip'}">{{equipSortIcon('nvr','ip')}}</span></th><th v-if="currentProject!=='vir'">Lesen Kamera</th><th>Nota</th><th v-if="canViewCredentials">Username</th><th v-if="canViewCredentials">Password</th><th v-if="canViewCredentials && currentProject!=='vir'">BMC</th><th>Tindakan</th></tr></thead>
                 <tbody>
                   <tr v-for="(n,i) in equipView.nvr" :key="n._uid||n._idx" :class="[{'highlight-row':equipEditIdx.nvr===n._idx}, equipRowFx(n)]" :data-equip-uid="n._uid">
                     <td><input type="checkbox" :disabled="!canEditEquip" :checked="equipSelected.nvr.has(n._uid)" @change="toggleEquipRow('nvr',n._uid)"></td>
@@ -4449,9 +4455,16 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                       <span>{{n.accessPw ? (revealedPw.nvr.has(n._uid) ? n.accessPw : '••••••') : '-'}}</span>
                       <a href="#" role="button" v-if="n.accessPw" class="btn btn-outline btn-sm btn-icon" @click.prevent="togglePwReveal('nvr',n._uid)" :title="revealedPw.nvr.has(n._uid)?'Sembunyi':'Papar'">{{revealedPw.nvr.has(n._uid)?'🙈':'👁'}}</a><a href="#" role="button" v-if="n.accessPw" class="btn btn-outline btn-sm btn-icon" @click.prevent="copyToClipboard(n.accessPw, $event)" title="Salin kata laluan">📋</a>
                     </td>
+                    <td v-if="canViewCredentials && currentProject!=='vir'" style="font-size:.8rem;white-space:nowrap">
+                      <template v-if="n.bmcIp || n.bmcUser || n.bmcPw">
+                        <div v-if="n.bmcIp" class="mono-data">{{n.bmcIp}}</div>
+                        <div class="flex items-center gap-8"><span>{{n.bmcUser||'-'}} / {{n.bmcPw ? (revealedPw.nvr.has('bmc:'+n._uid) ? n.bmcPw : '••••••') : '-'}}</span><a href="#" role="button" v-if="n.bmcPw" class="btn btn-outline btn-sm btn-icon" @click.prevent="togglePwReveal('nvr','bmc:'+n._uid)" :title="revealedPw.nvr.has('bmc:'+n._uid)?'Sembunyi':'Papar password BMC'">{{revealedPw.nvr.has('bmc:'+n._uid)?'🙈':'👁'}}</a><a href="#" role="button" v-if="n.bmcPw" class="btn btn-outline btn-sm btn-icon" @click.prevent="copyToClipboard(n.bmcPw, $event)" title="Salin password BMC">📋</a></div>
+                      </template>
+                      <span v-else class="text-muted">-</span>
+                    </td>
                     <td class="flex gap-8">
                       <a href="#" role="button" class="btn btn-outline btn-sm btn-icon" @click.prevent="openEquipHistory('nvr',n)" title="Sejarah PM/CM">🕐</a>
-                      <button v-if="canEditEquip || n._temp" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('nvr',n._idx)" :title="n._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(n,'nvr')}" @click="openRmaFromEquip('nvr',n._idx)" :title="rmaBtnTitle(n,'nvr')">📦</button>
+                      <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('nvr',n._idx)" :title="n._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(n,'nvr')}" @click="openRmaFromEquip('nvr',n._idx)" :title="rmaBtnTitle(n,'nvr')">📦</button>
                       <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="editEquipItem('nvr',n._idx)" title="Edit">✏️</button>
                       <button v-if="canEditEquip" class="btn btn-danger btn-sm btn-icon" @click="removeItem(selSite.id,'nvr',n._idx)" title="Padam">🗑</button>
                     </td>
@@ -4536,7 +4549,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                     <td>{{gi+1}}</td><td><span class="equip-age-dot" :style="'background:'+equipAgeColor(h.installDate)" :title="equipAgeTitle(h.installDate)"></span>{{h.brand}} <span v-if="h.outOfScope" class="badge equip-oos-badge" title="Di luar skop penyelenggaraan kontrak — rekod sahaja">Luar Skop</span></td><td>{{h.model}} <span v-if="h._temp" class="badge equip-temp-badge" @click="openTempReplace('hdd',h._idx)" :title="tempBadgeTitle(h)">🔁 Sementara</span> <span v-if="isRecentEquip(h)" class="badge badge-green" style="font-size:.65rem">🆕 Baru</span> <span v-if="equipWarrantyOf(h,'hdd')" class="warr-shield" :class="'is-'+warrantyStatus(equipWarrantyOf(h,'hdd'))" :title="equipWarrantyTitle(equipWarrantyOf(h,'hdd'))" @click="openEquipWarranty(equipWarrantyOf(h,'hdd'))">🛡</span> <span v-if="isHighRiskEquip(h.brand,h.model)" class="badge badge-red badge-overdue-pulse" style="font-size:.65rem" :title="'Brand/model ini menyumbang '+highRiskEquipPct(h.brand,h.model)+'% daripada semua kegagalan CM direkodkan'">⚠️ Risiko Tinggi</span></td><td class="mono-data"><span v-if="h.serial" :class="{'ip-dup':equipSerialClash(h.serial,'hdd',h._uid||h._idx).length}" :title="serialCellTitle(h.serial,'hdd',h._uid||h._idx)">{{h.serial}}</span></td><td>{{h.capacity}}</td><td>{{h.totalUnit||1}}</td><td>{{h.config}}</td>
                     <td class="flex gap-8">
                       <a href="#" role="button" class="btn btn-outline btn-sm btn-icon" @click.prevent="openEquipHistory('hdd',h)" title="Sejarah PM/CM">🕐</a>
-                      <button v-if="canEditEquip || h._temp" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('hdd',h._idx)" :title="h._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(h,'hdd')}" @click="openRmaFromEquip('hdd',h._idx)" :title="rmaBtnTitle(h,'hdd')">📦</button>
+                      <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('hdd',h._idx)" :title="h._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(h,'hdd')}" @click="openRmaFromEquip('hdd',h._idx)" :title="rmaBtnTitle(h,'hdd')">📦</button>
                       <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="editEquipItem('hdd',h._idx)" title="Edit">✏️</button>
                       <button v-if="canEditEquip" class="btn btn-danger btn-sm btn-icon" @click="removeItem(selSite.id,'hdd',h._idx)" title="Padam">🗑</button>
                     </td>
@@ -4612,7 +4625,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                     </td>
                     <td class="flex gap-8">
                       <a href="#" role="button" class="btn btn-outline btn-sm btn-icon" @click.prevent="openEquipHistory('switches',s)" title="Sejarah PM/CM">🕐</a>
-                      <button v-if="canEditEquip || s._temp" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('switches',s._idx)" :title="s._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(s,'switches')}" @click="openRmaFromEquip('switches',s._idx)" :title="rmaBtnTitle(s,'switches')">📦</button>
+                      <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('switches',s._idx)" :title="s._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(s,'switches')}" @click="openRmaFromEquip('switches',s._idx)" :title="rmaBtnTitle(s,'switches')">📦</button>
                       <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="editEquipItem('switches',s._idx)" title="Edit">✏️</button>
                       <button v-if="canEditEquip" class="btn btn-danger btn-sm btn-icon" @click="removeItem(selSite.id,'switches',s._idx)" title="Padam">🗑</button>
                     </td>
@@ -4698,7 +4711,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                     </td>
                     <td class="flex gap-8">
                       <a href="#" role="button" class="btn btn-outline btn-sm btn-icon" @click.prevent="openEquipHistory('alarms',a)" title="Sejarah PM/CM">🕐</a>
-                      <button v-if="canEditEquip || a._temp" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('alarms',a._idx)" :title="a._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(a,'alarms')}" @click="openRmaFromEquip('alarms',a._idx)" :title="rmaBtnTitle(a,'alarms')">📦</button>
+                      <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('alarms',a._idx)" :title="a._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(a,'alarms')}" @click="openRmaFromEquip('alarms',a._idx)" :title="rmaBtnTitle(a,'alarms')">📦</button>
                       <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="editEquipItem('alarms',a._idx)" title="Edit">✏️</button>
                       <button v-if="canEditEquip" class="btn btn-danger btn-sm btn-icon" @click="removeItem(selSite.id,'alarms',a._idx)" title="Padam">🗑</button>
                     </td>
@@ -4833,7 +4846,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                     </td>
                     <td>{{fmtDateLoose(s.installDate)}}</td>
                     <td class="flex gap-8">
-                      <button v-if="canEditEquip || s._temp" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('servers',s._idx)" :title="s._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(s,'servers')}" @click="openRmaFromEquip('servers',s._idx)" :title="rmaBtnTitle(s,'servers')">📦</button>
+                      <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('servers',s._idx)" :title="s._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(s,'servers')}" @click="openRmaFromEquip('servers',s._idx)" :title="rmaBtnTitle(s,'servers')">📦</button>
                       <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="editEquipItem('servers',s._idx)" title="Edit">✏️</button>
                       <button v-if="canEditEquip" class="btn btn-danger btn-sm btn-icon" @click="removeItem(selSite.id,'servers',s._idx)" title="Padam">🗑</button>
                     </td>
@@ -4907,7 +4920,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                       <span v-else class="text-muted text-sm">-</span>
                     </td>
                     <td class="flex gap-8">
-                      <button v-if="canEditEquip || t._temp" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('tablets',t._idx)" :title="t._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(t,'tablets')}" @click="openRmaFromEquip('tablets',t._idx)" :title="rmaBtnTitle(t,'tablets')">📦</button>
+                      <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('tablets',t._idx)" :title="t._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(t,'tablets')}" @click="openRmaFromEquip('tablets',t._idx)" :title="rmaBtnTitle(t,'tablets')">📦</button>
                       <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="editEquipItem('tablets',t._idx)" title="Edit">✏️</button>
                       <button v-if="canEditEquip" class="btn btn-danger btn-sm btn-icon" @click="removeItem(selSite.id,'tablets',t._idx)" title="Padam">🗑</button>
                     </td>
@@ -4999,7 +5012,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                     </td>
                     <td class="flex gap-8">
                       <a href="#" role="button" class="btn btn-outline btn-sm btn-icon" @click.prevent="openEquipHistory('misc',m)" title="Sejarah PM/CM">🕐</a>
-                      <button v-if="canEditEquip || m._temp" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('misc',m._idx)" :title="m._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(m,'misc')}" @click="openRmaFromEquip('misc',m._idx)" :title="rmaBtnTitle(m,'misc')">📦</button>
+                      <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="openTempReplace('misc',m._idx)" :title="m._temp?'Unit asal / Pulihkan':'Ganti Sementara'">🔁</button><button v-if="canAddRma" class="btn btn-outline btn-sm btn-icon" :class="{'rma-open':rmaOpenFor(m,'misc')}" @click="openRmaFromEquip('misc',m._idx)" :title="rmaBtnTitle(m,'misc')">📦</button>
                       <button v-if="canEditEquip" class="btn btn-outline btn-sm btn-icon" @click="editEquipItem('misc',m._idx)" title="Edit">✏️</button>
                       <button v-if="canEditEquip" class="btn btn-danger btn-sm btn-icon" @click="removeItem(selSite.id,'misc',m._idx)" title="Padam">🗑</button>
                     </td>
@@ -6337,7 +6350,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                   <template v-for="g in teamsForDayGrouped(cell)" :key="'g'+g.entries.map(e=>e.id).join('-')">
                     <div :class="['team-pill','team-'+g.team]"
                       @click.stop="canEditSchedule?(g.entries.length>1?openDayDetail(dateStr(cell)):openEditTeam(g.entries[0])):null"
-                      :title="'Team '+g.team+': '+g.entries[0].members.map(m=>m.name).join(', ')+(rotationDueMembers(g.entries[0]).length?'\n⚠ Perlu rotasi: '+rotationDueMembers(g.entries[0]).join(', '):'')+(assignmentStateHoliday(g.entries[0])?'\n🎉 '+assignmentStateHoliday(g.entries[0]).name+' (cuti negeri ini sahaja)':'')+(g.entries.length>1?'\n'+g.entries.length+' penugasan (klik untuk lihat semua)':'')+(g.stopCount>1?'\nTeam '+g.team+' ada '+g.stopCount+' lawatan berlainan site hari ini':'')">
+                      :title="'Team '+g.team+': '+(g.entries[0].members||[]).map(m=>m.name).join(', ')+(rotationDueMembers(g.entries[0]).length?'\n⚠ Perlu rotasi: '+rotationDueMembers(g.entries[0]).join(', '):'')+(assignmentStateHoliday(g.entries[0])?'\n🎉 '+assignmentStateHoliday(g.entries[0]).name+' (cuti negeri ini sahaja)':'')+(g.entries.length>1?'\n'+g.entries.length+' penugasan (klik untuk lihat semua)':'')+(g.stopCount>1?'\nTeam '+g.team+' ada '+g.stopCount+' lawatan berlainan site hari ini':'')">
                       <span :class="['team-badge','badge-'+g.team]">{{g.team}}</span>
                       {{shortSite(g.siteName)}}
                       <span v-if="g.projLabel" :class="['team-pill-proj', g.projLabel==='CCTV+VIR'?'proj-both':(g.projLabel==='VIR'?'proj-vir':'proj-cctv')]">{{g.projLabel}}</span>
@@ -7301,23 +7314,29 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
               <label v-if="!warrantyModal.editing && warrantyEquipGroups.length" class="text-sm" style="cursor:pointer;display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" v-model="warrantyModal.bulk"> Pilih beberapa peralatan sekaligus</label>
             </div>
             <div v-if="!warrantyEquipGroups.length" class="text-muted text-sm">Tiada peralatan berdaftar untuk site ini — sila isi manual di bawah.</div>
-            <template v-else-if="!warrantyBulkActive">
+            <div v-if="warrantyEquipGroups.length" class="flex items-center gap-8" style="margin-bottom:6px">
+              <input class="form-control" v-model="warrantyEquipSearch" @keydown.enter.prevent="pickWarrantyEquipSearch" placeholder="🔍 Cari nama / No. Siri / IP / model…" autocomplete="off" style="flex:1">
+              <span v-if="warrantyEquipSearch.trim()" class="text-muted text-sm" style="white-space:nowrap">{{warrantyEquipMatchCount}} / {{warrantyEquipTotal}}</span>
+              <button v-if="warrantyEquipSearch" type="button" class="btn btn-outline btn-sm" @click="warrantyEquipSearch=''" title="Kosongkan carian">✕</button>
+            </div>
+            <div v-if="warrantyEquipSearch.trim() && !warrantyEquipMatchCount" class="text-muted text-sm" style="margin-bottom:6px">Tiada peralatan sepadan dengan "{{warrantyEquipSearch.trim()}}".</div>
+            <template v-if="warrantyEquipGroups.length && !warrantyBulkActive">
               <select class="form-control" v-model="warrantyModal.equipKey" @change="onWarrantyEquipPick">
                 <option value="">-- Isi manual (tiada dalam senarai) --</option>
-                <optgroup v-for="g in warrantyEquipGroups" :key="g.kind" :label="g.label">
+                <optgroup v-for="g in warrantyEquipGroupsShown" :key="g.kind" :label="g.label">
                   <option v-for="o in g.items" :key="o.key" :value="o.key">{{o.label}}</option>
                 </optgroup>
               </select>
               <div v-if="warrantyPickedExisting" class="ip-clash-hint">🛡 Peralatan ini sudah ada rekod waranti — tamat {{fmtDate(warrantyPickedExisting.endDate)}} ({{warrantyPickedExisting.vendor || '-'}}).</div>
             </template>
-            <div v-else>
+            <div v-else-if="warrantyEquipGroups.length">
               <div class="warr-bulk-list">
-                <div v-for="g in warrantyEquipGroups" :key="g.kind" class="warr-bulk-group">
+                <div v-for="g in warrantyEquipGroupsShown" :key="g.kind" class="warr-bulk-group">
                   <label class="warr-bulk-head"><input type="checkbox" :checked="g.items.every(o => warrantyModal.bulkKeys.includes(o.key))" @change="toggleWarrantyBulkGroup(g)"> <b>{{g.label}}</b> <span class="text-muted text-sm">({{g.items.length}})</span></label>
                   <label v-for="o in g.items" :key="o.key" class="warr-bulk-item"><input type="checkbox" :value="o.key" v-model="warrantyModal.bulkKeys"> {{o.label}}</label>
                 </div>
               </div>
-              <div class="text-sm" style="margin-top:6px"><b>{{warrantyModal.bulkKeys.length}}</b> peralatan dipilih — satu rekod waranti dicipta untuk setiap satu, guna vendor &amp; tarikh di bawah. 🛡 = sudah ada rekod waranti.</div>
+              <div class="text-sm" style="margin-top:6px"><b>{{warrantyModal.bulkKeys.length}}</b> peralatan dipilih<span v-if="warrantyBulkHiddenCount" class="text-muted"> ({{warrantyBulkHiddenCount}} tersembunyi oleh carian — masih dipilih)</span> — satu rekod waranti dicipta untuk setiap satu, guna vendor &amp; tarikh di bawah. 🛡 = sudah ada rekod waranti.</div>
             </div>
           </div>
           <div class="form-row form-row-2">
@@ -7444,10 +7463,16 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
             </div>
           </div>
           <div class="form-group" v-if="rmaModal.data.siteId"><label>Pilih dari Senarai Peralatan Site <span class="text-muted text-sm">(atau isi manual di bawah)</span></label>
+            <div v-if="rmaEquipOptions.length" class="flex items-center gap-8" style="margin-bottom:6px">
+              <input class="form-control" v-model="rmaEquipSearch" @keydown.enter.prevent="pickRmaEquipSearch" placeholder="🔍 Cari nama / No. Siri / IP / model…" autocomplete="off" style="flex:1">
+              <span v-if="rmaEquipSearch.trim()" class="text-muted text-sm" style="white-space:nowrap">{{rmaEquipMatchCount}} / {{rmaEquipOptions.length}}</span>
+              <button v-if="rmaEquipSearch" type="button" class="btn btn-outline btn-sm" @click="rmaEquipSearch=''" title="Kosongkan carian">✕</button>
+            </div>
             <select class="form-control" v-model="rmaModal.data.equipKey" @change="onRmaEquipPick">
               <option value="">-- Isi manual (tiada dalam senarai) --</option>
-              <option v-for="o in rmaEquipOptions" :key="o.key" :value="o.key">{{o.label}}</option>
+              <option v-for="o in rmaEquipFiltered" :key="o.key" :value="o.key">{{o.label}}</option>
             </select>
+            <div v-if="rmaEquipSearch.trim() && !rmaEquipMatchCount" class="text-muted text-sm" style="margin-top:4px">Tiada peralatan sepadan dengan "{{rmaEquipSearch.trim()}}".</div>
             <div v-if="!rmaEquipOptions.length" class="text-muted text-sm" style="margin-top:4px">Tiada peralatan berdaftar untuk site ini — sila isi manual.</div>
           </div>
           <div class="form-row form-row-2">
@@ -10364,7 +10389,9 @@ const DateDmy = {
       :value="modelValue" :min="min" :max="max" @change="onNative">
   </div>`,
   setup(props, { emit }) {
-    const toDmy = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? `${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}` : '';
+    // A stored value that isn't a date (a Tarikh Pasang imported from Excel
+    // as "2020") is shown as it is — a blank box hid it from the editor.
+    const toDmy = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? `${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}` : String(iso || '');
     // Day/month may be one digit while typing (1/2/2026); blur pads it.
     const toIso = dmy => {
       const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(dmy || '');
@@ -13222,7 +13249,8 @@ createApp({
       if(authProfile.value && uid && !list.find(u => u.id === uid)) {
         list.push({ id: uid, name: authProfile.value.name, username: authProfile.value.username, role: authProfile.value.role, photoURL: authProfile.value.photoURL||'' });
       }
-      return list.filter(u => u && !u.disabled).sort((a,b) => (a.name||a.username).localeCompare(b.name||b.username));
+      // A broken user doc with neither name nor username threw here and took the staff list (Jadual, dashboard) down with it.
+      return list.filter(u => u && !u.disabled).sort((a,b) => String(a.name||a.username||'').localeCompare(String(b.name||b.username||'')));
     });
     // team.members only stores {uid, name} (saved at assignment time), not a
     // photo — look the current one up live by uid so it stays in sync if
@@ -13250,7 +13278,7 @@ createApp({
       // historical assignment history 42 times per calendar render (any
       // reactive change on this page re-renders the whole grid, same as
       // the VIR checklist form) was pure waste past year one of usage.
-      return teamsForMonth.value.filter(t => t.date === dateStr).sort((a,b) => a.team.localeCompare(b.team));
+      return teamsForMonth.value.filter(t => t.date === dateStr).sort((a,b) => String(a.team||'').localeCompare(String(b.team||'')));
     }
 
     // SITES and VIR_SITES share a `code` per physical premise (e.g. both
@@ -13316,7 +13344,7 @@ createApp({
       const prefix = `${calYear.value}-${String(calMonth.value+1).padStart(2,'0')}`;
       return teamAssignments.value
         .filter(t => t.date?.startsWith(prefix))
-        .sort((a,b) => a.date.localeCompare(b.date) || a.team.localeCompare(b.team));
+        .sort((a,b) => a.date.localeCompare(b.date) || String(a.team||'').localeCompare(String(b.team||'')));
     });
 
     // "Senarai Team" was one full detail-card per assignment — on a date
@@ -13341,7 +13369,7 @@ createApp({
     // at open-time) so editing/deleting a team from inside the popup is
     // reflected immediately without needing to close and reopen it.
     const dayDetailTeams = computed(() =>
-      teamAssignments.value.filter(t => t.date === dayDetailModal.date).sort((a,b) => a.team.localeCompare(b.team))
+      teamAssignments.value.filter(t => t.date === dayDetailModal.date).sort((a,b) => String(a.team||'').localeCompare(String(b.team||'')))
     );
     // Auto-close if the last team for that date gets deleted from inside
     // the popup — otherwise it'd sit open showing an empty list.
@@ -14015,6 +14043,16 @@ createApp({
     // calendar day behind MYT for the first 8 hours of every day and can
     // flip overdue/health-score results depending on what time they're
     // viewed, for no data reason).
+    // d + n months, day clamped to that month's end: 31 Okt + 4 = 28 Feb.
+    // setMonth() overflows instead (31 Okt + 4 → "31 Feb" → 3 Mac), and
+    // "today − 4 months" vs "last PM + 4 months" then disagreed for a visit
+    // on the 29th–31st: Lampau on the dashboard, "2 hari lagi" beside it.
+    function _addMonths(d, n) {
+      const out = new Date(d.getFullYear(), d.getMonth() + n, 1, d.getHours(), d.getMinutes(), d.getSeconds());
+      const last = new Date(out.getFullYear(), out.getMonth() + 1, 0).getDate();
+      out.setDate(Math.min(d.getDate(), last));
+      return out;
+    }
     function _parseLocalDate(dateStr){ if(!dateStr) return null; const [y,m,d]=dateStr.split('-').map(Number); return new Date(y, m-1, d); }
     function fmtDate(dateStr){ if(!dateStr) return '—'; const [y,m,d]=dateStr.split('-'); return `${d}/${m}/${y}`; }
     // For fields that may hold free text instead of YYYY-MM-DD (a Tarikh
@@ -14451,7 +14489,7 @@ Teruskan tukar emel?`)) return;
         return renewed ? 'superseded' : 'expired';
       }
       const warn = new Date();
-      warn.setDate(warn.getDate() + (c.reminderDays || 60));
+      warn.setDate(warn.getDate() + (Number(c.reminderDays) || 60));
       if(c.endDate <= _localDateStr(warn)) return 'expiring';
       return 'active';
     }
@@ -14654,12 +14692,13 @@ Teruskan tukar emel?`)) return;
     // misleading "no permission" toast for something that isn't a real
     // permissions problem. Any other error code still throws immediately —
     // this is not a general-purpose retry-everything wrapper.
-    async function _retryOnPermDenied(fn) {
-      try { return await fn(); }
-      catch(e) {
-        if(e.code !== 'permission-denied') throw e;
-        await new Promise(res => setTimeout(res, 1500));
-        return await fn();
+    async function _retryOnPermDenied(fn, retries = 1) {
+      for(let attempt = 0; ; attempt++) {
+        try { return await fn(); }
+        catch(e) {
+          if(e.code !== 'permission-denied' || attempt >= retries) throw e;
+          await new Promise(res => setTimeout(res, 1500 * (attempt + 1)));
+        }
       }
     }
     async function loadWarranty(force) {
@@ -14714,7 +14753,8 @@ Teruskan tukar emel?`)) return;
       const today = _localDateStr();
       if(w.endDate < today) return 'expired';
       const warn = new Date();
-      warn.setDate(warn.getDate() + (w.reminderDays || 60));
+      // Number(): a stored "60" made 17 + "60" = "1760" days ahead — everything "expiring"
+      warn.setDate(warn.getDate() + (Number(w.reminderDays) || 60));
       if(w.endDate <= _localDateStr(warn)) return 'expiring';
       return 'active';
     }
@@ -14743,7 +14783,7 @@ Teruskan tukar emel?`)) return;
       if(!w.endDate) return 100;
       const today = _localDateStr();
       if(w.endDate < today) return 0;
-      const windowDays = w.reminderDays || 60;
+      const windowDays = Number(w.reminderDays) || 60;
       const daysLeft = Math.round((new Date(w.endDate) - new Date(today)) / 86400000);
       if(daysLeft >= windowDays) return 100;
       return Math.max(0, Math.round((daysLeft / windowDays) * 100));
@@ -14893,6 +14933,7 @@ Teruskan tukar emel?`)) return;
       warrantyModal.data.siteName = s?.name || '';
       // The picked unit(s) belonged to the previous site.
       warrantyModal.equipKey = ''; warrantyModal.bulkKeys = []; warrantyModal.data.equipRef = null;
+      warrantyEquipSearch.value = '';
     }
 
     // ── Waranti ← Urus Peralatan Site (CCTV) ── Like Rekod RMA: pick a unit
@@ -14948,6 +14989,39 @@ Teruskan tukar emel?`)) return;
         }),
       })).filter(g => g.items.length);
     });
+    // Search over the list above (dropdown and bulk tick-list alike): every
+    // word must appear in the unit's label / IP / model / brand / NVR. A
+    // group's "tick all" then ticks only what's shown; the unit already
+    // picked in the dropdown stays listed.
+    const warrantyEquipSearch = ref('');
+    const _warrantyEquipWords = computed(() => warrantyEquipSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean));
+    function _warrantyEquipHit(o) {
+      const u = o.unit || {};
+      const hay = [o.label, u.ip, u.lanIp, u.model, u.brand, u.nvrRef, u.category].filter(Boolean).join(' ').toLowerCase();
+      return _searchWordsMatch(hay, _warrantyEquipWords.value);
+    }
+    const warrantyEquipGroupsShown = computed(() => {
+      if(!_warrantyEquipWords.value.length) return warrantyEquipGroups.value;
+      return warrantyEquipGroups.value
+        .map(g => ({ ...g, items: g.items.filter(o => _warrantyEquipHit(o) || (!warrantyBulkActive.value && o.key === warrantyModal.equipKey)) }))
+        .filter(g => g.items.length);
+    });
+    const warrantyEquipTotal = computed(() => warrantyEquipGroups.value.reduce((s, g) => s + g.items.length, 0));
+    const warrantyEquipMatchCount = computed(() => _warrantyEquipWords.value.length
+      ? warrantyEquipGroups.value.reduce((s, g) => s + g.items.filter(_warrantyEquipHit).length, 0) : warrantyEquipTotal.value);
+    const warrantyBulkHiddenCount = computed(() => {
+      if(!_warrantyEquipWords.value.length) return 0;
+      const shown = new Set(warrantyEquipGroupsShown.value.flatMap(g => g.items.map(o => o.key)));
+      return warrantyModal.bulkKeys.filter(k => !shown.has(k)).length;
+    });
+    // Enter (single dropdown): one match left → pick it.
+    function pickWarrantyEquipSearch() {
+      if(warrantyBulkActive.value || !_warrantyEquipWords.value.length) return;
+      const hits = warrantyEquipGroups.value.flatMap(g => g.items.filter(_warrantyEquipHit));
+      if(hits.length !== 1) return;
+      warrantyModal.equipKey = hits[0].key;
+      onWarrantyEquipPick();
+    }
     // Bulk only applies when adding, at a site that has equipment to tick —
     // otherwise the form falls back to the single (manual) fields.
     const warrantyBulkActive = computed(() => warrantyModal.bulk && !warrantyModal.editing && warrantyEquipGroups.value.length > 0);
@@ -14960,7 +15034,11 @@ Teruskan tukar emel?`)) return;
       d.equipmentName = o.name; d.brand = o.unit.brand || ''; d.model = o.unit.model || ''; d.serial = o.unit.serial || '';
       // Tarikh Mula defaults to the unit's Tarikh Pasang — replaced on the
       // next pick too, but never over a date the user typed in.
-      if(!d.startDate || d.startDate === _warrantyAutoStart) { d.startDate = o.unit.installDate || ''; _warrantyAutoStart = d.startDate; }
+      // Only a real date — an imported "2020" would save as the start date.
+      if(!d.startDate || d.startDate === _warrantyAutoStart) {
+        d.startDate = /^\d{4}-\d{2}-\d{2}$/.test(o.unit.installDate || '') ? o.unit.installDate : '';
+        _warrantyAutoStart = d.startDate;
+      }
     }
     let _warrantyAutoStart = '';
     function toggleWarrantyBulkGroup(g) {
@@ -14972,7 +15050,7 @@ Teruskan tukar emel?`)) return;
       if(!canAddWarranty.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       loadPrincipals(); // Direktori Prinsipal names for the Prinsipal suggestions
       warrantyModal.editing = false; warrantyModal.err = '';
-      warrantyModal.equipKey = ''; warrantyModal.bulk = false; warrantyModal.bulkKeys = []; _warrantyAutoStart = '';
+      warrantyModal.equipKey = ''; warrantyModal.bulk = false; warrantyModal.bulkKeys = []; _warrantyAutoStart = ''; warrantyEquipSearch.value = '';
       Object.assign(warrantyModal.data, {
         vendor:'', vendorCustom:'', principal:'', siteId:'', siteName:'', equipmentName:'', brand:'', model:'', serial:'',
         warrantyType:'', startDate:'', endDate:'', reminderDays:60, notes:'', equipRef:null,
@@ -14998,7 +15076,7 @@ Teruskan tukar emel?`)) return;
         reminderDays:w.reminderDays||60, notes:w.notes||'', equipRef:w.equipRef||null,
       });
       warrantyModal._editId = w.id;
-      warrantyModal.bulk = false; warrantyModal.bulkKeys = []; _warrantyAutoStart = '';
+      warrantyModal.bulk = false; warrantyModal.bulkKeys = []; _warrantyAutoStart = ''; warrantyEquipSearch.value = '';
       warrantyModal.show = true; // warrantyEquipGroups is only built while open
       // Show the linked unit in the picker (by row uid, else by serial for a
       // record keyed in by hand) — without overwriting the saved fields.
@@ -15023,6 +15101,10 @@ Teruskan tukar emel?`)) return;
       // (a negative one put the warning window after the end date).
       if(d.reminderDays !== '' && d.reminderDays != null && !(Number(d.reminderDays) >= 1)) { warrantyModal.err = 'Reminder mesti sekurang-kurangnya 1 hari.'; return; }
       if(d.reminderDays) d.reminderDays = Math.round(Number(d.reminderDays));
+      // Both paths below need real dates (status, reminders and the end ≥
+      // start check all compare them as YYYY-MM-DD).
+      const _isoDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+      if((d.startDate && !_isoDate(d.startDate)) || (d.endDate && !_isoDate(d.endDate))) { warrantyModal.err = 'Tarikh mula / tamat waranti mesti tarikh sah (dd/mm/yyyy).'; return; }
       if(warrantyBulkActive.value) return _submitWarrantyBulk();
       d.equipmentName = (d.equipmentName||'').trim();
       if(!d.vendor || !d.principal || !d.siteId || !d.equipmentName || !d.startDate || !d.endDate) {
@@ -16128,6 +16210,44 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
       }
       return opts;
     });
+    // Search box over the list above: every word must appear in the unit's
+    // label / IP / model / brand / NVR. The unit already picked stays in the
+    // list (the <select> would otherwise show it as blank).
+    const rmaEquipSearch = ref('');
+    const _rmaEquipHits = computed(() => {
+      const words = rmaEquipSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if(!words.length) return null;
+      return rmaEquipOptions.value.filter(o => {
+        const it = o.item || {};
+        const hay = [o.label, it.ip, it.lanIp, it.model, it.brand, it.nvrRef, it.category].filter(Boolean).join(' ').toLowerCase();
+        return _searchWordsMatch(hay, words);
+      });
+    });
+    // Every search word must appear in `hay`. Short words are matched as
+    // words: matched anywhere, "a" in "blok a" hit nearly every unit
+    // ("kamera", "cam"…) and listed the whole site. A single character is a
+    // whole word ("blok b", "cam 7" — not "blok"/"70"); two characters start
+    // a word; longer ones match anywhere (a serial's tail: "1037").
+    function _searchWordsMatch(hay, words) {
+      const tokens = hay.split(/[\s()/,—:-]+/).filter(Boolean);
+      return words.every(w => w.length === 1 ? tokens.includes(w)
+        : w.length === 2 ? tokens.some(t => t.startsWith(w))
+        : hay.includes(w));
+    }
+    const rmaEquipMatchCount = computed(() => _rmaEquipHits.value ? _rmaEquipHits.value.length : rmaEquipOptions.value.length);
+    const rmaEquipFiltered = computed(() => {
+      const hits = _rmaEquipHits.value;
+      if(!hits) return rmaEquipOptions.value;
+      const cur = rmaEquipOptions.value.find(o => o.key === rmaModal.data.equipKey);
+      return cur && !hits.includes(cur) ? [cur, ...hits] : hits;
+    });
+    // Enter in the search box: one match left → pick it.
+    function pickRmaEquipSearch() {
+      const hits = _rmaEquipHits.value;
+      if(!hits || hits.length !== 1) return;
+      rmaModal.data.equipKey = hits[0].key;
+      onRmaEquipPick();
+    }
     // Warranty record with the same serial (CCTV: equipmentWarranty, VIR:
     // virEquipmentWarranty), judged on the send date.
     function rmaWarrantyLookup(serial, project, onDate) {
@@ -16169,7 +16289,7 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
         if(!contacts.length) return;
         out.push({ id: p.id, name: p.name, brand: forBrand.length ? forBrand[0].brand : '', isVendor, contacts: contacts.slice(0, 3) });
       });
-      return out.sort((a, b) => b.isVendor - a.isVendor || a.name.localeCompare(b.name)).slice(0, 3);
+      return out.sort((a, b) => b.isVendor - a.isVendor || String(a.name||'').localeCompare(String(b.name||''))).slice(0, 3);
     });
     function applyRmaWarranty() {
       const d = rmaModal.data, hit = rmaWarrantyLookup(d.serial, d.project, d.sendDate);
@@ -16179,11 +16299,13 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
     }
     function onRmaProjectChange() {
       Object.assign(rmaModal.data, { siteId:'', siteName:'', equipKey:'', equipRef:null });
+      rmaEquipSearch.value = '';
     }
     function onRmaSiteChange() {
       const d = rmaModal.data;
       d.siteName = (d.project === 'vir' ? VIR_SITES : SITES).find(x => x.id === d.siteId)?.name || '';
       d.equipKey = ''; d.equipRef = null;
+      rmaEquipSearch.value = '';
     }
     function onRmaEquipPick() {
       const d = rmaModal.data;
@@ -16223,6 +16345,7 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
     function openAddRma(prefill) {
       if(!canAddRma.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       _rmaLoadRefs();
+      rmaEquipSearch.value = '';
       Object.assign(rmaModal, { editing:false, err:'', _editId:null, _loadedUpdatedAt:null });
       rmaModal.data = { ..._RMA_BLANK(), project: currentProject.value === 'vir' ? 'vir' : 'cctv', sendDate:_localDateStr(), sentBy: authProfile.value?.name || authProfile.value?.username || '', ...(prefill || {}) };
       rmaModal.show = true;
@@ -16237,6 +16360,7 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
     function openEditRma(r) {
       if(!canAddRma.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       _rmaLoadRefs();
+      rmaEquipSearch.value = '';
       // updatedAt as loaded — submitRma compares it with the live one.
       Object.assign(rmaModal, { editing:true, err:'', _editId:r.id, _loadedUpdatedAt: r.updatedAt || null });
       const { id, createdAt, createdBy, updatedAt, updatedBy, serviceReports, ...rest } = r;
@@ -17223,7 +17347,7 @@ tr.late td{background:#fff3e0}
     // ---- Reset defaults ----
     const FORM_DEFAULTS = {
       nCam:  {outOfScope:false,name:'',ip:'',camType:'',brand:'',brandCustom:'',model:'',modelCustom:'',accessory:'',accessoryCustom:'',serial:'',installDate:'',accessUser:'',accessPw:'',nvrRef:'',nvrRefCustom:'',hasRedundancy:false,redundantNvrRef:'',redundantNvrRefCustom:'',equipNota:''},
-      nNVR:  {outOfScope:false,name:'',type:'',role:'Primary',brand:'',brandCustom:'',model:'',modelCustom:'',serial:'',ip:'',installDate:'',nota:'',accessUser:'',accessPw:'',channelLicense:'',licenseCovers:[]},
+      nNVR:  {outOfScope:false,name:'',type:'',role:'Primary',brand:'',brandCustom:'',model:'',modelCustom:'',serial:'',ip:'',installDate:'',nota:'',accessUser:'',accessPw:'',bmcIp:'',bmcUser:'',bmcPw:'',channelLicense:'',licenseCovers:[]},
       nHDD:  {outOfScope:false,brand:'',brandCustom:'',model:'',modelCustom:'',serial:'',capacity:'',capacityCustom:'',totalUnit:'',config:'',nvrRef:'',nvrRefCustom:'',installDate:''},
       nSW:   {outOfScope:false,name:'',brand:'',brandCustom:'',model:'',modelCustom:'',serial:'',ip:'',installDate:'',nota:'',accessUser:'',accessPw:''},
       nRoom: {name:'', nameCustom:'', system:'BCD', excludedGroups:[]},
@@ -17938,7 +18062,7 @@ tr.late td{background:#fff3e0}
       showToast(`${o.count} peralatan dipulihkan ke "Data Lama" ${o.system} — disimpan automatik.`);
     }
     const PM_EQUIP_ARRAY_KEYS =['cameras','nvr','switches','alarms','misc','servers','tablets','outOfScope'];
-    function _hasCreds(it) { return !!it && typeof it === 'object' && ('accessUser' in it || 'accessPw' in it); }
+    function _hasCreds(it) { return !!it && typeof it === 'object' && ('accessUser' in it || 'accessPw' in it || 'bmcUser' in it || 'bmcPw' in it); }
     async function cleanupPmRecordCredentials() {
       if(authProfile.value?.role !== 'superadmin'){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       if(credCleanup.running) return;
@@ -18158,9 +18282,10 @@ tr.late td{background:#fff3e0}
           });
         }
         // VIR's rooms + BCD + Optager all live in the SAME Firestore doc
-        // under distinct keys — merge:true so restoring one doesn't wipe
-        // the others out (a backup taken before this split existed, or one
-        // missing one of the systems, must not blank the rest).
+        // under distinct keys — each restored key is replaced whole
+        // (_replaceTopFields) and the others are left as they are (a backup
+        // taken before this split existed, or one missing one of the
+        // systems, must not blank the rest).
         if(data.virSiteEquip || data.virSiteEquipBCD || data.virSiteEquipOptager || data.virSiteEquipVCS || data.virSiteEquipSony) {
           const ids = new Set([
             ...Object.keys(data.virSiteEquip||{}),
@@ -18194,18 +18319,20 @@ tr.late td{background:#fff3e0}
             const optagerSplit = _splitOptagerByRoom(optager);
             const vcsSplit = _splitVcsByRoom(vcs);
             const sonySplit = _splitSonyByRoom(sony);
-            _batchSetChunked(db.collection('virSiteEquipment').doc(id), {
+            const mainDoc = {
               ...(hasSys.rooms ? { rooms } : {}),
               ...(hasSys.BCD ? { BCD: bcdSplit.stripped } : {}),
               ...(hasSys.Optager ? { 'Optager HD4000': optagerSplit.stripped } : {}),
               ...(hasSys.VCS ? { VCS: vcsSplit.stripped } : {}),
               ...(hasSys.SONY ? { SONY: sonySplit.stripped } : {}),
-              ..._equipRevStamp('virSiteEquipment', id, 'restore backup') }, { merge: true });
-            _batchSetChunked(db.collection('virSiteEquipmentCredentials').doc(id), {
+              ..._equipRevStamp('virSiteEquipment', id, 'restore backup') };
+            const credDoc = {
               ...(hasSys.BCD ? { BCD: bcdSplit.creds } : {}),
               ...(hasSys.Optager ? { 'Optager HD4000': optagerSplit.creds } : {}),
               ...(hasSys.VCS ? { VCS: vcsSplit.creds } : {}),
-              ...(hasSys.SONY ? { SONY: sonySplit.creds } : {}) }, { merge: true });
+              ...(hasSys.SONY ? { SONY: sonySplit.creds } : {}) };
+            _batchSetChunked(db.collection('virSiteEquipment').doc(id), mainDoc, _replaceTopFields(mainDoc));
+            _batchSetChunked(db.collection('virSiteEquipmentCredentials').doc(id), credDoc, _replaceTopFields(credDoc));
           });
         }
         _pendingBatches.push(batch);
@@ -18393,18 +18520,20 @@ tr.late td{background:#fff3e0}
           // is left untouched instead of being overwritten with nothing.
           const d = singleSiteRestore.data;
           const hasSys = { rooms: !!d.virSiteEquip, BCD: !!d.virSiteEquipBCD, Optager: !!d.virSiteEquipOptager, VCS: !!d.virSiteEquipVCS, SONY: !!d.virSiteEquipSony };
-          await _fw(db.collection('virSiteEquipment').doc(id).set({
+          const mainDoc = {
             ...(hasSys.rooms ? { rooms } : {}),
             ...(hasSys.BCD ? { BCD: bcdSplit.stripped } : {}),
             ...(hasSys.Optager ? { 'Optager HD4000': optagerSplit.stripped } : {}),
             ...(hasSys.VCS ? { VCS: vcsSplit.stripped } : {}),
             ...(hasSys.SONY ? { SONY: sonySplit.stripped } : {}),
-            ..._equipRevStamp('virSiteEquipment', id, 'restore backup') }, { merge: true }));
-          await _fw(db.collection('virSiteEquipmentCredentials').doc(id).set({
+            ..._equipRevStamp('virSiteEquipment', id, 'restore backup') };
+          const credDoc = {
             ...(hasSys.BCD ? { BCD: bcdSplit.creds } : {}),
             ...(hasSys.Optager ? { 'Optager HD4000': optagerSplit.creds } : {}),
             ...(hasSys.VCS ? { VCS: vcsSplit.creds } : {}),
-            ...(hasSys.SONY ? { SONY: sonySplit.creds } : {}) }, { merge: true }));
+            ...(hasSys.SONY ? { SONY: sonySplit.creds } : {}) };
+          await _fw(db.collection('virSiteEquipment').doc(id).set(mainDoc, _replaceTopFields(mainDoc)));
+          await _fw(db.collection('virSiteEquipmentCredentials').doc(id).set(credDoc, _replaceTopFields(credDoc)));
           if(hasSys.rooms) virSiteEquip.value = { ...virSiteEquip.value, [id]: { rooms } };
           if(hasSys.BCD) virSiteEquipBCD.value = { ...virSiteEquipBCD.value, [id]: bcd };
           if(hasSys.Optager) virSiteEquipOptager.value = { ...virSiteEquipOptager.value, [id]: optager };
@@ -18840,7 +18969,7 @@ tr.late td{background:#fff3e0}
                 // Appliances (servers) keep their addresses in lanIp/lan2Ip/
                 // wifiIp, not `ip` — without these an appliance could never
                 // be found by its IP, the most natural way to look one up.
-                const hay = [item.name, item.ip, item.lanIp, item.lan2Ip, item.wifiIp, item.serial, item.imei, item.model, item.brand, item._temp?.original?.serial, item._temp?.original?.brand, item._temp?.original?.model].filter(Boolean).join(' ').toLowerCase();
+                const hay = [item.name, item.ip, item.bmcIp, item.lanIp, item.lan2Ip, item.wifiIp, item.serial, item.imei, item.model, item.brand, item._temp?.original?.serial, item._temp?.original?.brand, item._temp?.original?.model].filter(Boolean).join(' ').toLowerCase();
                 if(!hay.includes(q)) continue;
                 equipMatches.push({
                   _kind:'equipment', id:'eq-'+(item._uid || item.serial || item.ip || Math.random()),
@@ -19182,14 +19311,15 @@ tr.late td{background:#fff3e0}
       // flagged a site overdue on its due date itself (exactly N months).
       const now = _parseLocalDate(_localDateStr());
       const result = {};
+      // Same rule as siteNextPmMap: overdue once "last PM (or contract
+      // start) + interval" has passed — one calculation, so both agree.
       SITES.forEach(s => {
-        const threshold = new Date(now); threshold.setMonth(threshold.getMonth() - PM_INTERVAL.cctv);
         const latest = _lastPmDate(s.id);
         if(!latest) {
           const cStart = _projectContractStart('cctv');
-          result[s.id] = cStart ? cStart < threshold : true;
+          result[s.id] = cStart ? _addMonths(cStart, PM_INTERVAL.cctv) < now : true;
         } else {
-          result[s.id] = latest < threshold;
+          result[s.id] = _addMonths(latest, PM_INTERVAL.cctv) < now;
         }
       });
       VIR_SITES.forEach(s => {
@@ -19280,7 +19410,7 @@ tr.late td{background:#fff3e0}
         if(!latest) {
           const cStart = _projectContractStart(project);
           if(cStart) {
-            const nextDue = new Date(cStart); nextDue.setMonth(nextDue.getMonth() + intervalMonths);
+            const nextDue = _addMonths(cStart, intervalMonths);
             const daysUntilDue = Math.round((nextDue - now) / 86400000);
             result[s.id] = { nextDue, daysSince: null, daysUntilDue, approaching: daysUntilDue >= 0 && daysUntilDue <= 28, overdue: daysUntilDue < 0, project };
           } else {
@@ -19288,7 +19418,7 @@ tr.late td{background:#fff3e0}
           }
           return;
         }
-        const nextDue = new Date(latest); nextDue.setMonth(nextDue.getMonth() + intervalMonths);
+        const nextDue = _addMonths(latest, intervalMonths);
         const daysSince = Math.round((now - latest) / 86400000);
         const daysUntilDue = Math.round((nextDue - now) / 86400000);
         result[s.id] = { nextDue, daysSince, daysUntilDue, approaching: daysUntilDue >= 0 && daysUntilDue <= 28, overdue: daysUntilDue < 0, project };
@@ -21169,7 +21299,8 @@ tr.late td{background:#fff3e0}
           // EVERY login, silently reverting any edits the superadmin made
           // via the Profile page (e.g. adding "Bin Adanan" to their name).
           const saUid = auth.currentUser.uid;
-          const saDoc = await db.collection('users').doc(saUid).get();
+          // Retried like onAuthStateChanged's read (token race right after sign-in).
+          const saDoc = await _retryOnPermDenied(() => db.collection('users').doc(saUid).get(), 2);
           if(saDoc.exists) {
             authProfile.value = { id: saDoc.id, uid: saUid, ...saDoc.data() };
           } else {
@@ -21178,10 +21309,12 @@ tr.late td{background:#fff3e0}
             await db.collection('users').doc(saUid).set({ username:uid, email, name:builtIn.name, role:builtIn.role, disabled:false, accessType:'permanent', expiryDate:'' }, {merge:true});
           }
         } else {
-          const snap2 = await db.collection('users').where('username','==',uid).limit(1).get();
+          const snap2 = await _retryOnPermDenied(() => db.collection('users').where('username','==',uid).limit(1).get(), 2);
           if(snap2.empty){ await auth.signOut(); loginErr.value='ID pengguna tidak dijumpai.'; triggerShake(); loading.value=false; return; }
           authProfile.value = { id: snap2.docs[0].id, ...snap2.docs[0].data() };
         }
+        // onAuthStateChanged signed this session out meanwhile (profile refused there).
+        if(!auth.currentUser) { authProfile.value = null; loginErr.value = 'Profil akaun tidak dapat dimuatkan — sila log masuk semula.'; triggerShake(); loading.value = false; return; }
         loginHandshake.steps[1].done = true;
         // Check account expiry for temporary users
         const prof = authProfile.value;
@@ -21211,6 +21344,12 @@ tr.late td{background:#fff3e0}
         if(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential') {
           loginErr.value='Kata laluan tidak sah.';
           await recordLoginFailure(uid);
+        }
+        else if(e.code === 'permission-denied') {
+          // Password accepted but the profile read stayed refused — don't
+          // leave a half-signed-in session behind (see onAuthStateChanged).
+          loginErr.value = 'Profil akaun tidak dapat dimuatkan — sila log masuk semula.';
+          if(auth.currentUser) await auth.signOut().catch(() => {});
         }
         else loginErr.value='Ralat: '+e.message;
         triggerShake();
@@ -21367,6 +21506,7 @@ tr.late td{background:#fff3e0}
       listCachePainted.value = false; dataStale.value = false;
       contracts.value = []; warranty.value = []; virWarranty.value = [];
       letterMemos.value = []; cmCases.value = []; rmaRecords.value = []; contactPersons.value = {};
+      principals.value = []; principalSearch.value = ''; rmaSearch.value = ''; // the previous user's list / search text
       _notifSettling = false;
       auditLogs.value = []; recentAuditLogs.value = []; kontraktorLuar.value = { cctv:[], vir:[] };
       notifications.value = [];
@@ -21842,7 +21982,8 @@ tr.late td{background:#fff3e0}
       // Same rule as _findDupConflict: a placeholder serial ("N/A", "-") is
       // no identifier — every row after the first sharing one was skipped
       // as a "duplicate".
-      const dupKey = v => { const k = String(v || '').trim().toLowerCase(); return dupField === 'serial' && _NON_UNIQUE_SERIAL_PLACEHOLDERS.has(k) ? '' : k; };
+      // Lain-lain: a quantity ("2 unit") isn't one either (_QTY_RE).
+      const dupKey = v => { const k = String(v || '').trim().toLowerCase(); return dupField === 'serial' && (_NON_UNIQUE_SERIAL_PLACEHOLDERS.has(k) || (kind === 'misc' && _QTY_RE.test(k))) ? '' : k; };
       const seen = new Map(list.map(x => [dupKey(x[dupField]), x]).filter(([k])=>k));
       let added = 0;
       const duplicates = [];
@@ -22092,10 +22233,11 @@ tr.late td{background:#fff3e0}
         if(!Array.isArray(list)) return;
         const kindCreds = {};
         stripped[kind] = list.map(item => {
-          if(item._uid && (item.accessUser || item.accessPw)) {
-            kindCreds[item._uid] = { accessUser: item.accessUser||'', accessPw: item.accessPw||'' };
+          if(item._uid && (item.accessUser || item.accessPw || item.bmcUser || item.bmcPw)) {
+            kindCreds[item._uid] = { accessUser: item.accessUser||'', accessPw: item.accessPw||'',
+              ...(item.bmcUser || item.bmcPw ? { bmcUser: item.bmcUser||'', bmcPw: item.bmcPw||'' } : {}) }; // NVR BMC login
           }
-          const { accessUser, accessPw, ...rest } = item;
+          const { accessUser, accessPw, bmcUser, bmcPw, ...rest } = item;
           return rest;
         });
         creds[kind] = kindCreds; // always set, even {} — so a save that clears the last credential in a kind overwrites (not leaves stale) the companion doc's entry
@@ -22118,7 +22260,8 @@ tr.late td{background:#fff3e0}
         // on Optager appliances / VIR tablets: no borang view or print uses
         // them, and copying them into every borang bloated each record
         // (all of which load at login) and spread the keys further.
-        const { accessUser, accessPw, _changes, optagerLicenseFile, controlAppLicenseFile, osProductKey, controlAppLicenseKey, ...rest } = _toPmTempFields(it);
+        // BMC (NVR): team reference only — no borang shows it.
+        const { accessUser, accessPw, bmcIp, bmcUser, bmcPw, _changes, optagerLicenseFile, controlAppLicenseFile, osProductKey, controlAppLicenseKey, ...rest } = _toPmTempFields(it);
         return rest;
       });
     }
@@ -22154,7 +22297,10 @@ tr.late td{background:#fff3e0}
         if(!Array.isArray(list) || !kindCreds) return;
         list.forEach(item => {
           const c = item._uid && kindCreds[item._uid];
-          if(c) { item.accessUser = c.accessUser||''; item.accessPw = c.accessPw||''; }
+          if(c) {
+            item.accessUser = c.accessUser||''; item.accessPw = c.accessPw||'';
+            if(c.bmcUser || c.bmcPw) { item.bmcUser = c.bmcUser||''; item.bmcPw = c.bmcPw||''; }
+          }
         });
       });
       return equipObj;
@@ -22874,9 +23020,7 @@ tr.late td{background:#fff3e0}
     }
 
     function setExpiryPreset(months) {
-      const d = new Date();
-      d.setMonth(d.getMonth() + months);
-      userModal.data.expiryDate = _localDateStr(d);
+      userModal.data.expiryDate = _localDateStr(_addMonths(new Date(), months)); // 31 Jan + 1 → 28 Feb, not 3 Mac
     }
 
     function userExpiryStatus(u) {
@@ -23525,8 +23669,10 @@ Teruskan tukar emel?`)) return;
       kModal.proj = existing?._kProj || (kontraktorLuarProject.value === 'all' ? 'cctv' : kontraktorLuarProject.value);
       if(existing) {
         kModal.editId = existing.id;
-        kModal.name = existing.name;
-        kModal.bidangKerja = existing.bidangKerja;
+        // || '': an older/imported entry can lack a field — saveKModal's
+        // .trim() then threw and Simpan did nothing.
+        kModal.name = existing.name || '';
+        kModal.bidangKerja = existing.bidangKerja || '';
         if(existing.negeri) {
           // Cascading-dropdown record — stored fields are authoritative.
           kModal.negeri = existing.negeri;
@@ -23549,7 +23695,7 @@ Teruskan tukar emel?`)) return;
           }
           kModal.subKawasan = '';
         }
-        kModal.phone = existing.phone;
+        kModal.phone = existing.phone || '';
       } else {
         kModal.editId = null;
         kModal.name = ''; kModal.bidangKerja = ''; kModal.negeri = ''; kModal.kawasan = ''; kModal.subKawasan = ''; kModal.phone = '';
@@ -25030,7 +25176,7 @@ Teruskan tukar emel?`)) return;
     // edit, plus add/import/bulk-edit/temp-swap/restore events. Shown in the
     // 🕐 history timeline; never copied into a borang (see _stripEquipCreds).
     // Capped per row so a busy unit can't grow the site doc unbounded.
-    const EQUIP_CHANGE_FIELDS = [['name','Nama'],['ip','IP'],['lanIp','LAN 1 IP'],['lan2Ip','LAN 2 IP'],['wifiIp','WiFi IP'],['serial','No. Siri'],['imei','IMEI'],['brand','Brand'],['model','Model'],['camType','Jenis'],['type','Jenis'],['role','Peranan'],['category','Kategori'],['nvrRef','NVR'],['redundantNvrRef','Redundance'],['capacity','Kapasiti'],['config','Konfigurasi'],['accessory','Aksesori'],['installDate','Tarikh Pasang'],['optagerMachineId','Machine ID'],['controlAppMachineId','Machine ID'],['channelLicense','Lesen Kamera']];
+    const EQUIP_CHANGE_FIELDS = [['name','Nama'],['ip','IP'],['bmcIp','BMC IP'],['lanIp','LAN 1 IP'],['lan2Ip','LAN 2 IP'],['wifiIp','WiFi IP'],['serial','No. Siri'],['imei','IMEI'],['brand','Brand'],['model','Model'],['camType','Jenis'],['type','Jenis'],['role','Peranan'],['category','Kategori'],['nvrRef','NVR'],['redundantNvrRef','Redundance'],['capacity','Kapasiti'],['config','Konfigurasi'],['accessory','Aksesori'],['installDate','Tarikh Pasang'],['optagerMachineId','Machine ID'],['controlAppMachineId','Machine ID'],['channelLicense','Lesen Kamera']];
     const EQUIP_CHANGE_MAX = 10;
     function _diffEquip(before, after) {
       const out = [];
@@ -25042,6 +25188,8 @@ Teruskan tukar emel?`)) return;
       // stored with the equipment, which more roles can read).
       if((before?.accessUser || '') !== (after?.accessUser || '') || (before?.accessPw || '') !== (after?.accessPw || ''))
         out.push({ f: 'Kelayakan akses', from: '', to: '(dikemas kini)' });
+      if((before?.bmcUser || '') !== (after?.bmcUser || '') || (before?.bmcPw || '') !== (after?.bmcPw || ''))
+        out.push({ f: 'Kelayakan BMC', from: '', to: '(dikemas kini)' });
       if(JSON.stringify(before?.licenseCovers || []) !== JSON.stringify(after?.licenseCovers || []))
         out.push({ f: 'Liputan Lesen', from: '', to: '(dikemas kini)' });
       if(!!before?.outOfScope !== !!after?.outOfScope)
@@ -25106,7 +25254,7 @@ Teruskan tukar emel?`)) return;
       // Credentials stay out of the snapshot (they live in their own
       // stricter-access collection), as does any stale _temp/_ts.
       // _changes stays with the row (the position's log), not the snapshot.
-      const { accessUser, accessPw, _temp, _ts, _changes, ...original } = cur;
+      const { accessUser, accessPw, bmcUser, bmcPw, _temp, _ts, _changes, ...original } = cur;
       next._temp = { original, cause: m.cause, reason: m.reason.trim(), date: m.date, by: authProfile.value?.name || authProfile.value?.username || authUser.value?.email || '' };
       next._ts = Date.now();
       _appendEquipChange(next, { note: 'Ganti sementara', diffs: _diffEquip(cur, next) });
@@ -25150,11 +25298,13 @@ Teruskan tukar emel?`)) return;
       // Firestore write rejects undefined fields.
       if(cur.accessUser) restored.accessUser = cur.accessUser;
       if(cur.accessPw) restored.accessPw = cur.accessPw;
+      if(cur.bmcUser) restored.bmcUser = cur.bmcUser;
+      if(cur.bmcPw) restored.bmcPw = cur.bmcPw;
       const dup = _findDupConflict(m.key, list, restored, idx);
       if(dup) { showToast('Tidak boleh pulihkan — ' + _dupErrMsg(dup), 'error'); return; }
       if(equipEditIdx[m.key] === idx) cancelEditEquip(m.key);
       list[idx] = restored;
-      const { _temp, accessUser, accessPw, ...standIn } = cur;
+      const { _temp, accessUser, accessPw, bmcUser, bmcPw, ...standIn } = cur;
       _logEquipRemoval(m.siteId, m.key, standIn, 'pulih-asal', '');
       _bumpEquipFlash();
       showToast('Unit asal dipulihkan. Jangan lupa klik "Simpan Semua".');
@@ -25748,6 +25898,12 @@ Teruskan tukar emel?`)) return;
       if(lic && !/^\d+$/.test(lic)) { showToast('Lesen Kamera mesti nombor bulat (cth: 68)','error'); return; }
       if(+lic > 0 && currentProject.value !== 'vir') resolved.channelLicense = +lic;
       else delete resolved.channelLicense;
+      // BMC login (CCTV servers) — reference only, see _stripEquipCreds /
+      // _splitCredentials. Empty fields aren't stored.
+      const bmcIp = String(nNVR.bmcIp || '').trim();
+      if(bmcIp && !isValidIp(bmcIp)) { showToast('Format BMC IP tidak sah (contoh: 192.168.0.200)','error'); return; }
+      resolved.bmcIp = bmcIp; resolved.bmcUser = String(nNVR.bmcUser || '').trim(); resolved.bmcPw = nNVR.bmcPw || '';
+      ['bmcIp','bmcUser','bmcPw'].forEach(k => { if(!resolved[k] || currentProject.value === 'vir') delete resolved[k]; });
       // Other NVRs this licence also covers — only with a licence, only
       // NVRs still at the site (and never itself); stored only when set.
       const coverable = new Set(nvrCoverOptions.value.map(o => o.uid));
@@ -25828,7 +25984,7 @@ Teruskan tukar emel?`)) return;
       if(!resolvedName.trim()){ showToast('Sila nyatakan nama bilik', 'error'); return; }
       ensureSite(selSite.value.id);
       const list = virSiteEquip.value[selSite.value.id].rooms;
-      const dupIdx = list.findIndex((r,i) => r.name.trim().toLowerCase() === resolvedName.trim().toLowerCase() && i !== equipEditIdx.rooms);
+      const dupIdx = list.findIndex((r,i) => String(r.name||'').trim().toLowerCase() === resolvedName.trim().toLowerCase() && i !== equipEditIdx.rooms);
       if(dupIdx !== -1) { showToast(`Bilik "${resolvedName}" sudah wujud untuk site ini.`, 'error'); return; }
       const resolved = { name: resolvedName.trim(), system: nRoom.system, excludedGroups: [...(nRoom.excludedGroups||[])] };
       if(equipEditIdx.rooms !== null) {
@@ -26290,6 +26446,14 @@ Teruskan tukar emel?`)) return;
     // so the restoring session then flagged its own restore as a conflict,
     // and a VIR restore (merge) kept the OLD _rev so another session still
     // holding pre-restore data could autosave straight over the restore.
+    // set() options that REPLACE each top-level key given (rooms, BCD,
+    // 'Optager HD4000', VCS, SONY, _rev…) and leave every other key alone.
+    // merge:true deep-merges maps instead, so a restore kept byRoom entries
+    // for rooms added after the backup — equipment with no room, still
+    // counted in Inventori after reload — and old credentials beside them.
+    function _replaceTopFields(obj) {
+      return { mergeFields: Object.keys(obj).map(k => new firebase.firestore.FieldPath(k)) };
+    }
     function _equipRevStamp(col, siteId, note) {
       const rev = _genId();
       _myEquipRevs.add(rev);
@@ -27772,7 +27936,7 @@ Teruskan tukar emel?`)) return;
       setCell('AF202', r.clientTarikh ? fmtDateDash(r.clientTarikh) : '');
       setCell('AF203', r.clientJawatan||'');
 
-      XLSX_TEMPLATE.writeFile(wb, 'PM-'+r.siteName.replace(/\s+/g,'-')+'-'+(r.month?MONTHS[r.month-1]:'NA')+'-'+r.year+'.xlsx');
+      XLSX_TEMPLATE.writeFile(wb, 'PM-'+(r.siteName||'site').replace(/\s+/g,'-')+'-'+(r.month?MONTHS[r.month-1]:'NA')+'-'+r.year+'.xlsx');
       await logAudit('EXPORT_EXCEL', `${r.refNo||'-'} — ${r.siteName}`);
       showToast('Excel berjaya dieksport!');
     }
@@ -27823,7 +27987,7 @@ Teruskan tukar emel?`)) return;
       // visitDate isn't required at submit (see savePM()) — fall back to
       // year like the DOCX export's filename does, so a blank visitDate
       // doesn't leave a dangling trailing "-" before the extension.
-      XLSX_TEMPLATE.writeFile(wb, 'PM-VIR-'+r.siteName.replace(/\s+/g,'-')+'-'+(r.visitDate||r.year)+'.xlsx');
+      XLSX_TEMPLATE.writeFile(wb, 'PM-VIR-'+(r.siteName||'site').replace(/\s+/g,'-')+'-'+(r.visitDate||r.year)+'.xlsx');
       await logAudit('EXPORT_EXCEL_VIR', `${r.refNo||'-'} — ${r.siteName}`);
       showToast('Excel VIR berjaya dieksport!');
     }
@@ -28114,8 +28278,8 @@ Teruskan tukar emel?`)) return;
       const a    = document.createElement('a');
       a.href = url;
       const fname = r.project === 'vir'
-        ? `PM-VIR-${r.siteName.replace(/\s+/g,'-')}-${r.visitDate||r.year}.docx`
-        : `PM-CCTV-${r.siteName.replace(/\s+/g,'-')}-${r.month?MONTHS[r.month-1]:'NA'}-${r.year}.docx`;
+        ? `PM-VIR-${(r.siteName||'site').replace(/\s+/g,'-')}-${r.visitDate||r.year}.docx`
+        : `PM-CCTV-${(r.siteName||'site').replace(/\s+/g,'-')}-${r.month?MONTHS[r.month-1]:'NA'}-${r.year}.docx`;
       a.download = fname;
       a.click();
       URL.revokeObjectURL(url);
@@ -29562,13 +29726,20 @@ ${issueHighlights.length?`<div class="section-title">SOROTAN ISU &amp; TINDAKAN 
       // not a flat recurring interval — a flat PM_INTERVAL.vir*30 threshold
       // would falsely flag its normal ~8-month 2027→2028 gap as a breach.
       const intervalDays = proj === 'vir' ? VIR_MAX_EXPECTED_GAP_DAYS : PM_INTERVAL[proj] * 30.44;
+      // Local-midnight dates (_parseLocalDate): new Date('YYYY-MM-DD') is UTC
+      // midnight, mixed with the local-midnight month/year fallback.
       const recs = maintRecords.value.filter(r => r.siteId===site.id && (r.maintType||'PM')==='PM')
-        .map(r => ({ ...r, _d: r.visitDate ? new Date(r.visitDate) : (r.year&&r.month ? new Date(r.year, r.month-1, 1) : null) }))
-        .filter(r => r._d).sort((a,b) => a._d - b._d);
+        .map(r => ({ ...r, _d: r.visitDate ? _parseLocalDate(r.visitDate) : (r.year&&r.month ? new Date(r.year, r.month-1, 1) : null) }))
+        .filter(r => r._d && !isNaN(r._d)).sort((a,b) => a._d - b._d);
       const gaps = [];
       for(let i=1; i<recs.length; i++) {
         const days = Math.round((recs[i]._d - recs[i-1]._d) / 86400000);
-        gaps.push({ from:recs[i-1]._d, to:recs[i]._d, days, breach: days > intervalDays });
+        // CCTV: late = the next visit came after the date the site turned
+        // "Lampau" (overdueMap / siteNextPmMap: last PM + 4 calendar months).
+        // A flat 121.76 days missed 31 Okt → 1 Mac (121 days) although the
+        // site had already shown as Lampau.
+        const breach = proj === 'vir' ? days > intervalDays : recs[i]._d > _addMonths(recs[i-1]._d, PM_INTERVAL[proj]);
+        gaps.push({ from:recs[i-1]._d, to:recs[i]._d, days, breach });
       }
       return { count: recs.length, gaps };
     }
@@ -31442,7 +31613,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
 
       auth.onAuthStateChanged(async user=>{
         authUser.value = user;
-        let profileGone = false;
+        let profileGone = false, profileRefused = false;
         try {
           if(user) {
             // Login screen (clock tick + rotating tips) isn't shown while
@@ -31460,7 +31631,10 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
             clearInterval(_loginTipTimer); _loginTipTimer = null;
             // Load profile on every session (login OR page refresh)
             try {
-              const profileDoc = await db.collection('users').doc(user.uid).get();
+              // Retried: right after sign-in (often on a fresh browser profile)
+              // the first read can be refused before the token is ready — see
+              // _retryOnPermDenied.
+              const profileDoc = await _retryOnPermDenied(() => db.collection('users').doc(user.uid).get(), 2);
               if(profileDoc.exists) {
                 authProfile.value = { id: profileDoc.id, uid: user.uid, ...profileDoc.data() };
               } else {
@@ -31470,14 +31644,29 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
                 // Confirmed by the server (not a cache miss): no profile.
                 else if(!profileDoc.metadata.fromCache) profileGone = true;
               }
-            } catch(e) { console.warn('Profile load error:', e); }
+            } catch(e) {
+              console.warn('Profile load error:', e);
+              // Still refused after the retries (not offline, which keeps the
+              // old behaviour). Carrying on opened the app with no profile:
+              // name shown as the email, no role (a superadmin saw none of
+              // their menus) and the superadmin PIN gate skipped. Unless
+              // doLogin's own read has filled it in meanwhile.
+              const p = authProfile.value;
+              if(e.code === 'permission-denied' && !(p && (p.uid === user.uid || p.id === user.uid))) profileRefused = true;
+            }
+            if(profileRefused) {
+              loginErr.value = 'Profil akaun tidak dapat dimuatkan — sila log masuk semula.';
+              showToast('Profil akaun tidak dapat dimuatkan — sila log masuk semula.', 'error');
+              await auth.signOut();
+            }
             // Account deleted by Superadmin while this browser still held its
             // session: restoring it used to carry on into the app with a null
             // profile — the heartbeat's "akaun dipadam" check needs a profile
             // id, so it never fired — and every isSignedIn() read (borang,
             // RMA, kontrak, waranti...) kept working. Sign it out instead.
             // An offline / unreadable profile isn't treated as deleted.
-            if(profileGone) {
+            if(profileRefused) { /* signed out above */ }
+            else if(profileGone) {
               showToast('Akaun anda tidak lagi wujud dalam sistem. Sila hubungi Superadmin.', 'error');
               await auth.signOut();
             }
@@ -31506,7 +31695,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
           authChecking.value = false;
           // Skipped while gated — app-wrap isn't mounted yet; _passPinGate()
           // runs this once the app actually renders.
-          if(user && !pinGate.value && !profileGone) _afterAppMountedUi();
+          if(user && !pinGate.value && !profileGone && !profileRefused) _afterAppMountedUi();
         }
       });
     });
@@ -31575,7 +31764,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       warrantyFilterPrincipal, openPrincipalWarranties, exportPrincipalsPdf,
       RMA_RECORD_TYPES, rmaIsServis, rmaFilterType, rmaFilterUnit, rmaUnitFilterLabel, onRmaTypeChange, warrantyServiceCount, openWarrantyServiceRecords,
       legacyServiceReportRecords, legacyServiceReportCount, migrateLegacyServiceReports,
-      warrantyEquipGroups, warrantyBulkActive, warrantyPickedExisting, virWarrantySerialClash, onPmSiteChange, fmtDateLoose, onWarrantyEquipPick, toggleWarrantyBulkGroup, warrantyPrincipalSuggestions,
+      warrantyEquipGroups, warrantyBulkActive, warrantyEquipSearch, warrantyEquipGroupsShown, warrantyEquipTotal, warrantyEquipMatchCount, warrantyBulkHiddenCount, pickWarrantyEquipSearch, warrantyPickedExisting, virWarrantySerialClash, onPmSiteChange, fmtDateLoose, onWarrantyEquipPick, toggleWarrantyBulkGroup, warrantyPrincipalSuggestions,
       equipWarrantyOf, equipWarrantyTitle, openEquipWarranty, exportWarrantyExcel, exportWarrantyPdf, exportWarrantyDocx, exportComingSoon,
       LETTER_MEMO_CATEGORIES, letterMemoCategoryLabel, letterMemoCategoryColor, letterMemoCustomCategories,
       letterMemos, letterMemoModal, letterMemoFilterSite, letterMemoFilterCategory, letterMemoFilterProject, letterMemosFiltered, loadLetterMemos,
@@ -31635,7 +31824,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       trashedSuratMemo, loadTrashSuratMemo, restoreTrashSuratMemo, purgeTrashSuratMemo,
       RMA_STATUSES, RMA_RESULTS, RMA_SHIP_METHODS, RMA_WARRANTY_STATES, RMA_ALERT_DAYS, rmaRecords, rmaFilterStatus, rmaFilterSite, rmaSearch, rmaCountsByProject, rmaNavBadgeTitle,
       canAddRma, canDeleteRma, rmaModal, rmaLabel, rmaIsOpen, rmaDays, rmaOverdue, loadRmaRecords, rmaFiltered, rmaStats, rmaOpenFor, rmaBtnTitle,
-      rmaVendorSuggestions, rmaEquipOptions, rmaWarrantyHint, applyRmaWarranty, onRmaProjectChange, onRmaSiteChange, onRmaEquipPick,
+      rmaVendorSuggestions, rmaEquipOptions, rmaEquipSearch, rmaEquipFiltered, rmaEquipMatchCount, pickRmaEquipSearch, rmaWarrantyHint, applyRmaWarranty, onRmaProjectChange, onRmaSiteChange, onRmaEquipPick,
       openAddRma, openEditRma, openRmaFromEquip, submitRma, deleteRma, exportRmaListPdf, trashedRma, loadTrashRma, restoreTrashRma, purgeTrashRma,
       trashedCmCases, loadTrashCmCases, restoreTrashCmCases, purgeTrashCmCases,
       pmPreviewScale, pmPreviewNaturalHeight, PM_PREVIEW_DESIGN_WIDTH, pmReadMode,
