@@ -8441,9 +8441,9 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
               </select>
             </div>
             <div style="font-size:.8rem;color:#888;padding-bottom:6px">
-              <span style="color:#1b5e20;font-weight:700">CCTV:</span> {{pmRecords.filter(r=>(r.project||'cctv')==='cctv'&&(r.maintType||'PM')==='PM'&&(r.visitDate?new Date(r.visitDate).getFullYear():Number(r.year))===yirYear).length}} PM &nbsp;·&nbsp;
-              <span style="color:#003366;font-weight:700">VIR:</span> {{pmRecords.filter(r=>r.project==='vir'&&(r.maintType||'PM')==='PM'&&(r.visitDate?new Date(r.visitDate).getFullYear():Number(r.year))===yirYear).length}} PM &nbsp;·&nbsp;
-              <span style="color:#b71c1c;font-weight:700">CM:</span> {{pmRecords.filter(r=>r.maintType==='CM'&&(r.visitDate?new Date(r.visitDate).getFullYear():Number(r.year))===yirYear).length}} rekod
+              <span style="color:#1b5e20;font-weight:700">CCTV:</span> {{maintRecords.filter(r=>(r.project||'cctv')==='cctv'&&(r.maintType||'PM')==='PM'&&(r.visitDate?new Date(r.visitDate).getFullYear():Number(r.year))===yirYear).length}} PM &nbsp;·&nbsp;
+              <span style="color:#003366;font-weight:700">VIR:</span> {{maintRecords.filter(r=>r.project==='vir'&&(r.maintType||'PM')==='PM'&&(r.visitDate?new Date(r.visitDate).getFullYear():Number(r.year))===yirYear).length}} PM &nbsp;·&nbsp;
+              <span style="color:#b71c1c;font-weight:700">CM:</span> {{maintRecords.filter(r=>r.maintType==='CM'&&(r.visitDate?new Date(r.visitDate).getFullYear():Number(r.year))===yirYear).length}} rekod
             </div>
           </div>
         </div>
@@ -13609,7 +13609,7 @@ createApp({
     // sites, open CM records, warranty items expiring/expired, and today's
     // scheduled visits) into one glance, instead of scattered across 4
     // separate pages/badges the user has to remember to check individually.
-    const openCmRecords = computed(() => pmRecords.value.filter(r => r.maintType==='CM' && (r.cmStatus==='open'||!r.cmStatus)));
+    const openCmRecords = computed(() => submittedRecords.value.filter(r => r.maintType==='CM' && (r.cmStatus==='open'||!r.cmStatus)));
     const todayScheduleItems = computed(() => {
       const todayStr = _localDateStr();
       return teamAssignments.value.filter(a => a.date === todayStr);
@@ -16552,7 +16552,15 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
       try {
         for(let i = 0; i < list.length; i += 200) { // 2 writes each, under the 500 cap
           const batch = db.batch(), chunk = [];
-          list.slice(i, i + 200).forEach(w => {
+          // Whether svc_<id> already exists is read from Firestore, not the
+          // on-screen list — that list may not have loaded (or failed to),
+          // and the set() below would then overwrite an existing, since-
+          // edited servis record. A failed read throws: nothing is written.
+          const slice = list.slice(i, i + 200);
+          const snaps = await Promise.all(slice.map(w => db.collection('rmaRecords').doc('svc_' + w.id).get()));
+          const existingById = {};
+          snaps.forEach(s => { if(s.exists) existingById[s.id] = { id: s.id, ...s.data() }; });
+          slice.forEach(w => {
             const files = w.serviceReports;
             const day = files.map(f => String(f.uploadedAt || '').slice(0, 10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort()[0] || w.startDate || _localDateStr();
             const rec = {
@@ -16568,7 +16576,7 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
             // Already moved once (files back on the warranty after a backup
             // restore / Tong Sampah restore): add the files to that record
             // rather than overwrite what was since edited on it.
-            const existing = rmaRecords.value.find(r => r.id === 'svc_' + w.id);
+            const existing = existingById['svc_' + w.id];
             if(existing) batch.update(db.collection('rmaRecords').doc(existing.id), { serviceReports: firebase.firestore.FieldValue.arrayUnion(...files), updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: me });
             else batch.set(db.collection('rmaRecords').doc('svc_' + w.id), rec);
             batch.update(db.collection('equipmentWarranty').doc(w.id), { serviceReports: firebase.firestore.FieldValue.delete() });
@@ -17646,7 +17654,12 @@ tr.late td{background:#fff3e0}
     // structure (not shared/refactored) so nothing here can ever touch
     // Optager's/VCS's/BCD's own behavior.
     const virSiteEquipSony = ref({});
-    const VIR_ROOM_EQUIP_SHAPE = {cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[],servers:[],tablets:[]};
+    // A FACTORY, not one shared object: `{...shape, ...raw}` copies the
+    // array references, so every room whose stored record lacked a kind
+    // (saved before that kind existed, or the flat pre-room-split data) got
+    // the SAME empty array for it — a unit added in one such room then
+    // showed up in all of them (and was saved into each by autosave).
+    const _virRoomShape = () => ({cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[],servers:[],tablets:[]});
     // Which system's equipment the "Urus Peralatan Site" page is currently
     // showing/editing for VIR — set by the BCD/Optager/VCS buttons on the
     // VIR site list (openSiteEquip's `mode` param).
@@ -18048,7 +18061,7 @@ tr.late td{background:#fff3e0}
       // its context (and its conflict check).
       currentProject.value = 'vir';
       openSiteEquip(site, 'rooms');
-      if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {...VIR_ROOM_EQUIP_SHAPE};
+      if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {..._virRoomShape()};
       const un = siteRec.byRoom.legacyUnassigned;
       const idOf = x => x?._uid || x?.serial || JSON.stringify(x);
       EQUIP_KINDS.forEach(k => {
@@ -18251,8 +18264,12 @@ tr.late td{background:#fff3e0}
         // otherwise restore that field as missing entirely, and the very
         // next add-equipment click would push() onto undefined and crash
         // (the same bug class just fixed in loadAll()/ensureSite()).
-        const EQUIP_SHAPE_CCTV = {cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[]};
-        const EQUIP_SHAPE_VIR  = {cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[],servers:[],tablets:[]};
+        // Factories, not shared objects: spreading one object into every
+        // site copied the SAME empty array into each site that lacked that
+        // kind in the backup, so a unit added at one site then appeared at
+        // all of them (and autosave wrote it into each).
+        const EQUIP_SHAPE_CCTV = () => ({cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[]});
+        const EQUIP_SHAPE_VIR  = () => ({cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[],servers:[],tablets:[]});
         const restoredSiteEquip = {};
         const restoredVirRooms = {}, restoredVirBcd = {}, restoredVirOptager = {}, restoredVirVcs = {}, restoredVirSony = {};
         // Chunked the same way _batchRestoreCollection below already does
@@ -18271,7 +18288,7 @@ tr.late td{background:#fff3e0}
         }
         if(data.siteEquip) {
           Object.entries(data.siteEquip).forEach(([id,val])=>{
-            const merged = {...EQUIP_SHAPE_CCTV, ...val};
+            const merged = {...EQUIP_SHAPE_CCTV(), ...val};
             // Local state keeps the full merged copy (with credentials, if
             // the backup had them) so whoever restores sees it immediately
             // — only the Firestore write is split into the two collections.
@@ -18301,7 +18318,7 @@ tr.late td{background:#fff3e0}
           const hasSys = { rooms: !!data.virSiteEquip, BCD: !!data.virSiteEquipBCD, Optager: !!data.virSiteEquipOptager, VCS: !!data.virSiteEquipVCS, SONY: !!data.virSiteEquipSony };
           ids.forEach(id => {
             const rooms = data.virSiteEquip?.[id]?.rooms || [];
-            const bcd = {...EQUIP_SHAPE_VIR, ...(data.virSiteEquipBCD?.[id] || {})};
+            const bcd = {...EQUIP_SHAPE_VIR(), ...(data.virSiteEquipBCD?.[id] || {})};
             // Optager is room-scoped — normalize whatever shape the backup
             // has (already room-scoped, or the old flat pre-split shape)
             // into {byRoom:{...}}, same as loadAll().
@@ -18564,7 +18581,13 @@ tr.late td{background:#fff3e0}
     // instead of in each of the dozens of consumers. pmRecords itself (all
     // records) is still what the Rekod Borang list, search, CRUD, ref-no
     // checks, backup and schedule-vs-actual matching use.
-    const maintRecords = computed(() => pmRecords.value.filter(r => r.maintType !== 'INST'));
+    // Only SUBMITTED borang count as work done — a saved draft is not yet a
+    // visit on record, so it must not clear "Lampau", fill a VIR window,
+    // raise compliance / health scores, or count in any report or CM
+    // analysis. (Older records with no status field predate drafts and are
+    // submitted.) Lists and search still show drafts — they use pmRecords.
+    const submittedRecords = computed(() => pmRecords.value.filter(r => r.status !== 'draft'));
+    const maintRecords = computed(() => submittedRecords.value.filter(r => r.maintType !== 'INST'));
     // Job-type display helpers — every label that used to be a two-way
     // "CM ? … : PM …" ternary goes through these, so a NEW INSTALLATION
     // record ('INST') can never be printed/shown as "PM — Preventive".
@@ -19138,6 +19161,21 @@ tr.late td{background:#fff3e0}
       return map;
     });
 
+    // One physical VIR visit = one borang PER ROOM, and a multi-room site
+    // can take more than one day. Collapsing only same-DAY records counted
+    // a visit spread over two days as two visits — the second one then
+    // "fulfilled" the next contract window (months away), so that window
+    // was never flagged overdue. Records within VIR_VISIT_SPAN_DAYS of a
+    // visit's first day belong to that visit; the closest windows are ~2
+    // months apart, so two real visits are never merged. Returns each
+    // visit's first day (ms), ascending.
+    const VIR_VISIT_SPAN_DAYS = 14;
+    function _virVisitStarts(recs) {
+      const days = [...new Set(recs.map(r => _recDate(r)?.getTime()).filter(Boolean))].sort((a,b) => a-b);
+      const starts = [];
+      days.forEach(ms => { if(!starts.length || ms - starts[starts.length-1] > VIR_VISIT_SPAN_DAYS*86400000) starts.push(ms); });
+      return starts;
+    }
     function _virWindowStatus(siteId) {
       // Today at local midnight, not "now": window dates are midnights, so
       // comparing against the current time flagged a site overdue all
@@ -19152,11 +19190,8 @@ tr.late td{background:#fff3e0}
       // year/month fallback), so same-day records collapse to an
       // identical .getTime() and Set naturally dedupes them.
       // Future-dated borangs (prepared ahead) don't fulfil a window yet — see _lastPmDate.
-      const pmDates = [...new Set(
-        (pmRecordsBySite.value[siteId] || [])
-          .filter(r => _isVirContractPm(r) && _recDate(r) <= now)
-          .map(r => _recDate(r).getTime())
-      )].sort((a,b) => a-b).map(ms => new Date(ms));
+      const pmDates = _virVisitStarts((pmRecordsBySite.value[siteId] || [])
+          .filter(r => _isVirContractPm(r) && _recDate(r) <= now)).map(ms => new Date(ms));
       const windows = VIR_PM_WINDOWS.map((w,i) => ({ start:_parseLocalDate(w.start), end:_parseLocalDate(w.end), fulfilled: !!pmDates[i] }));
       const fulfilledCount = windows.filter(w => w.fulfilled).length;
       const overdue = windows.some(w => w.end < now && !w.fulfilled);
@@ -19199,8 +19234,11 @@ tr.late td{background:#fff3e0}
       return r.visitDate ? fmtDate(r.visitDate) : (_recDate(r) ? MONTHS[_recDate(r).getMonth()]+' '+_recDate(r).getFullYear() : null);
     }
     function _cctvSiteCycleStatus(siteId) {
+      // A borang prepared ahead (future visit date) isn't a visit yet — same
+      // rule as _lastPmDate / _virWindowStatus; it read as "3/3" early.
+      const today = _parseLocalDate(_localDateStr());
       const recs = (pmRecordsBySite.value[siteId] || [])
-        .filter(r => (r.maintType||'PM') === 'PM' && _recDate(r))
+        .filter(r => (r.maintType||'PM') === 'PM' && _recDate(r) && _recDate(r) <= today)
         .sort((a,b) => _recDate(a) - _recDate(b));
       const cycleSize = PM_PER_YEAR.cctv; // 3
       const total = recs.length;
@@ -20957,7 +20995,17 @@ tr.late td{background:#fff3e0}
         // (lockout would trigger a bit later than the intended 5th failure).
         await db.runTransaction(async (tx) => {
           const doc = await tx.get(ref);
-          const newCount = Math.min((doc.exists ? (doc.data().count||0) : 0) + 1, 20);
+          // The count only ever reset on a successful login, so once a
+          // lockout ran out the very next typo (count 6 ≥ 5) locked the
+          // account for another 15 min — and typos weeks apart added up.
+          // Start over after an expired lockout, or when the last failure
+          // is older than the lockout window itself.
+          const d = doc.exists ? doc.data() : {};
+          const now = Date.now(), WINDOW = 15*60*1000;
+          const lockExpired = d.lockedUntil?.toMillis && d.lockedUntil.toMillis() <= now;
+          const stale = d.lastAttempt?.toMillis && now - d.lastAttempt.toMillis() > WINDOW;
+          const prev = (lockExpired || stale) ? 0 : (d.count || 0);
+          const newCount = Math.min(prev + 1, 20);
           const update = { count: newCount, lastAttempt: firebase.firestore.FieldValue.serverTimestamp() };
           if(newCount >= 5) update.lockedUntil = firebase.firestore.Timestamp.fromMillis(Date.now() + 15*60*1000);
           tx.set(ref, update, { merge: true });
@@ -21422,6 +21470,15 @@ tr.late td{background:#fff3e0}
     }
 
     async function doLogout() {
+      // An equipment edit made in the last 2s (autosave debounce) was never
+      // sent: the timer fired after signOut, found no permission and gave
+      // up. Send it now, while still signed in — capped so a slow network
+      // can't hold the logout.
+      if(_equipAutoSaveTimer) {
+        clearTimeout(_equipAutoSaveTimer);
+        _equipAutoSaveTimer = null;
+        try { await Promise.race([_writeSiteEquipToFirestore({ toast:false }), new Promise(r => setTimeout(r, 5000))]); } catch(e) {}
+      }
       const _logName = authProfile.value?.name || authProfile.value?.username || '';
       await logAudit('LOGOUT', _logName);
       // Close every dialog. On a shared PC an idle auto-logout used to leave
@@ -22316,11 +22373,11 @@ tr.late td{background:#fff3e0}
       if(!raw) return { byRoom: {} };
       if(raw.byRoom) {
         const byRoom = {};
-        Object.keys(raw.byRoom).forEach(uid => { byRoom[uid] = {...VIR_ROOM_EQUIP_SHAPE, ...raw.byRoom[uid]}; });
+        Object.keys(raw.byRoom).forEach(uid => { byRoom[uid] = {..._virRoomShape(), ...raw.byRoom[uid]}; });
         return { byRoom };
       }
       if(Object.keys(raw).length) {
-        return { byRoom: { legacyUnassigned: {...VIR_ROOM_EQUIP_SHAPE, ...raw} } };
+        return { byRoom: { legacyUnassigned: {..._virRoomShape(), ...raw} } };
       }
       return { byRoom: {} };
     }
@@ -22387,7 +22444,7 @@ tr.late td{background:#fff3e0}
       const siteRec = virSiteEquipOptager.value[siteId];
       const bucket = siteRec?.byRoom?.[roomUid];
       if(!bucket) return;
-      if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {...VIR_ROOM_EQUIP_SHAPE};
+      if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {..._virRoomShape()};
       const unassigned = siteRec.byRoom.legacyUnassigned;
       EQUIP_KINDS.forEach(k => { unassigned[k] = [...(unassigned[k]||[]), ...(bucket[k]||[])]; });
       delete siteRec.byRoom[roomUid];
@@ -22404,11 +22461,11 @@ tr.late td{background:#fff3e0}
       if(!raw) return { byRoom: {} };
       if(raw.byRoom) {
         const byRoom = {};
-        Object.keys(raw.byRoom).forEach(uid => { byRoom[uid] = {...VIR_ROOM_EQUIP_SHAPE, ...raw.byRoom[uid]}; });
+        Object.keys(raw.byRoom).forEach(uid => { byRoom[uid] = {..._virRoomShape(), ...raw.byRoom[uid]}; });
         return { byRoom };
       }
       if(Object.keys(raw).length) {
-        return { byRoom: { legacyUnassigned: {...VIR_ROOM_EQUIP_SHAPE, ...raw} } };
+        return { byRoom: { legacyUnassigned: {..._virRoomShape(), ...raw} } };
       }
       return { byRoom: {} };
     }
@@ -22438,7 +22495,7 @@ tr.late td{background:#fff3e0}
       const siteRec = virSiteEquipVCS.value[siteId];
       const bucket = siteRec?.byRoom?.[roomUid];
       if(!bucket) return;
-      if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {...VIR_ROOM_EQUIP_SHAPE};
+      if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {..._virRoomShape()};
       const unassigned = siteRec.byRoom.legacyUnassigned;
       EQUIP_KINDS.forEach(k => { unassigned[k] = [...(unassigned[k]||[]), ...(bucket[k]||[])]; });
       delete siteRec.byRoom[roomUid];
@@ -22455,11 +22512,11 @@ tr.late td{background:#fff3e0}
       if(!raw) return { byRoom: {} };
       if(raw.byRoom) {
         const byRoom = {};
-        Object.keys(raw.byRoom).forEach(uid => { byRoom[uid] = {...VIR_ROOM_EQUIP_SHAPE, ...raw.byRoom[uid]}; });
+        Object.keys(raw.byRoom).forEach(uid => { byRoom[uid] = {..._virRoomShape(), ...raw.byRoom[uid]}; });
         return { byRoom };
       }
       if(Object.keys(raw).length) {
-        return { byRoom: { legacyUnassigned: {...VIR_ROOM_EQUIP_SHAPE, ...raw} } };
+        return { byRoom: { legacyUnassigned: {..._virRoomShape(), ...raw} } };
       }
       return { byRoom: {} };
     }
@@ -22489,7 +22546,7 @@ tr.late td{background:#fff3e0}
       const siteRec = virSiteEquipSony.value[siteId];
       const bucket = siteRec?.byRoom?.[roomUid];
       if(!bucket) return;
-      if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {...VIR_ROOM_EQUIP_SHAPE};
+      if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {..._virRoomShape()};
       const unassigned = siteRec.byRoom.legacyUnassigned;
       EQUIP_KINDS.forEach(k => { unassigned[k] = [...(unassigned[k]||[]), ...(bucket[k]||[])]; });
       delete siteRec.byRoom[roomUid];
@@ -28353,7 +28410,7 @@ Teruskan tukar emel?`)) return;
       });
       // CM records open >14 days
       pmRecords.value.forEach(r => {
-        if(r.maintType==='CM' && (r.cmStatus==='open'||!r.cmStatus) && r.createdAt) {
+        if(r.maintType==='CM' && r.status !== 'draft' && (r.cmStatus==='open'||!r.cmStatus) && r.createdAt) {
           const created = r.createdAt.toDate ? r.createdAt.toDate().getTime() : (r.createdAt.seconds ? r.createdAt.seconds*1000 : 0);
           if(created && (now - created) > 14*24*3600*1000) {
             list.push({ id:'cm-'+r.id, icon:'🔧', type:'cm', title:'CM Terbuka: '+r.siteName, body:'No. Rujukan: '+(r.refNo||'-')+' — sudah lebih 14 hari', time: now, read:false, action:'pm-list', project: r.project||'cctv', siteId: r.siteId });
@@ -29229,10 +29286,12 @@ ${allIssues.length > 0 ? `
         // _virWindowStatus. Earlier years keep all their visits.
         const virWindowsThisYear = project === 'vir' ? _virExpectedForYear(yr) : 0;
         if(project === 'vir') {
-          const seenDay = new Set();
-          pmRecs = pmRecs.filter(r => !virWindowsThisYear || _isVirContractPm(r)).filter(r => {
+          // One record per visit (a multi-day visit too — see _virVisitStarts).
+          const counted = pmRecs.filter(r => (!virWindowsThisYear || _isVirContractPm(r)) && _recDate(r));
+          const starts = new Set(_virVisitStarts(counted)), seenDay = new Set();
+          pmRecs = counted.filter(r => {
             const day = _recDate(r).getTime();
-            if(seenDay.has(day)) return false;
+            if(!starts.has(day) || seenDay.has(day)) return false;
             seenDay.add(day); return true;
           });
         }
@@ -29892,7 +29951,7 @@ ${issueHighlights.length?`<div class="section-title">SOROTAN ISU &amp; TINDAKAN 
       const cctvCompliance = SITES.length ? Math.round(SITES.reduce((s,x)=>s+(siteHealthScores.value[x.id]?.score||0),0)/SITES.length) : 0;
       const virCompliance = VIR_SITES.length ? Math.round(VIR_SITES.reduce((s,x)=>s+(siteHealthScores.value[x.id]?.score||0),0)/VIR_SITES.length) : 0;
       const totalOverdue = overdueSortedCctv.value.length + overdueSortedVir.value.length;
-      const openCm = pmRecords.value.filter(r=>r.maintType==='CM' && (r.cmStatus==='open'||!r.cmStatus)).length;
+      const openCm = submittedRecords.value.filter(r=>r.maintType==='CM' && (r.cmStatus==='open'||!r.cmStatus)).length;
       const worst = slaTrend.value.filter(s => s.breachCount > 0).slice(0,3); // a site with 0 delays is no "worst"
       const topIssues = recurringIssues.value.slice(0,3);
       const genDate = new Date().toLocaleDateString('ms-MY',{day:'2-digit',month:'long',year:'numeric'});
@@ -29906,7 +29965,7 @@ ${issueHighlights.length?`<div class="section-title">SOROTAN ISU &amp; TINDAKAN 
       const cctvCompliance = SITES.length ? Math.round(SITES.reduce((s,x)=>s+(siteHealthScores.value[x.id]?.score||0),0)/SITES.length) : 0;
       const virCompliance = VIR_SITES.length ? Math.round(VIR_SITES.reduce((s,x)=>s+(siteHealthScores.value[x.id]?.score||0),0)/VIR_SITES.length) : 0;
       const totalOverdue = overdueSortedCctv.value.length + overdueSortedVir.value.length;
-      const openCm = pmRecords.value.filter(r=>r.maintType==='CM' && (r.cmStatus==='open'||!r.cmStatus)).length;
+      const openCm = submittedRecords.value.filter(r=>r.maintType==='CM' && (r.cmStatus==='open'||!r.cmStatus)).length;
       const worst = slaTrend.value.filter(s => s.breachCount > 0).slice(0,3); // a site with 0 delays is no "worst"
       const topIssues = recurringIssues.value.slice(0,3);
       const genDate = new Date().toLocaleDateString('ms-MY',{day:'2-digit',month:'long',year:'numeric'});
@@ -30051,7 +30110,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     const failureByModel = computed(() => {
       const map = {};
       const bump = (brand, model) => { const k = (brand||'Tidak diketahui')+' — '+(model||'Tidak diketahui'); map[k]=(map[k]||0)+1; };
-      pmRecords.value.filter(r=>r.maintType==='CM').forEach(r => {
+      submittedRecords.value.filter(r=>r.maintType==='CM').forEach(r => {
         (r.cameras||[]).forEach(c => { if(_camFailed(c)) bump(c.brand,c.model); });
         (r.nvr||[]).forEach(n => { if(n.asmOp==='Tidak'||n.status==='Tidak') bump(n.brand,n.model); });
         (r.hdd||[]).forEach(h => { if(h.status==='Tidak') bump(h.brand,h.model); });
@@ -30073,7 +30132,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     const FAILURE_CATEGORIES = ['Kamera','NVR','HDD','Switch'];
     const failureBySiteCategory = computed(() => {
       const bySite = {};
-      pmRecords.value.filter(r=>r.maintType==='CM').forEach(r => {
+      submittedRecords.value.filter(r=>r.maintType==='CM').forEach(r => {
         if(!r.siteId) return;
         if(!bySite[r.siteId]) bySite[r.siteId] = { siteId:r.siteId, siteName:r.siteName||'-', Kamera:0, NVR:0, HDD:0, Switch:0 };
         const row = bySite[r.siteId];
@@ -30131,7 +30190,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       // something that broke and needed fixing; routine PM visits finding
       // nothing wrong (the vast majority) would otherwise flood this report
       // with non-issues.
-      pmRecords.value.filter(r => r.maintType === 'CM').forEach(r => {
+      submittedRecords.value.filter(r => r.maintType === 'CM').forEach(r => {
         _getNotaItems(r).forEach(item => {
           const key = _issueKey(item.masalah);
           if(!key || key.length < 4 || NO_ISSUE_PHRASES.includes(key)) return;
@@ -30169,7 +30228,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     // bermusim (cth: kerosakan kamera outdoor lebih kerap musim hujan). ──
     const seasonalCmByMonth = computed(() => {
       const counts = new Array(12).fill(0);
-      pmRecords.value.filter(r => r.maintType==='CM').forEach(r => {
+      submittedRecords.value.filter(r => r.maintType==='CM').forEach(r => {
         const d = _recDate(r);
         if(d) counts[d.getMonth()]++;
       });
@@ -30501,7 +30560,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       return null;
     }
     const resolutionTimeData = computed(() => {
-      const resolved = pmRecords.value.filter(r => r.maintType==='CM' && r.cmStatus==='resolved' && r.resolvedAt && r.createdAt);
+      const resolved = submittedRecords.value.filter(r => r.maintType==='CM' && r.cmStatus==='resolved' && r.resolvedAt && r.createdAt);
       const perSite = {};
       resolved.forEach(r => {
         const opened = _toMillis(r.createdAt), closed = _toMillis(r.resolvedAt);
@@ -30540,7 +30599,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     // ── 10. Analisis Punca Kerosakan (Root Cause) ──
     const rootCauseBreakdown = computed(() => {
       const map = {};
-      pmRecords.value.filter(r => r.maintType==='CM' && r.rootCause).forEach(r => {
+      submittedRecords.value.filter(r => r.maintType==='CM' && r.rootCause).forEach(r => {
         map[r.rootCause] = (map[r.rootCause]||0) + 1;
       });
       return Object.entries(map).sort((a,b) => b[1]-a[1]).map(([label,count]) => ({ label, count }));
@@ -31713,7 +31772,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       OPTAGER_PROCESSORS, OPTAGER_RAM, OPTAGER_STORAGE, OPTAGER_STORAGE_TYPES, OPTAGER_STORAGE_SIZES, OPTAGER_GPU, OPTAGER_MOBO, OPTAGER_MOBO_TYPE, OPTAGER_OS,
       pm, pmStep, pmStepLabels, pmProgressPulse, pmStepAnimClass, equipRowFx,
       maintTypeName, maintTypeFull, maintTypeBadge, maintTypeBadgeClass, INST_SIGN_BOXES, instSignCompany, refNoSuffix, refNoPrefix, refNoDuplicate, nextRefNoSuggestion, refNoGapWarning, refNoReuseWarning, pmCamerasGrouped, viewPMCamerasGrouped, viewPMHddGrouped, viewPMHddTotalUnits,
-      pmRecords, viewPM, filterSite, filterYear, filterMonth, filterMaintType, filterPmNo, filterSystem, filterSystemOptionsCCTV, pmActiveFilterChips, clearAllPmFilters,
+      pmRecords, maintRecords, viewPM, filterSite, filterYear, filterMonth, filterMaintType, filterPmNo, filterSystem, filterSystemOptionsCCTV, pmActiveFilterChips, clearAllPmFilters,
       addNotaMasalah, removeNotaMasalah, addNotaPending, removeNotaPending, viewPmNotaLines, isNotaHeaderLine, pmHasNota,
       bulkCmStatus, bulkCmSelected, bulkUpdateCMStatus,
       pageTitle, topbarAccentColor, pageAccentClass, today, totalCameras, totalVirCameras, pmThisYear,
