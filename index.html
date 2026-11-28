@@ -67,7 +67,14 @@
 ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#003d82,#00542a);background-clip:padding-box}
 .dark-mode ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#3a7bd5,#2a9d5c);background-clip:padding-box}
 @keyframes sidebarPulse{0%,100%{opacity:.4}50%{opacity:.7}}
-html,body{overflow-x:hidden;max-width:100%}
+/* overflow-x:clip (hidden kept as the fallback for old browsers): hidden
+   also turned html/body/.main into scroll containers that never scroll —
+   the document does, as .app-wrap only has a min-height — and a sticky
+   element sticks to its nearest scroll container, so the topbar and the
+   form's step buttons never stuck. clip stops sideways overflow without
+   that. scroll-padding keeps scrollIntoView targets clear of the topbar. */
+html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}
+html{scroll-padding-top:84px}
 /* Two soft corner "glows" (echoing .login-glow-l/.login-glow-r on the login
    screen — same navy/green brand hues) layered under the existing dot-grid,
    so the post-login app doesn't feel like a completely different product
@@ -75,7 +82,7 @@ html,body{overflow-x:hidden;max-width:100%}
    place (doesn't scroll/tile) specifically so it stays a background hint,
    never competing with card content sitting on top. */
 :root{--font-display:'Space Grotesk','Inter','Segoe UI',sans-serif}
-body{font-family:'Inter','Segoe UI',sans-serif;background-color:#eef2f8;background-image:radial-gradient(circle at 6% 4%,rgba(0,51,102,.05) 0%,transparent 40%),radial-gradient(circle at 96% 96%,rgba(0,140,80,.045) 0%,transparent 40%),radial-gradient(#c3cfe0 1px,transparent 1px);background-size:auto,auto,22px 22px;background-repeat:no-repeat,no-repeat,repeat;background-attachment:fixed,fixed,scroll;color:#1a2333;overflow-x:hidden;max-width:100vw;transition:background-color .3s ease,color .3s ease}
+body{font-family:'Inter','Segoe UI',sans-serif;background-color:#eef2f8;background-image:radial-gradient(circle at 6% 4%,rgba(0,51,102,.05) 0%,transparent 40%),radial-gradient(circle at 96% 96%,rgba(0,140,80,.045) 0%,transparent 40%),radial-gradient(#c3cfe0 1px,transparent 1px);background-size:auto,auto,22px 22px;background-repeat:no-repeat,no-repeat,repeat;background-attachment:fixed,fixed,scroll;color:#1a2333;overflow-x:hidden;overflow-x:clip;max-width:100vw;transition:background-color .3s ease,color .3s ease}
 
 /* SPLASH — brief screen shown while Firebase resolves whether a session is
    already persisted, so the login form doesn't flash for logged-in users */
@@ -255,7 +262,7 @@ body{font-family:'Inter','Segoe UI',sans-serif;background-color:#eef2f8;backgrou
 .nav-item .icon{font-size:1.1rem;width:20px;text-align:center;display:inline-block;transition:transform .2s}
 .nav-item:hover .icon{transform:scale(1.15)}
 .sidebar-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,.1);font-size:.8rem;opacity:.7}
-.main{flex:1;overflow-y:auto;overflow-x:hidden;min-width:0}
+.main{flex:1;overflow-x:hidden;overflow-x:clip;min-width:0}
 /* Grid (not flex) so the search box's horizontal position is anchored to
    the topbar's own width instead of the page title's text length — with
    flex+space-between it visibly shifted left/right as pageTitle changed
@@ -501,6 +508,36 @@ html.theme-vt .site-morph-name{view-transition-name:none!important}
 .stat-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,40,100,.12)}
 .stat-card .num{font-family:var(--font-display);font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,#003366,#006633);-webkit-background-clip:text;background-clip:text;color:transparent}
 .stat-card .lbl{font-size:.72rem;color:#888;margin-top:4px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.stat-ico{position:absolute;top:10px;left:12px;font-size:1.05rem;opacity:.55;transition:opacity .15s,transform .15s}
+.stat-card:hover .stat-ico{opacity:.9;transform:scale(1.1)}
+.stat-trend{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:20px;font-size:.68rem;font-weight:700;cursor:help}
+.stat-trend-good{background:#e6f4ea;color:#1e7e34}
+.stat-trend-bad{background:#fdecea;color:#c62828}
+.stat-trend-flat{background:#f0f0f0;color:#666}
+.dark-mode .stat-trend-good{background:#1a3a2a;color:#56d364}
+.dark-mode .stat-trend-bad{background:#3a1a1a;color:#f85149}
+.dark-mode .stat-trend-flat{background:#21262d;color:#8b949e}
+.equip-summary-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.ess-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:600;background:#f0f4fa;color:#445;border:1px solid rgba(0,51,102,.08);cursor:default}
+.ess-main{background:#e3f0ff;color:#003366}
+.ess-ok{background:#e6f4ea;color:#1e7e34}
+.ess-warn{background:#fff3e0;color:#b45309;cursor:help}
+.ess-bad{background:#fdecea;color:#c62828;cursor:help}
+.dark-mode .ess-chip{background:#21262d;color:#c9d1d9;border-color:#30363d}
+.dark-mode .ess-main{background:#1a2a3a;color:#79c0ff}
+.dark-mode .ess-ok{background:#1a3a2a;color:#56d364}
+.dark-mode .ess-warn{background:#3a3316;color:#e3b341}
+.dark-mode .ess-bad{background:#3a1a1a;color:#f85149}
+/* PM/CM form step buttons stay in reach at the bottom of the screen on a
+   long step (checklist, cameras) instead of a scroll back down. */
+.pm-step-nav{position:sticky;bottom:12px;z-index:5;margin-top:18px;padding:10px 12px;flex-wrap:wrap;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(0,51,102,.1);border-radius:12px;box-shadow:0 6px 24px rgba(0,40,100,.14)}
+.dark-mode .pm-step-nav{background:rgba(22,27,34,.94);border-color:#30363d;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+/* Light zebra on list tables. :where() keeps it at zero specificity so any
+   row-state colour (highlight-row, late, flash, hover) still wins; the
+   sticky-column equipment tables are left out (their pinned cells are
+   painted solid). */
+:where(.tbl-wrap table:not(.equip-table-sticky) tbody tr:nth-child(even)) td{background:#fafcff}
+.dark-mode :where(.tbl-wrap table:not(.equip-table-sticky) tbody tr:nth-child(even)) td{background:rgba(255,255,255,.025)}
 
 
 /* TABLE */
@@ -511,7 +548,7 @@ html.theme-vt .site-morph-name{view-transition-name:none!important}
    row 5 has to scroll the whole page down past every remaining row just to
    reach it. Sticky thead keeps column headers visible while scrolling
    inside that frame, same reasoning. */
-.tbl-wrap{overflow:auto;max-height:65vh}
+.tbl-wrap{overflow:auto;max-height:65vh;border-radius:10px}
 .tbl-wrap th{position:sticky;top:0;z-index:1}
 .sortable-th{cursor:pointer;user-select:none;transition:background-color .15s}
 .sortable-th:hover{background:#00457a}
@@ -1801,7 +1838,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
 .dark-mode .principal-tag{background:#232c3a;color:#90caf9}
 .dark-mode .principal-contact+.principal-contact{border-top-color:#2c3a50}
 /* Waranti Peralatan: selection bar + Edit Pukal fields */
-.warr-sel-bar{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#003366;color:#fff;box-shadow:0 4px 14px rgba(0,30,60,.18)}
+.warr-sel-bar{position:sticky;top:64px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#003366;color:#fff;box-shadow:0 4px 14px rgba(0,30,60,.18)}
 .warr-sel-bar .btn-outline{background:#fff}
 .warr-bulk-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 16px}
 .warr-bulk-field{display:flex;gap:8px;align-items:flex-start}
@@ -2015,6 +2052,11 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
      used on desktop to keep the search box static doesn't leave enough
      room here, so it reverts to the old wrap/stack behavior instead. */
   .topbar{display:flex;padding:10px 14px;flex-wrap:wrap;gap:8px;justify-content:center}
+  /* Wrapped onto 3 rows here (~160px) — pinned it would take a fifth of a
+     phone screen, so on mobile it scrolls away as it always has. */
+  .topbar{position:relative}
+  html{scroll-padding-top:12px}
+  .warr-sel-bar{top:8px}
   .topbar h3{font-size:.88rem}
   .search-bar{width:100%;box-sizing:border-box}
   /* Search box wraps onto its own full-width row on mobile — center it
@@ -2895,20 +2937,26 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
         <div style="font-size:.75rem;font-weight:700;letter-spacing:.1em;color:#005599;text-transform:uppercase;margin-bottom:8px">📹 Projek CCTV SPRM</div>
         <div class="stat-grid" style="margin-bottom:24px">
           <div class="stat-card stat-card-clickable" @click="openSites('cctv')">
+            <span class="stat-ico" aria-hidden="true">🏢</span>
             <div class="num">{{cctvSitesCount}}</div>
             <div class="lbl">Jumlah Site CCTV</div>
           </div>
           <div class="stat-card stat-card-clickable" @click="openPMList('cctv')">
+            <span class="stat-ico" aria-hidden="true">🗂️</span>
             <div class="num">{{cctvRecordsCount}}</div>
             <div class="lbl">Rekod Borang CCTV</div>
           </div>
           <div class="stat-card stat-card-clickable" @click="openPMList('cctv', {year: dashboardYear, maintType: 'PM'})">
+            <span class="stat-ico" aria-hidden="true">🛠️</span>
             <div class="num">{{cctvThisYearCount}}</div>
             <div class="lbl">PM CCTV {{dashboardYear}}</div>
+            <div v-if="dashYoy.cctvPm" class="stat-trend" :class="'stat-trend-'+dashYoy.cctvPm.tone" :title="dashYoy.cctvPm.title">{{dashYoy.cctvPm.text}}</div>
           </div>
           <div class="stat-card stat-card-clickable" @click="openPMList('cctv', {year: dashboardYear, maintType: 'CM'})">
+            <span class="stat-ico" aria-hidden="true">🚨</span>
             <div class="num" style="color:#b71c1c">{{cctvThisYearCMCount}}</div>
             <div class="lbl">CM CCTV {{dashboardYear}}</div>
+            <div v-if="dashYoy.cctvCm" class="stat-trend" :class="'stat-trend-'+dashYoy.cctvCm.tone" :title="dashYoy.cctvCm.title">{{dashYoy.cctvCm.text}}</div>
           </div>
         </div>
 
@@ -2916,20 +2964,26 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
         <div style="font-size:.75rem;font-weight:700;letter-spacing:.1em;color:#7a2e00;text-transform:uppercase;margin-bottom:8px">🖥️ Projek VIR SPRM</div>
         <div class="stat-grid" style="margin-bottom:24px">
           <div class="stat-card stat-card-clickable" @click="openSites('vir')">
+            <span class="stat-ico" aria-hidden="true">🏢</span>
             <div class="num">{{virSitesCount}}</div>
             <div class="lbl">Jumlah Site VIR</div>
           </div>
           <div class="stat-card stat-card-clickable" @click="openPMList('vir')">
+            <span class="stat-ico" aria-hidden="true">🗂️</span>
             <div class="num">{{virRecordsCount}}</div>
             <div class="lbl">Rekod Borang VIR</div>
           </div>
           <div class="stat-card stat-card-clickable" @click="openPMList('vir', {year: dashboardYear, maintType: 'PM'})">
+            <span class="stat-ico" aria-hidden="true">🛠️</span>
             <div class="num">{{virThisYearCount}}</div>
             <div class="lbl">PM VIR {{dashboardYear}}</div>
+            <div v-if="dashYoy.virPm" class="stat-trend" :class="'stat-trend-'+dashYoy.virPm.tone" :title="dashYoy.virPm.title">{{dashYoy.virPm.text}}</div>
           </div>
           <div class="stat-card stat-card-clickable" @click="openPMList('vir', {year: dashboardYear, maintType: 'CM'})">
+            <span class="stat-ico" aria-hidden="true">🚨</span>
             <div class="num" style="color:#b71c1c">{{virThisYearCMCount}}</div>
             <div class="lbl">CM VIR {{dashboardYear}}</div>
+            <div v-if="dashYoy.virCm" class="stat-trend" :class="'stat-trend-'+dashYoy.virCm.tone" :title="dashYoy.virCm.title">{{dashYoy.virCm.text}}</div>
           </div>
         </div>
 
@@ -4190,6 +4244,13 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
           <span v-for="x in equipLicenseSummary.noLicense" :key="'nl'+x.name" class="lic-cap-note">{{x.name}}: {{x.cams}} kamera (tiada lesen direkod)</span>
           <span v-if="equipLicenseSummary.unlinked" class="lic-cap-warn" @click="eqTab='cameras'; clearEquipFilter('cameras')" title="Kamera tanpa &quot;NVR Berkaitan&quot;, atau dipautkan ke NVR yang tiada lagi di site ini, tidak dikira dalam mana-mana lesen — klik untuk lihat">⚠ {{equipLicenseSummary.unlinked}} kamera tidak dipautkan ke NVR site ini (tidak dikira)</span>
         </div>
+        <div v-if="eqTab!=='rooms' && equipSiteSummary.total" class="equip-summary-strip no-print">
+          <span class="ess-chip ess-main">📊 {{equipSiteSummary.total}} unit direkod</span>
+          <span v-if="equipSiteSummary.oos" class="ess-chip" title="Direkod sahaja — tidak dikira dalam jumlah penyelenggaraan">🚫 {{equipSiteSummary.oos}} luar skop</span>
+          <span v-if="equipSiteSummary.temp" class="ess-chip ess-warn" title="Unit sementara masih dipasang — tapis &quot;🔁 Sementara sahaja&quot; pada tab berkenaan, dan pulihkan unit asal bila siap dibaiki">🔁 {{equipSiteSummary.temp}} unit sementara</span>
+          <span v-if="equipSiteSummary.dup" class="ess-chip ess-bad" title="No. Siri sama dimasukkan lebih sekali (di sini, bilik lain atau site lain) — cari tanda ⚠️ pada baris">⚠️ {{equipSiteSummary.dup}} unit No. Siri berulang</span>
+          <span v-if="!equipSiteSummary.temp && !equipSiteSummary.dup" class="ess-chip ess-ok">✅ Tiada isu</span>
+        </div>
         <div class="tabs">
           <div v-if="currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS')" class="tab" :class="{active:eqTab==='servers'}" @click="eqTab='servers'">🖥️ Appliance ({{(selSiteEquip.servers||[]).length}})<span v-if="equipLicenseAlert.expired" class="tab-alert" :title="equipLicenseAlert.expired+' lesen Optager telah tamat'">⚠ {{equipLicenseAlert.expired}}</span><span v-else-if="equipLicenseAlert.soon" class="tab-alert soon" :title="equipLicenseAlert.soon+' lesen Optager akan tamat dalam 60 hari'">⏰ {{equipLicenseAlert.soon}}</span></div>
           <div class="tab" :class="{active:eqTab==='cameras'}" @click="eqTab='cameras'">📷 Kamera ({{(selSiteEquip.cameras||[]).length}})</div>
@@ -5203,7 +5264,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
             </div>
             <div class="form-group"><label>Tarikh Penyelenggaraan</label><date-dmy v-model="pm.visitDate"></date-dmy></div>
           </div>
-          <div class="flex gap-8">
+          <div class="flex gap-8 pm-step-nav no-print">
             <button class="btn btn-primary" @click="loadPMEquip" :disabled="!pm.siteId">Seterusnya →</button>
             <button class="btn btn-outline" @click="cancelPmForm">✕ Batal</button>
           </div>
@@ -5241,7 +5302,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
               </table>
             </div>
           </template>
-          <div class="flex gap-8 mt-16">
+          <div class="flex gap-8 pm-step-nav no-print">
             <button class="btn btn-outline" @click="pmStep=1">← Balik</button>
             <button class="btn btn-primary" @click="pmStep=3">Seterusnya →</button>
             <button class="btn btn-outline" @click="cancelPmForm">✕ Batal</button>
@@ -5322,7 +5383,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
             </div>
             <p class="text-muted" style="grid-column:1/-1;font-size:.75rem;margin:0">Medan kosong akan dicetak sebagai ruang kosong untuk diisi tangan.</p>
           </div>
-          <div class="flex gap-8">
+          <div class="flex gap-8 pm-step-nav no-print">
             <button class="btn btn-outline" @click="pmStep=2">← Balik</button>
             <button class="btn btn-success" @click="savePM('submitted')" :disabled="loading">{{pm._isEdit?'✅ Simpan Perubahan':'✅ Submit Borang VIR'}}</button>
             <button class="btn btn-outline" @click="cancelPmForm">✕ Batal</button>
@@ -5371,7 +5432,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
             </table>
           </div>
           <div v-if="!pm.cameras.length" class="empty">Tiada kamera didaftar untuk site ini. Daftar dulu dalam Urus Peralatan.</div>
-          <div class="flex gap-8" style="margin-top:16px">
+          <div class="flex gap-8 pm-step-nav no-print">
             <button class="btn btn-outline" @click="pmStep=1">← Balik</button>
             <button class="btn btn-primary" @click="pmStep=3">Seterusnya →</button>
             <button class="btn btn-outline" @click="cancelPmForm">✕ Batal</button>
@@ -5428,7 +5489,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
               </table>
             </div>
           </div>
-          <div class="flex gap-8">
+          <div class="flex gap-8 pm-step-nav no-print">
             <button class="btn btn-outline" @click="pmStep=2">← Balik</button>
             <button class="btn btn-primary" @click="pmStep=4">Seterusnya →</button>
             <button class="btn btn-outline" @click="cancelPmForm">✕ Batal</button>
@@ -5511,7 +5572,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
             </div>
             <p class="text-sm text-muted" style="margin-top:6px">Peralatan tambahan atas permintaan SPRM — bukan dalam skop penyelenggaraan kontrak. Status direkod sebagai maklumat sahaja.</p>
           </div>
-          <div class="flex gap-8">
+          <div class="flex gap-8 pm-step-nav no-print">
             <button class="btn btn-outline" @click="pmStep=3">← Balik</button>
             <button class="btn btn-primary" @click="pmStep=5">Seterusnya →</button>
             <button class="btn btn-outline" @click="cancelPmForm">✕ Batal</button>
@@ -5597,7 +5658,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
               </div>
             </div>
           </div>
-          <div class="flex gap-8">
+          <div class="flex gap-8 pm-step-nav no-print">
             <button class="btn btn-outline" @click="pmStep=4">← Balik</button>
             <button class="btn btn-success" @click="savePM('submitted')" :disabled="loading">{{pm._isEdit?'✅ Simpan Perubahan':'✅ Submit Borang'}}</button>
             <button class="btn btn-outline" @click="cancelPmForm">✕ Batal</button>
@@ -5677,7 +5738,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
           <div class="tbl-wrap pm-desktop-table">
             <table>
               <thead><tr>
-                <th><input type="checkbox" @change="e=>{ batchSelected = e.target.checked ? filteredPM.map(r=>r.id) : [] }"></th>
+                <th><input type="checkbox" :checked="filteredPM.length>0 && filteredPM.every(r=>batchSelected.includes(r.id))" :title="'Pilih semua '+filteredPM.length+' rekod (semua halaman)'" @change="e=>{ batchSelected = e.target.checked ? filteredPM.map(r=>r.id) : [] }"></th>
                 <th class="sortable-th" @click="togglePmSort('refNo')" title="Klik untuk susun">No. Rujukan <span v-if="pmSortColumn==='refNo'" class="sort-arrow">{{pmSortDir==='asc'?'▲':'▼'}}</span></th>
                 <th class="sortable-th" @click="togglePmSort('maintType')" title="Klik untuk susun">Jenis <span v-if="pmSortColumn==='maintType'" class="sort-arrow">{{pmSortDir==='asc'?'▲':'▼'}}</span></th>
                 <th class="sortable-th" @click="togglePmSort('siteName')" title="Klik untuk susun">Site <span v-if="pmSortColumn==='siteName'" class="sort-arrow">{{pmSortDir==='asc'?'▲':'▼'}}</span></th>
@@ -6479,7 +6540,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
         <div style="margin-top:24px">
           <div style="font-weight:700;font-size:1.05rem;color:#003366;margin-bottom:12px">📅 Cuti — {{MONTHS[calMonth]}} {{calYear}}</div>
           <div v-if="!holidaysForMonth().length" style="text-align:center;color:#aaa;padding:20px;background:#fff;border-radius:10px;border:1px dashed #ddd;font-size:.88rem">
-            Tiada cuti umum atau cuti sekolah bulan ini.
+            {{calHolidayYearMissing ? 'Data cuti '+calYear+' belum dimasukkan — senarai ini kosong, bukan bermaksud tiada cuti.' : 'Tiada cuti umum atau cuti sekolah bulan ini.'}}
           </div>
           <div v-for="(h,hi) in holidaysForMonth()" :key="hi" style="display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border-radius:8px;margin-bottom:6px" :style="holidayRowStyle(h)">
             <span style="font-size:1rem;flex-shrink:0">{{h.type==='public'?'🔴':'🟠'}}</span>
@@ -8755,7 +8816,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
               <table>
                 <thead><tr><th>Site</th><th>Projek</th><th>Jumlah PM</th><th>Bil. Lewat</th><th>Purata Selang (hari)</th><th>Selang Terburuk (hari)</th><th style="width:80px" title="Bilangan PM sebulan, 6 bulan lepas hingga bulan ini">6 Bulan Lepas</th></tr></thead>
                 <tbody>
-                  <tr v-for="s in slaTrend" :key="s.name" :class="{'highlight-row':s.breachCount>0}">
+                  <tr v-for="s in slaTrend" :key="s.proj + '|' + s.name":class="{'highlight-row':s.breachCount>0}">
                     <td><b>{{s.name}}</b></td><td>{{s.proj}}</td><td>{{s.pmCount}}</td>
                     <td><span :class="'badge badge-'+(s.breachCount>0?'red':'green')">{{s.breachCount}}</span></td>
                     <td>{{s.avgGap??'—'}}</td><td>{{s.worstGap??'—'}}</td>
@@ -12187,13 +12248,12 @@ createApp({
       if(o == null) return;
       nextTick(() => {
         const bar = document.querySelector('.pm-progress-bar');
-        const main = document.querySelector('.main');
-        if(!bar || !main) return;
+        if(!bar) return;
         const offset = (document.querySelector('.topbar')?.offsetHeight || 0) + 12;
         const y = bar.getBoundingClientRect().top;
         if(y < offset) {
           const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          main.scrollBy({ top: y - offset, behavior: reduce ? 'auto' : 'smooth' });
+          _pageScroller().scrollBy({ top: y - offset, behavior: reduce ? 'auto' : 'smooth' });
         }
       });
     });
@@ -13581,6 +13641,7 @@ createApp({
     // within a week) into one sorted glance-list so the user doesn't have
     // to visually scan 3 separate cards to know what needs attention soonest.
     const next7DaysItems = computed(() => {
+      void _dayKey.value; // recompute when the date rolls over
       const now = new Date();
       const todayStr = _localDateStr(now);
       const in7 = new Date(now); in7.setDate(in7.getDate()+7);
@@ -13592,7 +13653,7 @@ createApp({
       teamAssignments.value.filter(a => a.date >= todayStr && a.date <= in7Str).forEach(a => {
         items.push({ id:'ta-'+a.id, icon:'📅', urgency:1, label:'Jadual: '+a.siteName, sub:maintTypeName(a.maintType)+' — Team '+a.team, date:a.date, action:'jadual' });
       });
-      contracts.value.filter(c => c.endDate >= todayStr && c.endDate <= in7Str).forEach(c => {
+      contracts.value.filter(c => c.endDate >= todayStr && c.endDate <= in7Str && !_contractRenewed(c)).forEach(c => {
         items.push({ id:'ct-'+c.id, icon:'📜', urgency:1, label:'Kontrak Tamat: '+c.title, sub:(c.project||'cctv')==='vir'?'VIR':'CCTV', date:c.endDate, action:'contracts', project:c.project||'cctv' });
       });
       return items.sort((a,b) => a.urgency - b.urgency || (a.date||'').localeCompare(b.date||'')).slice(0, 8);
@@ -14479,18 +14540,23 @@ Teruskan tukar emel?`)) return;
     // Shown as history ("⏭ Disambung") and left out of every "Tamat" alert,
     // which otherwise stayed red for good (e.g. the VIR contract before
     // 1 Ogos 2026) unless the old record was deleted. Same idea as Waranti.
+    // A later contract for the same project that starts after this one and
+    // runs past it (and past today) = this one has been renewed.
+    function _contractRenewed(c) {
+      const today = _localDateStr(), proj = c.project || 'cctv';
+      return contracts.value.some(o => o.id !== c.id && (o.project || 'cctv') === proj
+        && o.endDate && o.endDate >= today && o.endDate > c.endDate && (o.startDate || '') > (c.startDate || ''));
+    }
     function contractStatus(c) {
       if(!c.endDate) return 'active';
       const today = _localDateStr();
-      if(c.endDate < today) {
-        const proj = c.project || 'cctv';
-        const renewed = contracts.value.some(o => o.id !== c.id && (o.project || 'cctv') === proj
-          && o.endDate && o.endDate >= today && o.endDate > c.endDate && (o.startDate || '') > (c.startDate || ''));
-        return renewed ? 'superseded' : 'expired';
-      }
+      const renewed = () => _contractRenewed(c);
+      if(c.endDate < today) return renewed() ? 'superseded' : 'expired';
       const warn = new Date();
       warn.setDate(warn.getDate() + (Number(c.reminderDays) || 60));
-      if(c.endDate <= _localDateStr(warn)) return 'expiring';
+      // A renewal already keyed in before this one runs out leaves nothing
+      // to do — the "hampir tamat" alert stayed on until the old end date.
+      if(c.endDate <= _localDateStr(warn)) return renewed() ? 'active' : 'expiring';
       return 'active';
     }
 
@@ -14808,12 +14874,15 @@ Teruskan tukar emel?`)) return;
         if(warrantyStatus(w) === 'expired') return;
         _warrantyUnitKeys(w).forEach(k => { if(!validUntil[k] || w.endDate > validUntil[k]) validUntil[k] = w.endDate; });
       });
-      return new Set(warranty.value.filter(w => warrantyStatus(w) === 'expired'
+      // 'expiring' too: an extension keyed in before the old record runs out
+      // left the "hampir tamat" alert on until the old end date.
+      return new Set(warranty.value.filter(w => ['expired', 'expiring'].includes(warrantyStatus(w))
         && _warrantyUnitKeys(w).some(k => validUntil[k] && validUntil[k] > (w.endDate || ''))).map(w => w.id));
     });
     function warrantyEffStatus(w) {
       const s = warrantyStatus(w);
-      return s === 'expired' && _warrantySupersededIds.value.has(w.id) ? 'superseded' : s;
+      if(!_warrantySupersededIds.value.has(w.id)) return s;
+      return s === 'expired' ? 'superseded' : s === 'expiring' ? 'active' : s;
     }
     const warrantyExpiringCount = computed(() =>
       warranty.value.filter(w => ['expiring', 'expired'].includes(warrantyEffStatus(w))).length
@@ -16185,17 +16254,21 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
         for(const [roomUid, bucket] of Object.entries(store[siteId]?.byRoom || {})) out.push([system, roomUid, bucket]);
       return out;
     }
-    function _rmaRoomName(siteId, roomUid) {
+    function _rmaRoomName(siteId, roomUid, system) {
       if(!roomUid) return '';
       if(roomUid === 'legacyUnassigned') return 'Data Lama';
-      return (virSiteEquip.value[siteId]?.rooms || []).find(r => r._uid === roomUid)?.name || 'Bilik';
+      // A bucket whose room is gone (deleted / re-tagged) used to read as a
+      // plain "Bilik", indistinguishable from a real one in the RMA picker.
+      // Same system too: a re-tagged room keeps its _uid, so the old system's
+      // bucket under it would otherwise borrow the room's current name.
+      return (virSiteEquip.value[siteId]?.rooms || []).find(r => r._uid === roomUid && (!system || r.system === system))?.name || 'bilik telah dipadam';
     }
     const rmaEquipOptions = computed(() => {
       const d = rmaModal.data;
       if(!rmaModal.show || !d.siteId) return [];
       const opts = [];
       for(const [system, roomUid, bucket] of _rmaEquipBuckets(d.project, d.siteId)) {
-        const where = system && system !== 'BCD' ? ` — ${system} / ${_rmaRoomName(d.siteId, roomUid)}` : '';
+        const where = system && system !== 'BCD' ? ` — ${system} / ${_rmaRoomName(d.siteId, roomUid, system)}` : '';
         for(const kind of EQUIP_KINDS) {
           (bucket?.[kind] || []).forEach((it, i) => {
             const unit = _rmaUnitOf(it);
@@ -16562,7 +16635,10 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
           snaps.forEach(s => { if(s.exists) existingById[s.id] = { id: s.id, ...s.data() }; });
           slice.forEach(w => {
             const files = w.serviceReports;
-            const day = files.map(f => String(f.uploadedAt || '').slice(0, 10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort()[0] || w.startDate || _localDateStr();
+            // uploadedAt is a UTC ISO stamp — its first 10 chars are the UTC
+            // date, a day early for uploads 00:00–07:59 MYT (see fmtIsoDate).
+            const day = files.map(f => { const d = f.uploadedAt ? new Date(f.uploadedAt) : null; return d && !isNaN(d) ? _localDateStr(d) : ''; })
+              .filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort()[0] || w.startDate || _localDateStr();
             const rec = {
               recordType:'servis', actionTaken:'', project:'cctv', siteId: w.siteId || '', siteName: w.siteName || '',
               equipRef: w.equipRef?.kind ? { system:'', roomUid:null, kind: w.equipRef.kind, uid: w.equipRef.uid || null } : null,
@@ -16797,10 +16873,9 @@ tr.late td{background:#fff3e0}
     // besar & hilang teks boleh cari/select, tak berbaloi.
     async function _maybeCompressScannedPdf(file) {
       try {
-        const { text, canvases } = await _extractPdfPages(file);
-        if(!canvases.length) return file;
-        const avgCharsPerPage = (text||'').trim().length / canvases.length;
-        if(avgCharsPerPage > 20) return file; // PDF native/teks — jangan sentuh
+        // Halaman dirender hanya untuk PDF imbasan (purata ≤20 aksara/halaman)
+        const { canvases } = await _extractPdfPages(file, { needCanvases: (t, n) => n > 0 && (t||'').trim().length / n <= 20 });
+        if(!canvases.length) return file; // PDF native/teks, atau terlalu banyak halaman — kekal asal
         await _ensureJspdf();
         if(!window.jspdf) return file; // library gagal load — fallback selamat
         const { jsPDF } = window.jspdf;
@@ -18715,6 +18790,32 @@ tr.late td{background:#fff3e0}
     const pmThisYearVIR  = computed(() => pmVIR.value.filter(r=>r.year===dashboardYear.value && (r.maintType||'PM')==='PM').length);
     const cmThisYearCCTV = computed(() => pmCCTV.value.filter(r=>r.year===dashboardYear.value && r.maintType==='CM').length);
     const cmThisYearVIR  = computed(() => pmVIR.value.filter(r=>r.year===dashboardYear.value && r.maintType==='CM').length);
+    // Year-on-year hint under the PM/CM stat cards. For the current year the
+    // previous year is cut to the same period (1 Jan → today), since a full
+    // year against a part-year would always read as a drop. More PM is good,
+    // more CM (breakdowns) is bad — the tone follows that.
+    const dashYoy = computed(() => {
+      void _dayKey.value;
+      const y = dashboardYear.value, partial = y === new Date().getFullYear();
+      const md = _localDateStr().slice(5); // MM-DD
+      const recMd = r => r.visitDate ? r.visitDate.slice(5) : (r.month ? String(r.month).padStart(2,'0') + '-01' : '');
+      const build = (list, cm, now) => {
+        const isType = r => cm ? r.maintType === 'CM' : (r.maintType||'PM') === 'PM';
+        const prev = list.filter(r => r.year === y-1 && isType(r) && (!partial || recMd(r) <= md)).length;
+        if(!now && !prev) return null;
+        const diff = now - prev;
+        const period = partial ? `tempoh sama ${y-1} (1 Jan – ${fmtDate((y-1) + '-' + md)})` : `${y-1}`;
+        return {
+          text: diff === 0 ? `= sama seperti ${y-1}` : `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)} berbanding ${y-1}`,
+          title: `Berbanding ${period}: ${prev} rekod`,
+          tone: diff === 0 ? 'flat' : ((diff > 0) !== cm ? 'good' : 'bad'),
+        };
+      };
+      return {
+        cctvPm: build(pmCCTV.value, false, pmThisYearCCTV.value), cctvCm: build(pmCCTV.value, true, cmThisYearCCTV.value),
+        virPm: build(pmVIR.value, false, pmThisYearVIR.value), virCm: build(pmVIR.value, true, cmThisYearVIR.value),
+      };
+    });
 
     // ── Dashboard stat-card count-up animation ──
     function countUpFrom(source) {
@@ -22001,7 +22102,13 @@ tr.late td{background:#fff3e0}
       return _rowsFromFreeText(data.text || '', kind);
     }
 
-    async function _extractPdfPages(file) {
+    // Text first, page images only when the caller still needs them:
+    // needCanvases(text, numPages) decides after the (cheap) text pass. Every
+    // page used to be rendered at 2x up front (~8 MB of canvas per A4 page)
+    // even for a text PDF that never used them — a long scan could exhaust
+    // a phone's memory before anything was read. Past maxRender pages,
+    // canvases comes back empty (too many to render safely).
+    async function _extractPdfPages(file, { needCanvases = () => true, maxRender = 40 } = {}) {
       await _ensurePdfjs();
       if(window['pdfjsLib'] && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
@@ -22014,13 +22121,18 @@ tr.late td{background:#fff3e0}
         const page = await pdf.getPage(p);
         const content = await page.getTextContent();
         text += content.items.map(it => it.str).join(' ') + '\n';
+      }
+      const numPages = pdf.numPages;
+      if(!needCanvases(text, numPages) || numPages > maxRender) return { text, canvases, numPages };
+      for(let p = 1; p <= numPages; p++) {
+        const page = await pdf.getPage(p);
         const viewport = page.getViewport({ scale: 2 });
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width; canvas.height = viewport.height;
         await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
         canvases.push(canvas);
       }
-      return { text, canvases };
+      return { text, canvases, numPages };
     }
 
     // Adds confirmed rows into the live equipment list — skips any row
@@ -22092,10 +22204,18 @@ tr.late td{background:#fff3e0}
       return { added, duplicates };
     }
 
+    // The import dialog can be closed ("Tutup") while a slow OCR is still
+    // running and another file imported. The first one then finished later
+    // and wrote ITS rows over the second's — under the second's kind/site,
+    // so "Tambah" put e.g. camera rows into the NVR list. Only the latest
+    // import may write its result.
+    let _importTok = 0;
     async function importEquipFile(event, kind) {
       const file = event.target.files[0];
       event.target.value = '';
       if(!file) return;
+      const tok = ++_importTok;
+      const stale = () => tok !== _importTok;
       // Pin the site/project this import targets right now — the user can
       // dismiss the modal (or just take a while reviewing the extracted
       // rows) and navigate to a different site before confirming.
@@ -22120,9 +22240,14 @@ tr.late td{background:#fff3e0}
           const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
           rows = _rowsFromTable(aoa, kind);
         } else if(ext === 'pdf') {
-          const { text, canvases } = await _extractPdfPages(file);
+          // Pages are rendered only for a scan (no text layer) — see _extractPdfPages.
+          const { text, canvases, numPages } = await _extractPdfPages(file, { needCanvases: t => t.trim().length < 8 });
           if(text.trim().length >= 8) {
             rows = _rowsFromFreeText(text, kind);
+          } else if(!canvases.length && numPages > 0) {
+            if(stale()) return;
+            importState.err = `PDF imbasan ini ada ${numPages} halaman — terlalu banyak untuk dibaca (OCR) sekaligus. Pecahkan kepada fail yang lebih kecil (maksimum 40 halaman).`;
+            importState.loading = false; return;
           } else {
             // Scanned/image-only PDF: no text layer, so OCR each rendered page.
             for(const canvas of canvases) rows.push(...await _ocrToRows(canvas, kind));
@@ -22132,6 +22257,7 @@ tr.late td{background:#fff3e0}
           rows = _rowsFromFreeText(text, kind);
         } else if(ext === 'docx') {
           await _ensureMammoth();
+          if(stale()) return;
           if(!window.mammoth) { importState.err = 'Library pembaca DOCX tidak tersedia. Semak sambungan internet.'; importState.loading = false; return; }
           const buf = await _readFileAsArrayBuffer(file);
           const result = await mammoth.extractRawText({ arrayBuffer: buf });
@@ -22143,6 +22269,7 @@ tr.late td{background:#fff3e0}
           importState.loading = false;
           return;
         }
+        if(stale()) return;
         if(!rows.length) {
           importState.err = 'Tiada data dapat diekstrak daripada fail ini. Cuba imej yang lebih jelas/tidak kabur.';
         } else {
@@ -22153,8 +22280,10 @@ tr.late td{background:#fff3e0}
           importState.rows = mapped;
         }
       } catch(e) {
+        if(stale()) return;
         importState.err = 'Gagal baca fail: ' + e.message;
       }
+      if(stale()) return;
       importState.loading = false;
     }
 
@@ -22282,7 +22411,14 @@ tr.late td{background:#fff3e0}
     // fields (merged back in right after load) — only loadAll()/
     // _writeSiteEquipToFirestore()/applyRestore() know about the split.
     const CRED_EQUIP_KINDS = ['cameras','nvr','switches','alarms','misc'];
-    function _splitCredentials(equipObj) {
+    // opts.clearMissing (the normal equipment save, a merge write): the
+    // credentials doc is merged, so a unit whose login was CLEARED — left
+    // out of the payload — kept its old entry on the server and the
+    // password came back on the next load; likewise a BMC login removed
+    // from an NVR that still has its normal login. Those now go as explicit
+    // deletes. Off for restores, whose non-merge .set() can't carry them.
+    function _splitCredentials(equipObj, opts = {}) {
+      const DEL = opts.clearMissing ? firebase.firestore.FieldValue.delete() : null;
       const stripped = { ...equipObj };
       const creds = {};
       CRED_EQUIP_KINDS.forEach(kind => {
@@ -22292,7 +22428,10 @@ tr.late td{background:#fff3e0}
         stripped[kind] = list.map(item => {
           if(item._uid && (item.accessUser || item.accessPw || item.bmcUser || item.bmcPw)) {
             kindCreds[item._uid] = { accessUser: item.accessUser||'', accessPw: item.accessPw||'',
-              ...(item.bmcUser || item.bmcPw ? { bmcUser: item.bmcUser||'', bmcPw: item.bmcPw||'' } : {}) }; // NVR BMC login
+              ...(item.bmcUser || item.bmcPw ? { bmcUser: item.bmcUser||'', bmcPw: item.bmcPw||'' }
+                : DEL ? { bmcUser: DEL, bmcPw: DEL } : {}) }; // NVR BMC login
+          } else if(item._uid && DEL) {
+            kindCreds[item._uid] = DEL;
           }
           const { accessUser, accessPw, bmcUser, bmcPw, ...rest } = item;
           return rest;
@@ -22373,7 +22512,7 @@ tr.late td{background:#fff3e0}
       if(!raw) return { byRoom: {} };
       if(raw.byRoom) {
         const byRoom = {};
-        Object.keys(raw.byRoom).forEach(uid => { byRoom[uid] = {..._virRoomShape(), ...raw.byRoom[uid]}; });
+        Object.keys(raw.byRoom).forEach(uid => { const { _roomName, ...b } = raw.byRoom[uid] || {}; byRoom[uid] = {..._virRoomShape(), ...b}; }); // _roomName: label only, see _labelVirRoomBuckets
         return { byRoom };
       }
       if(Object.keys(raw).length) {
@@ -22385,10 +22524,10 @@ tr.late td{background:#fff3e0}
     // both the save path and restore, since the whole per-room map must be
     // written back together (writing just the currently-open room would
     // silently wipe out every other room's equipment under the same key).
-    function _splitOptagerByRoom(optagerRec) {
+    function _splitOptagerByRoom(optagerRec, opts) {
       const byRoom = {}, credsByRoom = {};
       Object.keys(optagerRec?.byRoom || {}).forEach(uid => {
-        const { stripped, creds } = _splitCredentials(optagerRec.byRoom[uid]);
+        const { stripped, creds } = _splitCredentials(optagerRec.byRoom[uid], opts);
         byRoom[uid] = stripped;
         credsByRoom[uid] = creds;
       });
@@ -22439,6 +22578,14 @@ tr.late td{background:#fff3e0}
       if(siteId) delete _virRoomMoves[siteId];
       else Object.keys(_virRoomMoves).forEach(k => delete _virRoomMoves[k]);
     }
+    // Appends a room's items to Data Lama, skipping any already there (same
+    // _uid) — a unit that was moved once before (or restored back) would
+    // otherwise appear twice with one _uid, so edit/delete on one row could
+    // hit the other. Same rule as recoverVirOrphan.
+    function _mergeIntoUnassigned(have, incoming) {
+      const ids = new Set((have || []).map(x => x?._uid).filter(Boolean));
+      return [...(have || []), ...(incoming || []).filter(x => !x?._uid || !ids.has(x._uid))];
+    }
     function _migrateOptagerRoomToUnassigned(siteId, roomUid) {
       if(roomUid === 'legacyUnassigned') return; // already there
       const siteRec = virSiteEquipOptager.value[siteId];
@@ -22446,7 +22593,7 @@ tr.late td{background:#fff3e0}
       if(!bucket) return;
       if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {..._virRoomShape()};
       const unassigned = siteRec.byRoom.legacyUnassigned;
-      EQUIP_KINDS.forEach(k => { unassigned[k] = [...(unassigned[k]||[]), ...(bucket[k]||[])]; });
+      EQUIP_KINDS.forEach(k => { unassigned[k] = _mergeIntoUnassigned(unassigned[k], bucket[k]); });
       delete siteRec.byRoom[roomUid];
       _noteVirRoomMove(siteId, 'Optager HD4000', roomUid);
     }
@@ -22461,7 +22608,7 @@ tr.late td{background:#fff3e0}
       if(!raw) return { byRoom: {} };
       if(raw.byRoom) {
         const byRoom = {};
-        Object.keys(raw.byRoom).forEach(uid => { byRoom[uid] = {..._virRoomShape(), ...raw.byRoom[uid]}; });
+        Object.keys(raw.byRoom).forEach(uid => { const { _roomName, ...b } = raw.byRoom[uid] || {}; byRoom[uid] = {..._virRoomShape(), ...b}; }); // _roomName: label only, see _labelVirRoomBuckets
         return { byRoom };
       }
       if(Object.keys(raw).length) {
@@ -22469,10 +22616,10 @@ tr.late td{background:#fff3e0}
       }
       return { byRoom: {} };
     }
-    function _splitVcsByRoom(vcsRec) {
+    function _splitVcsByRoom(vcsRec, opts) {
       const byRoom = {}, credsByRoom = {};
       Object.keys(vcsRec?.byRoom || {}).forEach(uid => {
-        const { stripped, creds } = _splitCredentials(vcsRec.byRoom[uid]);
+        const { stripped, creds } = _splitCredentials(vcsRec.byRoom[uid], opts);
         byRoom[uid] = stripped;
         credsByRoom[uid] = creds;
       });
@@ -22497,7 +22644,7 @@ tr.late td{background:#fff3e0}
       if(!bucket) return;
       if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {..._virRoomShape()};
       const unassigned = siteRec.byRoom.legacyUnassigned;
-      EQUIP_KINDS.forEach(k => { unassigned[k] = [...(unassigned[k]||[]), ...(bucket[k]||[])]; });
+      EQUIP_KINDS.forEach(k => { unassigned[k] = _mergeIntoUnassigned(unassigned[k], bucket[k]); });
       delete siteRec.byRoom[roomUid];
       _noteVirRoomMove(siteId, 'VCS', roomUid);
     }
@@ -22512,7 +22659,7 @@ tr.late td{background:#fff3e0}
       if(!raw) return { byRoom: {} };
       if(raw.byRoom) {
         const byRoom = {};
-        Object.keys(raw.byRoom).forEach(uid => { byRoom[uid] = {..._virRoomShape(), ...raw.byRoom[uid]}; });
+        Object.keys(raw.byRoom).forEach(uid => { const { _roomName, ...b } = raw.byRoom[uid] || {}; byRoom[uid] = {..._virRoomShape(), ...b}; }); // _roomName: label only, see _labelVirRoomBuckets
         return { byRoom };
       }
       if(Object.keys(raw).length) {
@@ -22520,10 +22667,10 @@ tr.late td{background:#fff3e0}
       }
       return { byRoom: {} };
     }
-    function _splitSonyByRoom(sonyRec) {
+    function _splitSonyByRoom(sonyRec, opts) {
       const byRoom = {}, credsByRoom = {};
       Object.keys(sonyRec?.byRoom || {}).forEach(uid => {
-        const { stripped, creds } = _splitCredentials(sonyRec.byRoom[uid]);
+        const { stripped, creds } = _splitCredentials(sonyRec.byRoom[uid], opts);
         byRoom[uid] = stripped;
         credsByRoom[uid] = creds;
       });
@@ -22548,7 +22695,7 @@ tr.late td{background:#fff3e0}
       if(!bucket) return;
       if(!siteRec.byRoom.legacyUnassigned) siteRec.byRoom.legacyUnassigned = {..._virRoomShape()};
       const unassigned = siteRec.byRoom.legacyUnassigned;
-      EQUIP_KINDS.forEach(k => { unassigned[k] = [...(unassigned[k]||[]), ...(bucket[k]||[])]; });
+      EQUIP_KINDS.forEach(k => { unassigned[k] = _mergeIntoUnassigned(unassigned[k], bucket[k]); });
       delete siteRec.byRoom[roomUid];
       _noteVirRoomMove(siteId, 'SONY', roomUid);
     }
@@ -22580,8 +22727,11 @@ tr.late td{background:#fff3e0}
       // Same for an IP the add form would refuse (an OCR "10.0.0.1l", a
       // typo): it landed unchecked, then every later edit of that unit
       // failed on it. Blank stays allowed, as in the form.
-      const badIp = rows.findIndex(r => ['ip', 'lan2Ip'].some(f => String(r[f] || '').trim() && !isValidIp(r[f])));
-      if(badIp > -1) { const r = rows[badIp]; showToast(`IP tidak sah pada baris ${_importRowNo(r)} ("${String(r.ip || r.lan2Ip).trim()}") — contoh format: 192.168.0.11. Betulkan atau kosongkan sebelum import.`, 'error'); return; }
+      const _badIpField = r => ['ip', 'lan2Ip'].find(f => String(r[f] || '').trim() && !isValidIp(r[f]));
+      const badIp = rows.findIndex(r => _badIpField(r));
+      // Quote the field that's actually wrong — `r.ip || r.lan2Ip` showed a
+      // server's valid main IP when only its LAN 2 IP was bad.
+      if(badIp > -1) { const r = rows[badIp], f = _badIpField(r); showToast(`${f === 'lan2Ip' ? 'LAN 2 IP' : 'IP'} tidak sah pada baris ${_importRowNo(r)} ("${String(r[f]).trim()}") — contoh format: 192.168.0.11. Betulkan atau kosongkan sebelum import.`, 'error'); return; }
       const result = _autoAddRows(rows, kind, importState._targetProj, importState._targetSiteId);
       importState.rows = [];
       importState.added = result.added;
@@ -22694,6 +22844,19 @@ tr.late td{background:#fff3e0}
         || Object.values(equipEditIdx).some(v => v !== null)
         || tempReplaceModal.show || removeReasonModal.show || bulkEditModal.show || importState.show;
     }
+    // Copies accessUser/accessPw/bmcUser/bmcPw from an old in-memory bucket
+    // onto the rebuilt one, by _uid — see keepCreds in _liveApplyEquip.
+    function _carryCreds(oldEq, newEq) {
+      if(!oldEq || !newEq) return;
+      CRED_EQUIP_KINDS.forEach(kind => {
+        const byUid = Object.fromEntries((oldEq[kind] || []).filter(x => x?._uid).map(x => [x._uid, x]));
+        (newEq[kind] || []).forEach(it => {
+          const o = it?._uid && byUid[it._uid];
+          if(!o) return;
+          ['accessUser','accessPw','bmcUser','bmcPw'].forEach(f => { if(o[f] && !it[f]) it[f] = o[f]; });
+        });
+      });
+    }
     function _liveApplyEquip(proj, siteId) {
       const vir = proj === 'vir';
       if(!equipLoadState[vir ? 'vir' : 'cctv']) return; // incomplete load — loadAll() owns it
@@ -22712,8 +22875,18 @@ tr.late td{background:#fff3e0}
           return;
         }
       }
+      // No credentials doc in hand yet (the credentials listener hasn't
+      // delivered this site — or isn't running): the rebuilt copy would hold
+      // no passwords, and the next save sends every unit's login as cleared.
+      // Keep the ones already in memory, matched by _uid.
+      const keepCreds = !creds && canViewCredentials.value;
       if(vir) {
         const b = _buildVirSite(main, creds);
+        if(keepCreds) {
+          _carryCreds(virSiteEquipBCD.value[siteId], b.bcd);
+          [['optager', virSiteEquipOptager], ['vcs', virSiteEquipVCS], ['sony', virSiteEquipSony]].forEach(([k, store]) =>
+            Object.keys(b[k].byRoom).forEach(uid => _carryCreds(store.value[siteId]?.byRoom?.[uid], b[k].byRoom[uid])));
+        }
         virSiteEquip.value[siteId] = b.rooms;
         virSiteEquipBCD.value[siteId] = b.bcd;
         virSiteEquipOptager.value[siteId] = b.optager;
@@ -22721,7 +22894,9 @@ tr.late td{background:#fff3e0}
         virSiteEquipSony.value[siteId] = b.sony;
         _dropVirRoomMoves(siteId);
       } else {
-        siteEquip.value[siteId] = _buildCctvSite(main, creds);
+        const built = _buildCctvSite(main, creds);
+        if(keepCreds) _carryCreds(siteEquip.value[siteId], built);
+        siteEquip.value[siteId] = built;
       }
       _equipRev[key] = rev;
       if(open) {
@@ -23364,7 +23539,17 @@ Teruskan tukar emel?`)) return;
         if(!contacts.length) { rows.push([i++, s.id, s.name, s.code, s.zone, '', '', '']); return; }
         contacts.forEach(c => rows.push([i++, s.id, s.name, s.code, s.zone, c.name||'', c.label||'', c.phone||'']));
       });
-      const csv = rows.map(r => r.map(v => `"${csvSafe(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+      // An all-digit phone with a leading 0 (0123456789) opened in Excel as a
+      // NUMBER and lost the 0. Written as ="0123456789" it stays text —
+      // digits only, generated here, so no injection risk. Same for +60…
+      // (csvSafe's apostrophe showed literally: '+60123456789).
+      const PHONE_COL = 7;
+      const cell = (v, ci) => {
+        const s = String(v);
+        if(ci === PHONE_COL && /^(0\d+|\+[\d\s-]+)$/.test(s)) return `"=""${s}"""`;
+        return `"${csvSafe(s).replace(/"/g,'""')}"`;
+      };
+      const csv = rows.map((r, ri) => r.map((v, ci) => ri === 0 ? `"${v}"` : cell(v, ci)).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = 'data:text/csv;charset=utf-8,﻿' + encodeURIComponent(csv);
       a.download = 'Contact_Person_'+currentProject.value.toUpperCase()+'.csv';
@@ -24162,7 +24347,10 @@ Teruskan tukar emel?`)) return;
       // reads `eq`'s equipment kinds for anything), not a bug.
       const eq = activeEquip()[site.id] || {};
       // Backfill ids for equipment saved before this id-based keying existed.
-      EQUIP_KINDS.forEach(k => (eq[k]||[]).forEach(item => { if(!item._uid) item._uid = _genId(); }));
+      // A repeated _uid in one list (older merges) gets a fresh one too —
+      // rows are keyed, selected, edited and deleted by _uid, so two rows
+      // sharing one acted as one.
+      EQUIP_KINDS.forEach(k => { const seen = new Set(); (eq[k]||[]).forEach(item => { if(!item._uid || seen.has(item._uid)) item._uid = _genId(); seen.add(item._uid); }); });
       EQUIP_KINDS.forEach(k => equipSelected[k].clear()); // don't carry bulk-selection over from a previous site
       equipFlashCutoff.value = Date.now(); _equipEditReturnKind = null; // rows loaded with the page never flash
       // Same reasoning for password-reveal state — unlike equipSelected,
@@ -24906,6 +25094,11 @@ Teruskan tukar emel?`)) return;
       const roomScoped = ['Optager HD4000','VCS','SONY'].includes(equipVirSystem.value);
       return _equipLocKey('vir', roomScoped ? equipVirSystem.value : 'BCD', selSite.value.id, roomScoped ? equipVirRoomUid.value : '');
     });
+    function _serialRoomLabel(siteId, system, roomUid) {
+      if(roomUid === 'legacyUnassigned') return 'Data Lama';
+      const room = (virSiteEquip.value[siteId]?.rooms || []).find(r => r._uid === roomUid && r.system === system);
+      return room ? room.name : 'bilik telah dipadam/ditukar sistem — lihat Backup & Restore › Pulihkan Peralatan VIR Tersembunyi';
+    }
     const equipSerialIndex = computed(() => {
       const idx = {};
       for(const [proj, store, sites, system] of [
@@ -24921,7 +25114,11 @@ Teruskan tukar emel?`)) return;
           const buckets = system && system !== 'BCD' ? Object.entries(store[siteId]?.byRoom || {}) : [[null, store[siteId]]];
           for(const [roomUid, bucket] of buckets) {
             const loc = _equipLocKey(proj, system, siteId, roomUid);
-            const where = site.name + (system && system !== 'BCD' ? ' (' + system + ')' : '');
+            // Name the ROOM too: "@ Sabah (Optager HD4000)" alone read as the
+            // room being looked at, so a copy sitting in another room, in
+            // Data Lama, or in a deleted / re-tagged room (kept, but shown
+            // nowhere) looked like an already-deleted record still clashing.
+            const where = site.name + (!system ? '' : system === 'BCD' ? ' (BCD)' : ' (' + system + ' — ' + _serialRoomLabel(siteId, system, roomUid) + ')');
             for(const kind of _EQUIP_SERIAL_KINDS) {
               (bucket?.[kind] || []).forEach((it, i) => {
                 const key = _serialKey(it.serial);
@@ -24951,6 +25148,21 @@ Teruskan tukar emel?`)) return;
       const it = ei !== null ? (selSiteEquip.value[kind] || [])[ei] : null;
       return _serialOthers(serial, it ? kind + ':' + (it._uid || ei) : null);
     }
+    // One-line overview above the equipment tabs: units on record here, and
+    // the things worth a look (stand-ins still fitted, serials keyed in more
+    // than once) that were otherwise only visible row by row, tab by tab.
+    const equipSiteSummary = computed(() => {
+      const eq = selSiteEquip.value || {};
+      const s = { total: 0, oos: 0, temp: 0, dup: 0 };
+      [..._EQUIP_SERIAL_KINDS, 'misc'].forEach(kind => (eq[kind] || []).forEach(it => {
+        s.total++;
+        if(it?.outOfScope) s.oos++;
+        if(it?._temp) s.temp++;
+        const k = kind !== 'misc' && _serialKey(it?.serial);
+        if(k && (equipSerialIndex.value[k] || []).length > 1) s.dup++;
+      }));
+      return s;
+    });
     function serialCellTitle(serial, kind, uid) {
       const clash = equipSerialClash(serial, kind, uid);
       return clash.length ? '⚠️ No. Siri sama dengan: ' + clash.join(', ') : '';
@@ -25267,7 +25479,7 @@ Teruskan tukar emel?`)) return;
     function tempOrigRows(orig) {
       return _TEMP_ORIG_FIELDS
         .filter(([k]) => orig && orig[k] != null && String(orig[k]).trim() !== '')
-        .map(([k, label]) => [label, k === 'installDate' ? fmtDate(orig[k]) : orig[k]]);
+        .map(([k, label]) => [label, k === 'installDate' ? fmtDateLoose(orig[k]) : orig[k]]);
     }
     function tempBadgeTitle(it) {
       const o = it?._temp?.original || {};
@@ -25674,9 +25886,16 @@ Teruskan tukar emel?`)) return;
     // equipment list table can spot aging units at a glance without opening
     // Laporan Lanjutan. Items with no install date recorded show neutral
     // gray rather than guessing an age.
+    // Tarikh Pasang can be free text (an Excel import's "2020", "N/A") —
+    // an unparseable one gave NaN years, which failed every "<" test and
+    // showed the RED "3+ years" dot; it now reads as "not recorded".
+    function _equipAgeYears(installDate) {
+      const t = installDate ? new Date(installDate).getTime() : NaN;
+      return isNaN(t) ? null : (Date.now() - t) / (365.25*86400000);
+    }
     function equipAgeColor(installDate) {
-      if(!installDate) return '#bbb';
-      const years = (Date.now() - new Date(installDate).getTime()) / (365.25*86400000);
+      const years = _equipAgeYears(installDate);
+      if(years === null) return '#bbb';
       if(years < 1) return '#2e7d32';
       if(years < 2) return '#8bc34a';
       if(years < 3) return '#f57c00';
@@ -25684,8 +25903,9 @@ Teruskan tukar emel?`)) return;
     }
     function equipAgeTitle(installDate) {
       if(!installDate) return 'Tarikh pasang tidak direkod';
-      const years = (Date.now() - new Date(installDate).getTime()) / (365.25*86400000);
-      return 'Dipasang ' + fmtDate(installDate) + ' — ' + (years<1 ? 'kurang drpd 1 tahun' : years.toFixed(1)+' tahun') + ' lepas';
+      const years = _equipAgeYears(installDate);
+      if(years === null) return 'Tarikh pasang: ' + installDate + ' (bukan tarikh penuh — umur tidak dapat dikira)';
+      return 'Dipasang ' + fmtDateLoose(installDate) + ' — ' + (years<1 ? 'kurang drpd 1 tahun' : years.toFixed(1)+' tahun') + ' lepas';
     }
     // Equipment history timeline — reconstructs one item's PM/CM history
     // entirely from data already snapshotted into pmRecords at submit time
@@ -26211,13 +26431,17 @@ Teruskan tukar emel?`)) return;
     // used for profile photos (this app moved away from Firebase Storage
     // to Firestore-only storage — see the auto-backup redesign). .lic files
     // are tiny (license text), so this comfortably fits Firestore's 1MB
-    // document limit; 500KB cap here is just a sane sanity guard.
+    // document limit. Capped at 100KB (was 500KB): a file is stored as
+    // base64 (+33%) inside the SITE's equipment doc — for VIR one doc holds
+    // every room of every system — so two 500KB files already passed 1 MiB
+    // and that site could no longer be saved at all.
+    const LICENSE_FILE_MAX = 100 * 1024;
     async function uploadServerLicense(evt) {
       const file = evt.target.files[0];
       evt.target.value = '';
       if(!file) return;
       if(!/\.lic$/i.test(file.name)) { showToast('Fail mesti berformat .lic','error'); return; }
-      if(file.size > 500 * 1024) { showToast('Fail .lic terlalu besar. Max 500KB.','error'); return; }
+      if(file.size > LICENSE_FILE_MAX) { showToast('Fail .lic terlalu besar. Max 100KB.','error'); return; }
       try {
         const data = await new Promise((res, rej) => {
           const r = new FileReader();
@@ -26275,7 +26499,7 @@ Teruskan tukar emel?`)) return;
       evt.target.value = '';
       if(!file) return;
       if(!/\.lic$/i.test(file.name)) { showToast('Fail mesti berformat .lic','error'); return; }
-      if(file.size > 500 * 1024) { showToast('Fail .lic terlalu besar. Max 500KB.','error'); return; }
+      if(file.size > LICENSE_FILE_MAX) { showToast('Fail .lic terlalu besar. Max 100KB.','error'); return; }
       try {
         const data = await new Promise((res, rej) => {
           const r = new FileReader();
@@ -26423,6 +26647,13 @@ Teruskan tukar emel?`)) return;
     // VIR: unchanged — the first record with the unit's own serial.
     async function _archiveWarrantiesFor(siteId, items) {
       const isVirWty = currentProject.value === 'vir';
+      // Deleting a DUPLICATE row (the same unit keyed in twice) isn't the
+      // unit leaving the site — its serial is still on another row here, so
+      // its warranty stays. (Runs after the rows were removed, so the index
+      // already reflects what's left.)
+      const proj = isVirWty ? 'vir' : 'cctv';
+      const stillAtSite = s => { const k = _serialKey(s); return !!k && (equipSerialIndex.value[k] || []).some(e => e.loc.startsWith(proj + '|') && e.loc.split('|')[2] === siteId); };
+      items = (items || []).filter(it => !stillAtSite(it?.serial));
       const uids = new Set(isVirWty ? [] : items.map(it => it?._uid).filter(Boolean));
       const serials = new Set(items.flatMap(it => isVirWty ? [it?.serial] : [it?.serial, it?._temp?.original?.serial]).map(_realSerialKey).filter(Boolean));
       if(!uids.size && !serials.size) return;
@@ -26543,6 +26774,25 @@ Teruskan tukar emel?`)) return;
     // the user isn't blocked from navigating away while this write is in
     // flight, and reading selSite.value after the await would log the audit
     // entry (or write the data) under whatever site they've since switched to.
+    // Room-scoped VIR equipment is stored under the room's _uid
+    // ("byRoom.e_mwz17x…"), so the Firestore console showed buckets with no
+    // room name at all. Each saved bucket now also carries _roomName — a
+    // label for people reading the raw data only (the app keys everything
+    // by _uid and strips it on load, see _normalize*Rec).
+    function _labelVirRoomBuckets(data, siteId) {
+      const rooms = virSiteEquip.value[siteId]?.rooms || [];
+      ['Optager HD4000', 'VCS', 'SONY'].forEach(sys => {
+        const byRoom = data[sys]?.byRoom;
+        if(!byRoom) return;
+        Object.keys(byRoom).forEach(uid => {
+          const b = byRoom[uid];
+          if(!b || typeof b !== 'object' || !Array.isArray(b.cameras)) return; // a FieldValue.delete() for a moved room
+          const room = rooms.find(r => r._uid === uid && r.system === sys);
+          b._roomName = uid === 'legacyUnassigned' ? 'Data Lama (Belum Diagihkan Ikut Bilik)'
+            : room ? room.name : '(tiada dalam senarai bilik — telah dipadam/ditukar sistem)';
+        });
+      });
+    }
     async function _writeSiteEquipToFirestore(opts = {}) {
       if(!selSite.value || !canEditEquip.value) return;
       // Never overwrite a site's equipment from an incomplete in-memory copy
@@ -26577,13 +26827,14 @@ Teruskan tukar emel?`)) return;
       const isVcs = currentProject.value === 'vir' && equipVirSystem.value === 'VCS';
       // SONY — same room-scoped deal, own separate check/store.
       const isSony = currentProject.value === 'vir' && equipVirSystem.value === 'SONY';
+      const _co = { clearMissing: true }; // see _splitCredentials
       const { stripped, creds } = isOptager
-        ? _splitOptagerByRoom(virSiteEquipOptager.value[siteId])
+        ? _splitOptagerByRoom(virSiteEquipOptager.value[siteId], _co)
         : isVcs
-        ? _splitVcsByRoom(virSiteEquipVCS.value[siteId])
+        ? _splitVcsByRoom(virSiteEquipVCS.value[siteId], _co)
         : isSony
-        ? _splitSonyByRoom(virSiteEquipSony.value[siteId])
-        : _splitCredentials(activeEquip()[siteId]);
+        ? _splitSonyByRoom(virSiteEquipSony.value[siteId], _co)
+        : _splitCredentials(activeEquip()[siteId], _co);
       // VIR keeps rooms + all systems' equipment in ONE doc, under distinct
       // top-level keys (merge:true so writing one doesn't clobber the
       // others): { rooms:[...], BCD:{...}, 'Optager HD4000':{...}, VCS:{...}, SONY:{...} }.
@@ -26599,9 +26850,9 @@ Teruskan tukar emel?`)) return;
       const _movesSent = Object.keys(_moves).map(sys => [sys, new Set(_moves[sys])]);
       _movesSent.forEach(([sys, uids]) => {
         if(sys !== equipVirSystem.value) {
-          const split = sys === 'Optager HD4000' ? _splitOptagerByRoom(virSiteEquipOptager.value[siteId])
-            : sys === 'VCS' ? _splitVcsByRoom(virSiteEquipVCS.value[siteId])
-            : _splitSonyByRoom(virSiteEquipSony.value[siteId]);
+          const split = sys === 'Optager HD4000' ? _splitOptagerByRoom(virSiteEquipOptager.value[siteId], _co)
+            : sys === 'VCS' ? _splitVcsByRoom(virSiteEquipVCS.value[siteId], _co)
+            : _splitSonyByRoom(virSiteEquipSony.value[siteId], _co);
           data[sys] = split.stripped; credData[sys] = split.creds;
         }
         uids.forEach(uid => {
@@ -26609,6 +26860,7 @@ Teruskan tukar emel?`)) return;
           if(credData[sys]?.byRoom) credData[sys].byRoom[uid] = firebase.firestore.FieldValue.delete();
         });
       });
+      if(currentProject.value === 'vir') _labelVirRoomBuckets(data, siteId);
       // Everything above is a synchronous snapshot of the site being saved —
       // the conflict check below awaits a server read, and this function is
       // also called as the user LEAVES (_flushEquipAutoSave) while the
@@ -26646,7 +26898,11 @@ Teruskan tukar emel?`)) return;
         // reason autosave shouldn't make the user wait on it (see savePM).
         const batch = db.batch();
         batch.set(db.collection(col).doc(siteId), { ...data, ...revMeta }, { merge: true });
-        batch.set(db.collection(credCol).doc(siteId), credData, { merge: true });
+        // An account that can't READ credentials (internship with an
+        // edit-equipment override) holds none locally: every kind went out as
+        // {} — which Firestore writes as an empty map even under merge — and
+        // wiped that site's passwords. It never writes them now.
+        if(canViewCredentials.value) batch.set(db.collection(credCol).doc(siteId), credData, { merge: true });
         // Recorded BEFORE the commit resolves: commit() only resolves on
         // server ack (never, while offline), and the next autosave's check
         // must already recognise this rev as ours.
@@ -26667,7 +26923,12 @@ Teruskan tukar emel?`)) return;
         if(opts.toast !== false) { showToast('Peralatan berjaya disimpan!'); flashSavedCheckmark(); }
       } catch(e){
         _setEquipSaveStatus(revKey, 'error', saveTok);
-        showToast('Gagal simpan automatik: '+e.message,'error');
+        // Firestore caps a document at 1 MiB — everything for one site (for
+        // VIR: every room of every system) is one doc. Say what to do.
+        const tooBig = /maximum.*size|exceeds.*size|too large/i.test(e.message || '');
+        showToast(tooBig
+          ? `Gagal simpan — data peralatan "${siteLabel}" melebihi had 1MB satu dokumen Firestore. Buang fail lesen (.lic) yang besar atau peralatan yang tidak perlu, kemudian simpan semula.`
+          : 'Gagal simpan automatik: '+e.message,'error');
       }
     }
 
@@ -28744,7 +29005,8 @@ Teruskan tukar emel?`)) return;
       const siteCM = {};
       recsForSiteChart.filter(r=>r.maintType==='CM').forEach(r => {
         const key = r.siteId || r.siteName || 'Unknown';
-        if(!siteCM[key]) siteCM[key] = { name: r.siteName||r.siteId||'Unknown', count: 0 };
+        // Under "Semua" a CCTV and a VIR premise can share a name — tag the bar.
+        if(!siteCM[key]) siteCM[key] = { name: (r.siteName||r.siteId||'Unknown') + (laporanProject.value === 'all' ? ` (${(r.project||'cctv').toUpperCase()})` : ''), count: 0 };
         siteCM[key].count++;
       });
       const topSites = Object.entries(siteCM).sort((a,b)=>b[1].count-a[1].count).slice(0,8);
@@ -30566,8 +30828,11 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         const opened = _toMillis(r.createdAt), closed = _toMillis(r.resolvedAt);
         if(!opened || !closed || closed < opened) return;
         const days = (closed - opened) / 86400000;
-        const key = r.siteName || r.siteId || 'Unknown';
-        if(!perSite[key]) perSite[key] = { site:key, days:[] };
+        // Keyed by project + site: 14 premises share one name across CCTV and
+        // VIR, and keying by name pooled both projects' CMs into one row.
+        const proj = (r.project || 'cctv').toUpperCase();
+        const key = proj + '|' + (r.siteId || r.siteName || 'Unknown');
+        if(!perSite[key]) perSite[key] = { key, site: `${r.siteName || r.siteId || 'Unknown'} (${proj})`, days:[] };
         perSite[key].days.push(days);
       });
       const rows = Object.values(perSite).map(s => ({
@@ -30681,10 +30946,12 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       VIR_SITES.forEach(s => {
         push(s.name, 'VIR', virSiteEquipBCD.value[s.id]);
         // Optager / VCS / SONY are room-scoped — one entry per room.
-        [virSiteEquipOptager.value, virSiteEquipVCS.value, virSiteEquipSony.value].forEach(store => {
+        // Room matched by system too (as _rmaRoomName): an orphan bucket
+        // (room deleted / re-tagged) showed its raw id or borrowed the
+        // re-tagged room's name.
+        [[virSiteEquipOptager.value, 'Optager HD4000'], [virSiteEquipVCS.value, 'VCS'], [virSiteEquipSony.value, 'SONY']].forEach(([store, system]) => {
           Object.entries(store[s.id]?.byRoom || {}).forEach(([roomUid, roomEq]) => {
-            const room = (virSiteEquip.value[s.id]?.rooms || []).find(r => r._uid === roomUid);
-            const roomLabel = roomUid === 'legacyUnassigned' ? 'Data Lama (Belum Diagihkan)' : (room?.name || roomUid);
+            const roomLabel = roomUid === 'legacyUnassigned' ? 'Data Lama (Belum Diagihkan)' : _rmaRoomName(s.id, roomUid, system);
             push(`${s.name} — ${roomLabel}`, 'VIR', roomEq);
           });
         });
@@ -30699,7 +30966,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     const tempEquipmentReport = computed(() => _tempEquipAll.value
       .filter(r => tempEquipFilterProj.value === 'all' || r.proj.toLowerCase() === tempEquipFilterProj.value)
       .sort((a, b) => a.siteName.localeCompare(b.siteName) || a.date.localeCompare(b.date)));
-    const tempEquipSiteCount = computed(() => new Set(tempEquipmentReport.value.map(r => r.siteName)).size);
+    const tempEquipSiteCount = computed(() => new Set(tempEquipmentReport.value.map(r => r.proj + '|' + r.siteName)).size);
     async function exportTempEquipExcel() {
       if(!['superadmin','admin'].includes(authProfile.value?.role)){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       await _ensureXLSX();
@@ -31118,7 +31385,10 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     // arrays, so those rows silently showed 0 instead of "not applicable,"
     // and virItems isn't in compareFields at all, so the diff was
     // meaningless with no warning it was even a cross-project comparison.
-    watch(currentProject, () => { compareList.value = []; compareMode.value = false; });
+    // Rekod Borang ticks too: the list is per project, so CCTV records
+    // ticked before switching stayed in "Print (N)" / Excel / Status CM
+    // pukal on the VIR list, acting on rows nowhere on screen.
+    watch(currentProject, () => { compareList.value = []; compareMode.value = false; batchSelected.value = []; });
 
     // ── Feature 7: Mobile nav ──
     const mobileNavOpen = ref(false);
@@ -31200,13 +31470,24 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     // new one. The old boolean then skipped attaching to that new element,
     // so pull-to-refresh silently died after the first logout in a tab.
     // The old element's listeners go away with the element itself.
+    // The page scrolls on the document (see the html/body CSS note), with
+    // .main kept as a fallback for browsers where it is still the scroller.
+    function _pageScrollTop() {
+      return Math.max(document.scrollingElement?.scrollTop || 0, document.querySelector('.main')?.scrollTop || 0);
+    }
+    function _pageScroller() {
+      const main = document.querySelector('.main');
+      return main && main.scrollHeight > main.clientHeight + 1 ? main : window;
+    }
     let _pullToRefreshEl = null;
     function setupPullToRefresh() {
       const el = document.querySelector('.main');
       if(!el || el === _pullToRefreshEl) return;
       _pullToRefreshEl = el;
       el.addEventListener('touchstart', (e) => {
-        if(el.scrollTop > 0) { _ptrActive = false; return; }
+        // Was el.scrollTop — always 0 since the document is what scrolls, so
+        // any downward swipe mid-page (scrolling back up) re-loaded all data.
+        if(_pageScrollTop() > 0) { _ptrActive = false; return; }
         _ptrStartY = e.touches[0].clientY;
         _ptrActive = true;
       }, { passive:true });
@@ -31246,18 +31527,23 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     // logout/the PIN gate replaced .main with a new element — the old
     // boolean guard left scroll-to-top and the compact topbar dead after
     // the first logout in a tab).
-    let _scrollToTopEl = null;
+    let _scrollToTopEl = null, _scrollToTopWin = false;
     function setupScrollToTop() {
       const el = document.querySelector('.main');
       if(!el || el === _scrollToTopEl) return;
       _scrollToTopEl = el;
-      el.addEventListener('scroll', () => {
-        showScrollTop.value = el.scrollTop > 400;
-        topbarCompact.value = el.scrollTop > 40;
-      }, { passive:true });
+      // Window too: the document is the real scroller (.main never
+      // scrolled, so neither of these ever switched on).
+      const onScroll = () => {
+        const top = _pageScrollTop();
+        showScrollTop.value = top > 400;
+        topbarCompact.value = top > 40;
+      };
+      el.addEventListener('scroll', onScroll, { passive:true });
+      if(!_scrollToTopWin) { _scrollToTopWin = true; window.addEventListener('scroll', onScroll, { passive:true }); }
     }
     function scrollToTop() {
-      document.querySelector('.main')?.scrollTo({ top:0, behavior:'smooth' });
+      _pageScroller().scrollTo({ top:0, behavior:'smooth' });
     }
 
     // Post-login data load — was inline in onAuthStateChanged; split out so
@@ -31778,7 +32064,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       pageTitle, topbarAccentColor, pageAccentClass, today, totalCameras, totalVirCameras, pmThisYear,
       pmCCTV, pmVIR, pmThisYearCCTV, pmThisYearVIR, dashboardYear, dashboardYears,
       dashboardCompact, toggleDashboardCompact,
-      cctvSitesCount, cctvRecordsCount, cctvThisYearCount, cctvThisYearCMCount, virSitesCount, virRecordsCount, virThisYearCount, virThisYearCMCount,
+      cctvSitesCount, cctvRecordsCount, cctvThisYearCount, cctvThisYearCMCount, virSitesCount, virRecordsCount, virThisYearCount, virThisYearCMCount, dashYoy, equipSiteSummary,
       cctvYearTarget, virYearTarget, cctvTargetPct, virTargetPct,
       siteCompletionCctv, siteCompletionVir, siteCompletionPctCctv, siteCompletionPctVir, showSiteCompletionDetail,
       upcomingAssignments, zoneSiteCounts, zoneOverdueCounts, zoneHeatColor,
