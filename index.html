@@ -517,6 +517,20 @@ html.theme-vt .site-morph-name{view-transition-name:none!important}
 .dark-mode .stat-trend-good{background:#1a3a2a;color:#56d364}
 .dark-mode .stat-trend-bad{background:#3a1a1a;color:#f85149}
 .dark-mode .stat-trend-flat{background:#21262d;color:#8b949e}
+.temp-hist-stats{border:1px solid rgba(0,51,102,.08);border-radius:12px;padding:12px;background:#f8faff}
+.ths-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:10px}
+.ths-kpi{background:#fff;border:1px solid rgba(0,51,102,.08);border-radius:10px;padding:8px 10px;text-align:center}
+.ths-kpi b{display:block;font-family:var(--font-display);font-size:1.3rem;color:#003366}
+.ths-kpi span{font-size:.7rem;color:#777;text-transform:uppercase;letter-spacing:.03em}
+.ths-aktif b{color:#e65100}.ths-pulih b{color:#0056b3}.ths-kekal b{color:#1e7e34}
+.ths-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.ths-h{font-size:.72rem;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.ths-row{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;padding:3px 0;border-bottom:1px dashed rgba(0,51,102,.08)}
+.ths-row small{font-weight:400;color:#888}
+.dark-mode .temp-hist-stats{background:#161b22;border-color:#30363d}
+.dark-mode .ths-kpi{background:#0d1117;border-color:#30363d}
+.dark-mode .ths-kpi b{color:#79c0ff}.dark-mode .ths-aktif b{color:#ffb74d}.dark-mode .ths-kekal b{color:#56d364}
+.dark-mode .ths-h{color:#8b949e}.dark-mode .ths-row{border-bottom-color:#30363d}
 .equip-summary-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .ess-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:600;background:#f0f4fa;color:#445;border:1px solid rgba(0,51,102,.08);cursor:default}
 .ess-main{background:#e3f0ff;color:#003366}
@@ -2831,7 +2845,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
         <!-- PERLU PERHATIAN HARI INI -->
         <div class="card" v-if="todayAttentionRows.length" style="margin-bottom:16px">
           <div class="card-title">📌 Perlu Perhatian Hari Ini</div>
-          <div v-for="row in todayAttentionRows" :key="row.action" class="flex items-center gap-8"
+          <div v-for="row in todayAttentionRows" :key="row.action + (row.project || '')" class="flex items-center gap-8"
             style="padding:8px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer" @click="handleTodayAttentionClick(row)">
             <span style="font-size:1.05rem">{{row.icon}}</span>
             <span class="attention-row-label" style="flex:1;font-size:.85rem;font-weight:600">{{row.label}}</span>
@@ -2911,7 +2925,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
           <div style="color:#e65100;font-weight:700;font-size:.88rem;margin-bottom:8px">🔔 PM Hampir Tiba (dalam 28 hari)</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px">
             <span v-for="s in approachingList" :key="s.id" style="background:#fff3e0;color:#e65100;border:1px solid #ffcc80;padding:3px 10px;border-radius:8px;font-size:.78rem;font-weight:600">
-              📅 {{s.name}}
+              📅 {{s.name}} ({{s._proj}})
               <span style="font-weight:400"> — due dalam {{siteNextPmMap[s.id]?.daysUntilDue}} hari</span>
             </span>
           </div>
@@ -3000,7 +3014,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
             </div>
             <div>
               <div class="flex justify-between items-center" style="font-size:.83rem;margin-bottom:6px">
-                <span style="font-weight:600;color:#7a2e00">🖥️ VIR — {{pmThisYearVIR}}/{{virYearTarget}} kunjungan ({{virTargetPct}}%)</span>
+                <span style="font-weight:600;color:#7a2e00">🖥️ VIR — {{pmThisYearVIRVisits}}/{{virYearTarget}} kunjungan ({{virTargetPct}}%)</span>
               </div>
               <div class="progress-bar"><div class="progress-fill" :style="{width:virTargetPct+'%', background: virTargetPct>=100?'#198754':virTargetPct>=60?'#003366':'#e65100'}"></div></div>
             </div>
@@ -3774,8 +3788,8 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
           </select>
           <select class="form-control" style="width:auto;min-width:200px;margin-left:auto" v-model="letterMemoFilterSite">
             <option value="">Semua Site</option>
-            <option v-for="s in SITES" :key="s.id" :value="s.id">{{s.name}} (CCTV)</option>
-            <option v-for="s in VIR_SITES" :key="s.id" :value="s.id">{{s.name}} (VIR)</option>
+            <template v-if="!letterMemoFilterProject || letterMemoFilterProject==='cctv'"><option v-for="s in SITES" :key="s.id" :value="s.id">{{s.name}} (CCTV)</option></template>
+            <template v-if="!letterMemoFilterProject || letterMemoFilterProject==='vir'"><option v-for="s in VIR_SITES" :key="s.id" :value="s.id">{{s.name}} (VIR)</option></template>
           </select>
         </div>
 
@@ -3850,8 +3864,8 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
           </select>
           <select class="form-control" style="width:auto;min-width:200px;margin-left:auto" v-model="cmCaseFilterSite">
             <option value="">Semua Site</option>
-            <option v-for="s in SITES" :key="s.id" :value="s.id">{{s.name}} (CCTV)</option>
-            <option v-for="s in VIR_SITES" :key="s.id" :value="s.id">{{s.name}} (VIR)</option>
+            <template v-if="!cmCaseFilterProject || cmCaseFilterProject==='cctv'"><option v-for="s in SITES" :key="s.id" :value="s.id">{{s.name}} (CCTV)</option></template>
+            <template v-if="!cmCaseFilterProject || cmCaseFilterProject==='vir'"><option v-for="s in VIR_SITES" :key="s.id" :value="s.id">{{s.name}} (VIR)</option></template>
           </select>
         </div>
 
@@ -7841,6 +7855,71 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
         </div>
       </div>
 
+      <!-- ✍️ Rekod Manual — Sejarah Peralatan Sementara (see submitTempHistManual) -->
+      <div v-if="tempHistModal.show" class="modal-bg">
+        <div class="modal" style="max-width:640px">
+          <h3>{{tempHistModal.editId ? '✏️ Betulkan Rekod Manual' : '✍️ Rekod Manual'}} — Sejarah Ganti Sementara</h3>
+          <p class="text-sm text-muted mb-12">Untuk kejadian lama yang <b>tiada</b> dalam senarai Sejarah (berlaku sebelum sistem merekodkannya). Rekod ini juga dikira dalam Sejarah Ganti/Rosak mengikut Tarikh Ganti.</p>
+          <div class="form-row form-row-2">
+            <div class="form-group"><label>Projek *</label>
+              <select class="form-control" v-model="tempHistModal.data.project" @change="tempHistModal.data.siteId=''"><option value="cctv">CCTV</option><option value="vir">VIR</option></select>
+            </div>
+            <div class="form-group"><label>Site *</label>
+              <select class="form-control" v-model="tempHistModal.data.siteId">
+                <option value="">-- Pilih Site --</option>
+                <option v-for="s in tempHistModalSites" :key="s.id" :value="s.id">{{s.name}}</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Kategori *</label>
+              <select class="form-control" v-model="tempHistModal.data.category"><option v-for="c in TEMP_HIST_CATEGORIES" :key="c" :value="c">{{c}}</option></select>
+            </div>
+            <div class="form-group"><label>Nama / Lokasi *</label><input class="form-control" v-model="tempHistModal.data.name" placeholder="cth: CAM 05 — Lobi"></div>
+            <div class="form-group"><label>IP Address</label><input class="form-control mono-data" v-model="tempHistModal.data.ip" placeholder="cth: 192.168.0.11"></div>
+          </div>
+          <p class="fw-600 mb-12" style="color:#1A2332">Unit Asal <span class="text-muted text-sm" style="font-weight:400">(yang dikeluarkan — isi sekurang-kurangnya satu)</span></p>
+          <div class="form-row form-row-3">
+            <div class="form-group"><label>Brand</label><input class="form-control" v-model="tempHistModal.data.origBrand"></div>
+            <div class="form-group"><label>Model</label><input class="form-control" v-model="tempHistModal.data.origModel"></div>
+            <div class="form-group"><label>No. Siri</label><input class="form-control mono-data" v-model="tempHistModal.data.origSerial"></div>
+          </div>
+          <p class="fw-600 mb-12" style="color:#1A2332">Unit Sementara <span class="text-muted text-sm" style="font-weight:400">(pengganti)</span></p>
+          <div class="form-row form-row-3">
+            <div class="form-group"><label>Brand</label><input class="form-control" v-model="tempHistModal.data.tempBrand"></div>
+            <div class="form-group"><label>Model</label><input class="form-control" v-model="tempHistModal.data.tempModel"></div>
+            <div class="form-group"><label>No. Siri</label><input class="form-control mono-data" v-model="tempHistModal.data.tempSerial"></div>
+          </div>
+          <div class="form-row form-row-2">
+            <div class="form-group"><label>Tarikh Ganti *</label><date-dmy v-model="tempHistModal.data.date"></date-dmy></div>
+            <div class="form-group"><label>Sebab Ganti Sementara *</label>
+              <select class="form-control" v-model="tempHistModal.data.cause">
+                <option value="" disabled>-- Pilih sebab --</option>
+                <option v-for="c in TEMP_CAUSES" :key="c[0]" :value="c[0]">{{c[1]}}</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Sumber Unit Sementara</label>
+              <select class="form-control" v-model="tempHistModal.data.source">
+                <option v-for="c in TEMP_SOURCES" :key="c[0]" :value="c[0]">{{c[1]}}</option>
+                <option value="">❔ Tidak diketahui</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Status Akhir *</label>
+              <select class="form-control" v-model="tempHistModal.data.status">
+                <option value="dipulihkan">↩️ Dipulihkan (unit asal dipasang semula)</option>
+                <option value="kekal">✅ Dijadikan Kekal (unit sementara terus digunakan)</option>
+                <option value="tidakdiketahui">❔ Tidak Diketahui</option>
+              </select>
+            </div>
+            <div v-if="tempHistModal.data.status!=='tidakdiketahui'" class="form-group"><label>Tarikh Selesai *</label><date-dmy v-model="tempHistModal.data.endDate"></date-dmy></div>
+          </div>
+          <div class="form-group"><label>Catatan<span v-if="tempHistModal.data.cause==='lain'"> *</span> <span class="text-muted text-sm">(dalaman — tidak dicetak dalam laporan)</span></label><textarea class="form-control" rows="2" v-model="tempHistModal.data.note"></textarea></div>
+          <p v-if="tempHistModal.err" class="text-sm mb-12" style="color:#c62828">{{tempHistModal.err}}</p>
+          <div class="flex gap-8">
+            <button class="btn btn-outline" @click="tempHistModal.show=false">Batal</button>
+            <button class="btn btn-primary" :disabled="loading" @click="submitTempHistManual">💾 {{tempHistModal.editId ? 'Simpan Perubahan' : 'Simpan Rekod'}}</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Ganti Sementara (see openTempReplace). mode 'replace' records a
            stand-in unit; mode 'info' shows the stored original + restore. -->
       <div v-if="tempReplaceModal.show" class="modal-bg">
@@ -7863,6 +7942,11 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                 <option v-for="c in TEMP_CAUSES" :key="c[0]" :value="c[0]">{{c[1]}}</option>
               </select>
             </div>
+            <div class="form-group"><label>Sumber Unit Sementara</label>
+              <select class="form-control" v-model="tempReplaceModal.source">
+                <option v-for="c in TEMP_SOURCES" :key="c[0]" :value="c[0]">{{c[1]}}</option>
+              </select>
+            </div>
             <div class="form-group"><label>Catatan<span v-if="tempReplaceModal.cause==='lain'"> *</span> <span class="text-muted text-sm">(dalaman — tidak dicetak pada borang)</span></label><textarea class="form-control" rows="3" v-model="tempReplaceModal.reason" :placeholder="tempReplaceModal.cause==='lain' ? 'Nyatakan sebab' : ''" @input="tempReplaceModal.err=''"></textarea></div>
             <p v-if="tempReplaceModal.err" class="text-sm mb-12" style="color:#c62828">{{tempReplaceModal.err}}</p>
             <div class="flex gap-8">
@@ -7880,13 +7964,15 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
               </table>
               <div class="text-sm text-muted" style="margin-top:6px">Diganti pada {{fmtDate(tempReplaceModal.current?._temp?.date)}}<span v-if="tempReplaceModal.current?._temp?.by"> oleh {{tempReplaceModal.current._temp.by}}</span></div>
               <div v-if="tempReplaceModal.current?._temp?.cause" class="text-sm" style="margin-top:6px"><b>Sebab:</b> {{tempCauseLabel(tempReplaceModal.current._temp.cause)}}</div>
+              <div v-if="tempReplaceModal.current?._temp?.source" class="text-sm" style="margin-top:4px"><b>Sumber unit sementara:</b> {{tempSourceLabel(tempReplaceModal.current._temp.source)}}</div>
               <div v-if="tempReplaceModal.current?._temp?.reason" class="text-sm" style="margin-top:6px;white-space:pre-wrap"><b>Catatan (dalaman):</b> {{tempReplaceModal.current._temp.reason}}</div>
             </div>
             <p v-if="canEditEquip" class="text-sm text-muted mb-12">Untuk betulkan butiran unit sementara, guna butang ✏️ Edit pada baris tersebut.</p>
             <p v-if="tempReplaceModal.err" class="text-sm mb-12" style="color:#c62828">{{tempReplaceModal.err}}</p>
-            <div class="flex gap-8">
+            <div class="flex gap-8" style="flex-wrap:wrap">
               <button class="btn btn-outline" @click="tempReplaceModal.show=false">Tutup</button>
-              <button v-if="canEditEquip" class="btn btn-primary" @click="restoreTempOriginal">↩️ Pulihkan Unit Asal</button>
+              <button v-if="canEditEquip" class="btn btn-primary" @click="restoreTempOriginal" title="Unit asal dah dibaiki / tidak rosak — pasang semula di posisi ini">↩️ Pulihkan Unit Asal</button>
+              <button v-if="canEditEquip" class="btn btn-success" @click="makeTempPermanent" title="Unit asal tidak akan kembali (rosak teruk / tidak dibaiki) — unit sementara jadi unit tetap">✅ Jadikan Kekal</button>
             </div>
           </template>
         </div>
@@ -8335,8 +8421,8 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
               <label style="font-size:.78rem;font-weight:600;color:#555;display:block;margin-bottom:4px">Site</label>
               <select class="form-control" style="width:auto;min-width:200px" v-model="laporanSite">
                 <option value="all">Semua Site</option>
-                <optgroup label="CCTV"><option v-for="s in SITES" :key="s.id" :value="s.id">{{s.name}}</option></optgroup>
-                <optgroup label="VIR"><option v-for="s in VIR_SITES" :key="s.id" :value="s.id">{{s.name}}</option></optgroup>
+                <optgroup v-if="laporanProject!=='vir'" label="CCTV"><option v-for="s in SITES" :key="s.id" :value="s.id">{{s.name}}</option></optgroup>
+                <optgroup v-if="laporanProject!=='cctv'" label="VIR"><option v-for="s in VIR_SITES" :key="s.id" :value="s.id">{{s.name}}</option></optgroup>
               </select>
             </div>
           </div>
@@ -8348,12 +8434,12 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
           <div class="stat-card">
             <div class="num" style="color:#1b5e20">{{laporanCountPm}}</div>
             <div class="lbl">Rekod PM</div>
-            <div :style="'font-size:.72rem;font-weight:700;margin-top:4px;color:'+(yoyStats.pmDelta>=0?'#1b5e20':'#b71c1c')" :title="yoyStats.thisYear+': '+yoyStats.pmThis+' vs '+yoyStats.lastYear+': '+yoyStats.pmLast">{{yoyStats.pmDelta>=0?'▲':'▼'}} {{Math.abs(yoyStats.pmDelta)}}% berbanding {{yoyStats.lastYear}}</div>
+            <div :style="'font-size:.72rem;font-weight:700;margin-top:4px;color:'+(yoyStats.pmDelta>=0?'#1b5e20':'#b71c1c')" :title="'Tempoh sama ('+yoyStats.periodLabel+') — '+yoyStats.thisYear+': '+yoyStats.pmThis+' vs '+yoyStats.lastYear+': '+yoyStats.pmLast">{{yoyStats.pmDelta>=0?'▲':'▼'}} {{Math.abs(yoyStats.pmDelta)}}% berbanding tempoh sama {{yoyStats.lastYear}}</div>
           </div>
           <div class="stat-card">
             <div class="num" style="color:#b71c1c">{{laporanCountCm}}</div>
             <div class="lbl">Rekod CM</div>
-            <div :style="'font-size:.72rem;font-weight:700;margin-top:4px;color:'+(yoyStats.cmDelta<=0?'#1b5e20':'#b71c1c')" :title="yoyStats.thisYear+': '+yoyStats.cmThis+' vs '+yoyStats.lastYear+': '+yoyStats.cmLast">{{yoyStats.cmDelta>=0?'▲':'▼'}} {{Math.abs(yoyStats.cmDelta)}}% berbanding {{yoyStats.lastYear}}</div>
+            <div :style="'font-size:.72rem;font-weight:700;margin-top:4px;color:'+(yoyStats.cmDelta<=0?'#1b5e20':'#b71c1c')" :title="'Tempoh sama ('+yoyStats.periodLabel+') — '+yoyStats.thisYear+': '+yoyStats.cmThis+' vs '+yoyStats.lastYear+': '+yoyStats.cmLast">{{yoyStats.cmDelta>=0?'▲':'▼'}} {{Math.abs(yoyStats.cmDelta)}}% berbanding tempoh sama {{yoyStats.lastYear}}</div>
           </div>
           <div class="stat-card"><div class="num" style="color:#4a148c">{{laporanCountSites}}</div><div class="lbl">Site Diliputi</div></div>
         </div>
@@ -9060,10 +9146,26 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                   <option value="cctv">CCTV</option>
                   <option value="vir">VIR</option>
                 </select>
-                <button :disabled="loading" v-if="['superadmin','admin'].includes(authProfile?.role)" class="btn btn-success" @click="exportTempEquipExcel">📊 Export Excel</button>
-                <button :disabled="loading" v-if="['superadmin','admin'].includes(authProfile?.role)" class="btn btn-danger" @click="exportTempEquipPdf">🖨️ Export PDF</button>
+                <select class="form-control" style="width:auto;min-width:180px;max-width:280px" v-model="tempEquipFilterSite">
+                  <option value="">Semua Site</option>
+                  <option v-for="o in tempEquipSiteOptions" :key="o.id" :value="o.id">{{o.label}}</option>
+                </select>
+                <template v-if="tempEquipView==='aktif'">
+                  <button :disabled="loading" v-if="['superadmin','admin'].includes(authProfile?.role)" class="btn btn-success" @click="exportTempEquipExcel">📊 Export Excel</button>
+                  <button :disabled="loading" v-if="['superadmin','admin'].includes(authProfile?.role)" class="btn btn-danger" @click="exportTempEquipPdf">🖨️ Export PDF</button>
+                </template>
+                <template v-else>
+                  <button :disabled="loading" v-if="canAddTempHist" class="btn btn-outline" @click="openTempHistManual" title="Kejadian lama yang tiada dalam senarai — masukkan secara manual">✍️ Rekod Manual</button>
+                  <button :disabled="loading" v-if="['superadmin','admin'].includes(authProfile?.role)" class="btn btn-success" @click="exportTempHistExcel">📊 Export Excel</button>
+                  <button :disabled="loading" v-if="['superadmin','admin'].includes(authProfile?.role)" class="btn btn-danger" @click="exportTempHistPdf">🖨️ Export PDF</button>
+                </template>
               </div>
             </div>
+            <div class="tabs no-print" style="margin-bottom:14px">
+              <div class="tab" :class="{active:tempEquipView==='aktif'}" @click="tempEquipView='aktif'">🔁 Sedang Aktif ({{tempEquipmentReport.length}})</div>
+              <div class="tab" :class="{active:tempEquipView==='sejarah'}" @click="openTempHistory">📜 Sejarah</div>
+            </div>
+            <template v-if="tempEquipView==='aktif'">
             <p class="text-sm text-muted mb-12">Peralatan yang sedang menggunakan unit gantian sementara (🔁 di Urus Peralatan Site), bersama rekod unit asal. <b>{{tempEquipmentReport.length}}</b> unit di <b>{{tempEquipSiteCount}}</b> site. Sebab/catatan dalaman tidak dipaparkan di sini atau dalam export — lihat butang 🔁 pada baris peralatan.</p>
             <div class="tbl-wrap">
               <table>
@@ -9076,7 +9178,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                     <td>{{r.name}}</td>
                     <td class="mono-data">{{r.ip||'-'}}</td>
                     <td>{{r.orig}}<div class="text-muted text-sm mono-data">SN: {{r.origSerial}}</div></td>
-                    <td>{{r.cur}}<div class="text-muted text-sm mono-data">SN: {{r.curSerial}}</div></td>
+                    <td>{{r.cur}}<div class="text-muted text-sm mono-data">SN: {{r.curSerial}}</div><div v-if="r.source" class="text-muted text-sm">{{tempSourceLabel(r.source)}}</div></td>
                     <td style="white-space:nowrap">{{r.date ? fmtDate(r.date) : '-'}}</td>
                     <td style="white-space:nowrap"><span v-if="r.days !== null && r.days >= TEMP_EQUIP_ALERT_DAYS" class="badge badge-red" :title="'Melebihi ' + TEMP_EQUIP_ALERT_DAYS + ' hari'">{{r.days}} hari</span><template v-else>{{r.days !== null ? r.days + ' hari' : '-'}}</template></td>
                     <td style="font-size:.8rem">{{r.by||'-'}}</td>
@@ -9085,6 +9187,67 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                 </tbody>
               </table>
             </div>
+            </template>
+            <template v-else>
+              <div class="flex gap-8 mb-12" style="flex-wrap:wrap">
+                <select class="form-control" style="width:auto;min-width:160px" v-model="tempHistFilterStatus">
+                  <option value="">Semua Status</option>
+                  <option v-for="(lbl, k) in TEMP_HIST_STATUS" :key="k" :value="k">{{lbl}}</option>
+                </select>
+                <select class="form-control" style="width:auto;min-width:170px" v-model="tempHistFilterSource">
+                  <option value="">Semua Sumber</option>
+                  <option v-for="c in TEMP_SOURCES" :key="c[0]" :value="c[0]">{{c[1]}}</option>
+                  <option value="none">❔ Tidak direkod</option>
+                </select>
+                <input class="form-control" style="flex:1;min-width:200px" v-model="tempHistSearch" placeholder="Cari nama / IP / brand / model / no. siri">
+              </div>
+              <div v-if="tempHistStats.total" class="temp-hist-stats mb-12">
+                <div class="ths-kpis">
+                  <div class="ths-kpi"><b>{{tempHistStats.total}}</b><span>Jumlah</span></div>
+                  <div class="ths-kpi ths-aktif"><b>{{tempHistStats.aktif}}</b><span>🔁 Aktif</span></div>
+                  <div class="ths-kpi ths-pulih"><b>{{tempHistStats.dipulihkan}}</b><span>↩️ Dipulihkan</span></div>
+                  <div class="ths-kpi ths-kekal"><b>{{tempHistStats.kekal}}</b><span>✅ Kekal</span></div>
+                  <div class="ths-kpi"><b>{{tempHistStats.avgDays !== null ? tempHistStats.avgDays : '-'}}</b><span>Purata Tempoh (hari)</span></div>
+                </div>
+                <div class="ths-lists">
+                  <div v-if="tempHistStats.avgByCat.length"><div class="ths-h">Purata tempoh ikut kategori</div><div v-for="x in tempHistStats.avgByCat" :key="x.label" class="ths-row"><span>{{x.label}}</span><b>{{x.days}} hari <small>({{x.count}})</small></b></div></div>
+                  <div v-if="tempHistStats.topModels.length"><div class="ths-h">Model paling kerap diganti</div><div v-for="x in tempHistStats.topModels" :key="x.label" class="ths-row"><span>{{x.label}}</span><b>{{x.count}}×</b></div></div>
+                  <div v-if="tempHistStats.bySource.length"><div class="ths-h">Sumber unit sementara</div><div v-for="x in tempHistStats.bySource" :key="x.label" class="ths-row"><span>{{x.label}}</span><b>{{x.count}}</b></div></div>
+                  <div v-if="tempHistStats.topSites.length"><div class="ths-h">Site paling kerap</div><div v-for="x in tempHistStats.topSites" :key="x.label" class="ths-row"><span>{{x.label}}</span><b>{{x.count}}×</b></div></div>
+                </div>
+              </div>
+              <p class="text-sm text-muted mb-12">Setiap kejadian ganti sementara — yang masih aktif dan yang sudah selesai (dipulihkan / dijadikan kekal) — dengan butiran unit asal &amp; unit sementara. <b>{{tempHistory.length}}</b> rekod. Kejadian sebelum ciri ini mungkin kurang butiran (cth. IP atau unit sementara) — rekod yang tiada langsung boleh ditambah melalui <b>✍️ Rekod Manual</b>.</p>
+              <div class="tbl-wrap">
+                <table>
+                  <thead><tr><th>Tarikh Ganti</th><th>Site</th><th>Kategori</th><th>Nama / Lokasi</th><th>Unit Asal</th><th>Unit Sementara</th><th>Sebab</th><th>Status</th><th>Tempoh</th><th>Oleh</th><th v-if="canAddTempHist"></th></tr></thead>
+                  <tbody>
+                    <tr v-for="ep in tempHistory" :key="ep.id">
+                      <td style="white-space:nowrap">{{ep.date ? fmtDate(ep.date) : '-'}}</td>
+                      <td>{{tempHistSite(ep)}} <span :class="'proj-badge proj-'+ep.project">{{ep.project.toUpperCase()}}</span></td>
+                      <td>{{ep.category}}</td>
+                      <td>{{ep.name}}<div v-if="ep.ip" class="text-muted text-sm mono-data">{{ep.ip}}</div></td>
+                      <td>{{tempHistUnit(ep.orig)}}<div class="text-muted text-sm mono-data">SN: {{ep.orig.serial||'-'}}</div></td>
+                      <td>{{tempHistUnit(ep.temp)}}<div class="text-muted text-sm mono-data">SN: {{ep.temp.serial||'-'}}</div><div v-if="ep.source" class="text-muted text-sm">{{tempSourceLabel(ep.source)}}</div></td>
+                      <td><span :title="ep.note ? 'Catatan: ' + ep.note : ''" :style="ep.note ? 'cursor:help' : ''">{{tempCauseLabel(ep.cause)||'-'}}</span>
+                        <div v-if="tempHistRma(ep)" class="text-sm" style="margin-top:3px"><a href="#" @click.prevent="openEditRma(tempHistRma(ep))" title="Buka rekod Servis &amp; RMA">📦 {{tempHistRmaLabel(tempHistRma(ep))}}</a></div>
+                      </td>
+                      <td style="white-space:nowrap">
+                        <span class="badge" :class="ep.status==='aktif' ? 'equip-temp-badge' : ep.status==='kekal' ? 'badge-green' : ep.status==='dipulihkan' ? 'badge-blue' : 'badge-gray'" style="cursor:default">{{TEMP_HIST_STATUS[ep.status]}}</span>
+                        <div v-if="ep.endDate" class="text-muted text-sm">{{fmtDate(ep.endDate)}}</div>
+                        <span v-if="ep.manual" class="badge badge-gray" style="font-size:.65rem;margin-top:3px" title="Dimasukkan secara manual">✍️ Manual</span>
+                      </td>
+                      <td style="white-space:nowrap">{{ep.days !== null ? ep.days + ' hari' : '-'}}</td>
+                      <td style="font-size:.8rem">{{ep.by||'-'}}</td>
+                      <td v-if="canAddTempHist" style="white-space:nowrap">
+                        <button v-if="canEditTempHist(ep)" class="btn btn-outline btn-sm btn-icon" :disabled="loading" @click="openTempHistEdit(ep)" title="Betulkan rekod manual ini">✏️</button>
+                        <button v-if="ep.manual && ['superadmin','admin'].includes(authProfile?.role)" class="btn btn-outline btn-sm btn-icon" :disabled="loading" @click="deleteTempHistManual(ep)" title="Padam rekod manual ini">🗑️</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!tempHistory.length"><td :colspan="canAddTempHist ? 11 : 10" class="empty">Tiada rekod sejarah.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </template>
           </div>
         </div>
 
@@ -13647,18 +13810,25 @@ createApp({
       const in7 = new Date(now); in7.setDate(in7.getDate()+7);
       const in7Str = _localDateStr(in7);
       const items = [];
-      overdueList.value.forEach(s => {
+      // Overdue sites sort first and the list is capped — with 8+ of them
+      // (they have their own box alongside anyway) this week's schedule and
+      // expiring contracts never showed. A few, then one "+N lagi" line.
+      const NEXT7_OVERDUE_MAX = 3;
+      overdueList.value.slice(0, NEXT7_OVERDUE_MAX).forEach(s => {
         items.push({ id:'ov-'+s.id, icon:'⚠️', urgency:0, label:'Site Lampau: '+s.name, sub:VIR_SITES.some(v=>v.id===s.id)?'VIR':'CCTV', date:null, action:'sites' });
       });
+      if(overdueList.value.length > NEXT7_OVERDUE_MAX)
+        items.push({ id:'ov-more', icon:'⚠️', urgency:0, label:`+${overdueList.value.length - NEXT7_OVERDUE_MAX} site lampau lagi`, sub:'Lihat senarai Site PM Lampau', date:null, action:'overdue' });
       teamAssignments.value.filter(a => a.date >= todayStr && a.date <= in7Str).forEach(a => {
         items.push({ id:'ta-'+a.id, icon:'📅', urgency:1, label:'Jadual: '+a.siteName, sub:maintTypeName(a.maintType)+' — Team '+a.team, date:a.date, action:'jadual' });
       });
       contracts.value.filter(c => c.endDate >= todayStr && c.endDate <= in7Str && !_contractRenewed(c)).forEach(c => {
         items.push({ id:'ct-'+c.id, icon:'📜', urgency:1, label:'Kontrak Tamat: '+c.title, sub:(c.project||'cctv')==='vir'?'VIR':'CCTV', date:c.endDate, action:'contracts', project:c.project||'cctv' });
       });
-      return items.sort((a,b) => a.urgency - b.urgency || (a.date||'').localeCompare(b.date||'')).slice(0, 8);
+      return items.sort((a,b) => a.urgency - b.urgency || (a.date||'').localeCompare(b.date||'')).slice(0, 10);
     });
     function handleNext7Click(item) {
+      if(item.action === 'overdue') { document.querySelector('.overdue-alert')?.scrollIntoView({ behavior:'smooth', block:'center' }); return; }
       if(item.project) currentProject.value = item.project;
       if(item.action === 'sites') { openSites(item.sub==='VIR'?'vir':'cctv'); return; }
       if(item.action === 'contracts') { loadContracts(); page.value = 'contracts'; return; }
@@ -13679,8 +13849,13 @@ createApp({
       const rows = [];
       const overdueCount = overdueSortedCctv.value.length + overdueSortedVir.value.length;
       if(overdueCount) rows.push({ icon:'⚠️', label:`${overdueCount} site PM lampau tempoh`, action:'overdue' });
-      if(openCmRecords.value.length) rows.push({ icon:'🛠️', label:`${openCmRecords.value.length} rekod CM belum selesai`, action:'cm' });
-      if(warrantyExpiringCount.value) rows.push({ icon:'📋', label:`${warrantyExpiringCount.value} waranti akan/telah tamat tempoh`, action:'warranty' });
+      // Per project: the list a click opens (Rekod Borang) is per project.
+      const openCmCctv = openCmRecords.value.filter(r => (r.project||'cctv') === 'cctv').length, openCmVir = openCmRecords.value.length - openCmCctv;
+      if(openCmCctv) rows.push({ icon:'🛠️', label:`${openCmCctv} rekod CM CCTV belum selesai`, action:'cm', project:'cctv' });
+      if(openCmVir) rows.push({ icon:'🛠️', label:`${openCmVir} rekod CM VIR belum selesai`, action:'cm', project:'vir' });
+      if(warrantyExpiringCount.value) rows.push({ icon:'📋', label:`${warrantyExpiringCount.value} waranti CCTV akan/telah tamat tempoh`, action:'warranty' });
+      // VIR's were left out — every other row here covers both projects.
+      if(virWarrantyExpiringCount.value) rows.push({ icon:'📋', label:`${virWarrantyExpiringCount.value} waranti VIR akan/telah tamat tempoh`, action:'vir-warranty' });
       if(todayScheduleItems.value.length) rows.push({ icon:'📅', label:`${todayScheduleItems.value.length} jadual penyelenggaraan hari ini`, action:'jadual' });
       return rows;
     });
@@ -13697,9 +13872,9 @@ createApp({
       }
       const yoy = yoyStats.value;
       if(yoy.cmLast > 0 && yoy.cmDelta >= 20) {
-        tips.push({ icon:'📈', text:`Bilangan CM tahun ${yoy.thisYear} meningkat ${yoy.cmDelta}% berbanding tahun lepas.` });
+        tips.push({ icon:'📈', text:`Bilangan CM tahun ${yoy.thisYear} meningkat ${yoy.cmDelta}% berbanding tempoh sama tahun lepas (${yoy.periodLabel}).` });
       } else if(yoy.cmLast > 0 && yoy.cmDelta <= -20) {
-        tips.push({ icon:'📉', text:`Bilangan CM tahun ${yoy.thisYear} berkurang ${Math.abs(yoy.cmDelta)}% berbanding tahun lepas — prestasi bertambah baik!` });
+        tips.push({ icon:'📉', text:`Bilangan CM tahun ${yoy.thisYear} berkurang ${Math.abs(yoy.cmDelta)}% berbanding tempoh sama tahun lepas (${yoy.periodLabel}) — prestasi bertambah baik!` });
       }
       const topMonth = [...seasonalCmByMonth.value].sort((a,b)=>b.count-a.count)[0];
       if(topMonth && topMonth.count >= 3 && topMonth.pct === 100) {
@@ -13713,10 +13888,12 @@ createApp({
         document.querySelector('.overdue-alert')?.scrollIntoView({ behavior:'smooth', block:'center' });
         return;
       }
-      if(row.action === 'cm') { filterMaintType.value = 'CM'; page.value = 'pm-list'; return; }
+      // openPMList clears leftover site/year/… filters, so the list matches the count.
+      if(row.action === 'cm') { openPMList(row.project || 'cctv', { cmOpen: true }); return; }
       // The row counts every vendor — drop a leftover company/status filter
       // so the list opened matches that number.
       if(row.action === 'warranty') { warrantyFilterVendor.value = ''; warrantyFilterStatus.value = ''; warrantyFilterPrincipal.value = ''; loadWarranty(); page.value = 'warranty'; return; }
+      if(row.action === 'vir-warranty') { virWarrantyFilterStatus.value = ''; currentProject.value = 'vir'; loadVirWarranty(); page.value = 'vir-warranty'; return; }
       if(row.action === 'jadual') { openJadual(); return; }
     }
 
@@ -15758,6 +15935,15 @@ Teruskan tukar emel?`)) return;
     const cmCases = ref([]);
     const cmCaseFilterSite = ref('');
     const cmCaseFilterProject = ref('');
+    // A site left picked from the other project emptied the list with no
+    // word why — the site dropdown follows the project, and a site that no
+    // longer belongs is dropped (Surat & Memo: same, 'none' = no project).
+    const _siteFilterFollowsProject = (projRef, siteRef) => watch(projRef, proj => {
+      if(!siteRef.value || !proj) return;
+      if(!(proj === 'vir' ? VIR_SITES : proj === 'cctv' ? SITES : []).some(s => s.id === siteRef.value)) siteRef.value = '';
+    });
+    _siteFilterFollowsProject(cmCaseFilterProject, cmCaseFilterSite);
+    _siteFilterFollowsProject(letterMemoFilterProject, letterMemoFilterSite);
     const cmCaseFilterStatus = ref('');
     const cmCaseModal = reactive({ show:false, editing:false, err:'', _editId:null, data:{
       project:'cctv', siteId:'', siteName:'', title:'', openedDate:'', initialNote:'',
@@ -16228,7 +16414,11 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
     function rmaOpenFor(it, kind) {
       if(!it) return null;
       const byUid = it._uid && _rmaOpenByUid.value[it._uid];
-      if(byUid) return byUid;
+      // Same position, but a different unit now (✅ Jadikan Kekal while the
+      // original's RMA is still open, or a serial edited since): that RMA is
+      // the old unit's — the row's own unit isn't away at a vendor.
+      const rk = byUid && kind !== 'misc' && _serialKey(byUid.serial), uk = rk && _serialKey(_rmaUnitOf(it).serial);
+      if(byUid && !(rk && uk && rk !== uk)) return byUid;
       if(!selSite.value || kind === 'misc') return null;
       const k = _serialKey(_rmaUnitOf(it).serial);
       return (k && _rmaOpenBySerial.value[[currentProject.value === 'vir' ? 'vir' : 'cctv', selSite.value.id, k].join('|')]) || null;
@@ -16503,6 +16693,10 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
       const label = `${data.equipName || data.model || '-'} — ${data.siteName} (${data.vendor})`;
       const sortBySendDesc = (a,b) => (b.sendDate||'').localeCompare(a.sendDate||'');
       let savedId = rmaModal._editId;
+      // As loaded — _rmaOfferTempStep only asks when this save is what closed
+      // the record (or changed its outcome), not on every later re-save.
+      const prevRec = rmaModal.editing ? rmaRecords.value.find(x => x.id === rmaModal._editId) : null;
+      const prev = prevRec ? { open: rmaIsOpen(prevRec), result: prevRec.result || '' } : null;
       loading.value = true;
       try {
         if(!rmaModal.editing) {
@@ -16535,7 +16729,52 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
       loading.value = false;
       if(offerSerial && await askConfirm(`Vendor ganti unit baru (No. Siri ${data.returnSerial}).\n\nKemas kini No. Siri peralatan "${data.equipName || data.model || '-'}" di ${data.siteName} daripada ${data.serial || '(kosong)'} kepada ${data.returnSerial}?\n\nHalaman peralatan site akan dibuka untuk dikemas kini.`)) {
         _rmaOpenEquipForSerial({ id: savedId, ...data });
+        return;
       }
+      if(!offerSerial && !servis && data.equipRef && _RMA_CLOSED.includes(data.status) && (!prev || prev.open || prev.result !== data.result))
+        _rmaOfferTempStep({ id: savedId, ...data });
+    }
+    // The equipment row an RMA came from (by _uid, else the unit of that kind
+    // whose original/own serial matches), wherever it sits at the site.
+    function _rmaEquipRow(r) {
+      const ref = r.equipRef;
+      if(!ref?.kind) return null;
+      const k = _serialKey(r.serial);
+      for(const [system, , bucket] of _rmaEquipBuckets(r.project === 'vir' ? 'vir' : 'cctv', r.siteId)) {
+        if(r.project === 'vir' && (ref.system || 'BCD') !== (system || 'BCD')) continue;
+        const list = bucket?.[ref.kind] || [];
+        const hit = (ref.uid && list.find(x => x._uid === ref.uid))
+          || (k && ref.kind !== 'misc' && list.find(x => _serialKey(_rmaUnitOf(x).serial) === k));
+        if(hit) return hit;
+      }
+      return null;
+    }
+    // Unit back from the vendor (or refused) while its position still runs
+    // a 🔁 stand-in: offer the matching next step on that row — repaired →
+    // ↩️ Pulihkan Unit Asal; not repaired / refused → ✅ Jadikan Kekal. The
+    // row opens with its stand-in dialog; the action itself (and Simpan
+    // Semua) stays the user's, with its own confirmation.
+    async function _rmaOfferTempStep(r) {
+      if(!_rmaEquipRow(r)?._temp) return;
+      const fixed = r.status === 'diterima' && r.result === 'dibaiki';
+      const notFixed = r.status === 'ditolak' || r.result === 'tidak-layak';
+      if(!fixed && !notFixed) return;
+      const unit = `"${r.equipName || r.model || '-'}" di ${r.siteName}`;
+      if(!await askConfirm(fixed
+        ? `Unit asal ${unit} telah dibaiki dan diterima semula, tetapi posisinya masih guna unit sementara.\n\nBuka peralatan site untuk ↩️ Pulihkan Unit Asal sekarang?`
+        : `Unit asal ${unit} tidak dibaiki / ditolak vendor, dan posisinya masih guna unit sementara.\n\nBuka peralatan site untuk ✅ Jadikan Kekal unit sementara itu?`, { danger:false })) return;
+      const ref = r.equipRef;
+      handleSearchResultClick({ _kind:'equipment', proj:r.project, siteId:r.siteId, system: r.project === 'vir' ? (ref.system || 'BCD') : null,
+        roomUid: ref.roomUid || null, kind: ref.kind, uid: ref.uid, serial: r.serial || '', ip:'', name: r.equipName || '' });
+      await nextTick(); await nextTick();
+      const list = selSiteEquip.value[ref.kind] || [];
+      const k = _serialKey(r.serial);
+      let idx = list.findIndex(x => x._uid === ref.uid);
+      if(idx === -1 && k && ref.kind !== 'misc') idx = list.findIndex(x => _serialKey(_rmaUnitOf(x).serial) === k);
+      if(idx === -1 || !list[idx]._temp) { showToast('Peralatan berkenaan tidak dijumpai di site ini — kemas kini secara manual.', 'error'); return; }
+      if(!canEditEquip.value) { showToast('Anda tiada kebenaran untuk mengedit peralatan.', 'error'); return; }
+      openTempReplace(ref.kind, idx);
+      showToast(fixed ? 'Klik "↩️ Pulihkan Unit Asal", kemudian "Simpan Semua".' : 'Klik "✅ Jadikan Kekal", kemudian "Simpan Semua".');
     }
     // Re-reads a just-saved RMA so the local copy carries the real server
     // updatedAt instead of the placeholder — otherwise re-editing it in the
@@ -17944,6 +18183,7 @@ tr.late td{background:#fff3e0}
       filterMaintType.value = opts?.maintType || '';
       filterPmNo.value = '';
       filterSystem.value = '';
+      filterCmOpen.value = !!opts?.cmOpen;
       page.value = 'pm-list';
     }
     function openBackup() { page.value = 'backup'; }
@@ -18677,6 +18917,10 @@ tr.late td{background:#fff3e0}
     const filterMonth = ref('');
     const filterMaintType = ref('');
     const filterPmNo = ref('');
+    // Set only from Dashboard › Perlu Perhatian ("X rekod CM belum selesai"):
+    // the same records that row counts (open, submitted CMs) — "CM Sahaja"
+    // alone also listed every resolved one. Shown/cleared as a filter chip.
+    const filterCmOpen = ref(false);
     // "Jenis Sistem" filter — CCTV uses the actual camera brands (see
     // cctvSystemBrands), VIR uses the fixed BCD/Optager HD4000 pair. Shared
     // by both projects (see filteredPM below); reset whenever the filter
@@ -18700,10 +18944,11 @@ tr.late td{background:#fff3e0}
       if(filterMaintType.value) chips.push({ key:'maintType', label:'Jenis: '+(filterMaintType.value==='PM'?'PM Sahaja':filterMaintType.value==='INST'?'New Installation':'CM Sahaja'), clear:()=>{filterMaintType.value='';} });
       if(filterPmNo.value) chips.push({ key:'pmNo', label:'PM Ke-'+filterPmNo.value, clear:()=>{filterPmNo.value='';} });
       if(filterSystem.value) chips.push({ key:'system', label:'Sistem: '+filterSystem.value, clear:()=>{filterSystem.value='';} });
+      if(filterCmOpen.value) chips.push({ key:'cmOpen', label:'CM belum selesai', clear:()=>{filterCmOpen.value=false;} });
       return chips;
     });
     function clearAllPmFilters() {
-      filterSite.value=''; filterYear.value=''; filterMonth.value=''; filterMaintType.value=''; filterPmNo.value=''; filterSystem.value='';
+      filterSite.value=''; filterYear.value=''; filterMonth.value=''; filterMaintType.value=''; filterPmNo.value=''; filterSystem.value=''; filterCmOpen.value=false;
     }
 
     // ---- Computed ----
@@ -18846,9 +19091,26 @@ tr.late td{background:#fff3e0}
     // ── Monthly/annual target progress ──
     // CCTV PM runs 3x/year per site (4-month interval), VIR runs 2x/year (6-month).
     const cctvYearTarget = computed(() => SITES.length * 3);
-    const virYearTarget  = computed(() => VIR_SITES.length * 2);
+    // VIR: the contract's own windows falling in that year (2026:1, 2027:2,
+    // 2028:1 — see VIR_PM_WINDOWS), as the health score already uses; a flat
+    // 2/year asked 2026 for twice the visits the contract does. A year the
+    // contract doesn't cover keeps the old 2/year.
+    const _virYearWindows = computed(() => VIR_PM_WINDOWS.filter(w => Number(w.start.slice(0, 4)) === dashboardYear.value).length);
+    const virYearTarget  = computed(() => VIR_SITES.length * (_virYearWindows.value || PM_PER_YEAR.vir));
     const cctvTargetPct  = computed(() => cctvYearTarget.value ? Math.min(100, Math.round(pmThisYearCCTV.value / cctvYearTarget.value * 100)) : 0);
-    const virTargetPct   = computed(() => virYearTarget.value ? Math.min(100, Math.round(pmThisYearVIR.value / virYearTarget.value * 100)) : 0);
+    // VIR is one borang PER ROOM — the target is visits, so a site's borangs
+    // a few days apart count once (_virVisitStarts); counting borangs let a
+    // 3-room site's single visit fill more than its 2 yearly slots.
+    const pmThisYearVIRVisits = computed(() => {
+      const bySite = {};
+      // Against the contract's windows, only its own visits count (the
+      // previous contract's earlier in that year don't — as _virWindowStatus).
+      const contractYear = _virYearWindows.value > 0;
+      pmVIR.value.filter(r => r.year === dashboardYear.value && (r.maintType||'PM') === 'PM' && r.siteId && (!contractYear || _isVirContractPm(r)))
+        .forEach(r => (bySite[r.siteId] = bySite[r.siteId] || []).push(r));
+      return Object.values(bySite).reduce((n, recs) => n + _virVisitStarts(recs).length, 0);
+    });
+    const virTargetPct   = computed(() => virYearTarget.value ? Math.min(100, Math.round(pmThisYearVIRVisits.value / virYearTarget.value * 100)) : 0);
 
     // Distinct camera brands actually present across every CCTV PM record —
     // built from live data (not the static BRANDS dropdown list) so the
@@ -18869,6 +19131,7 @@ tr.late td{background:#fff3e0}
       if(filterYear.value && r.year!=filterYear.value) return false;
       if(filterMonth.value && r.month!=filterMonth.value) return false;
       if(filterMaintType.value && (r.maintType||'PM')!==filterMaintType.value) return false;
+      if(filterCmOpen.value && !(r.maintType === 'CM' && r.status !== 'draft' && (r.cmStatus === 'open' || !r.cmStatus))) return false;
       // "Penyelenggaraan Ke-" (PM1/PM2/PM3) only applies to PM records — CM
       // records have no such concept, but older records may still carry a
       // leftover pmNo:1 from before savePM() stopped writing it for CM.
@@ -18967,7 +19230,9 @@ tr.late td{background:#fff3e0}
     });
 
     const yearList = computed(() => {
-      const years = new Set(pmRecords.value.map(r=>r.year));
+      // A draft saved before Bulan/Tahun were picked has year null — it
+      // showed as a blank option in the Tahun filter.
+      const years = new Set(pmRecords.value.map(r=>r.year).filter(Boolean));
       return [...years].sort((a,b)=>b-a);
     });
 
@@ -19568,7 +19833,9 @@ tr.late td{background:#fff3e0}
     });
 
     const overdueList = computed(() => [...SITES, ...VIR_SITES].filter(s => overdueMap.value[s.id]));
-    const approachingList = computed(() => [...SITES, ...VIR_SITES].filter(s => siteNextPmMap.value[s.id]?.approaching));
+    // _proj: 14 premises share one name across CCTV and VIR — the chip says which.
+    const approachingList = computed(() => [...SITES.map(s => ({ ...s, _proj:'CCTV' })), ...VIR_SITES.map(s => ({ ...s, _proj:'VIR' }))]
+      .filter(s => siteNextPmMap.value[s.id]?.approaching));
 
     // ---- Site Health Score ----
     // PM expectation is anchored to the PROJECT'S ACTIVE CONTRACT start date
@@ -20495,7 +20762,9 @@ tr.late td{background:#fff3e0}
         // status change) so it fires once per backlog-clear, not on every
         // in-progress/open toggle.
         if(status === 'resolved' && rec.siteId) {
-          const stillOpen = pmRecords.value.some(r => r.siteId === rec.siteId && r.maintType === 'CM' && (r.cmStatus||'open') !== 'resolved');
+          // Submitted CMs only — an unsent draft CM isn't backlog (same rule as
+          // openCmRecords), yet it kept this from ever firing.
+          const stillOpen = pmRecords.value.some(r => r.siteId === rec.siteId && r.maintType === 'CM' && r.status !== 'draft' && (r.cmStatus||'open') !== 'resolved');
           if(!stillOpen) {
             fireConfetti(`Backlog CM "${rec.siteName}" selesai!`);
             showToast(`🎉 Semua CM untuk site "${rec.siteName}" telah diselesaikan!`);
@@ -20611,7 +20880,7 @@ tr.late td{background:#fff3e0}
     function _hasUnsavedWork() {
       if(!authUser.value) return false;
       const formOpen = [userModal, contractModal, warrantyModal, virWarrantyModal, letterMemoModal, cmCaseModal,
-        rmaModal, teamModal, cpModal, kModal, removeReasonModal, tempReplaceModal, bulkEditModal, warrantyBulkModal, principalModal].some(m => m?.show);
+        rmaModal, teamModal, cpModal, kModal, removeReasonModal, tempReplaceModal, bulkEditModal, warrantyBulkModal, principalModal, tempHistModal].some(m => m?.show);
       const cmNoteTyped = cmCaseDetail.show && !!cmCaseDetail.newEntryNote.trim();
       const importing = importState.show && (importState.loading || (importState.rows || []).length > 0);
       return formOpen || cmNoteTyped || importing || serviceReportModal.uploading
@@ -21592,7 +21861,7 @@ tr.late td{background:#fff3e0}
        rmaModal, serviceReportModal, filePreviewModal, teamModal, cpModal, kModal, importState, removeReasonModal,
        tempReplaceModal, bulkEditModal, equipHistoryModal, resetPwModal, forcePwModal, virRoomPickerModal,
        migrateHanwhaModal, dayDetailModal, staffRotationModal, timelapseModal, infoModal, whatsNewModal,
-       tutorialModal, sessionWarning, principalModal, warrantyBulkModal].forEach(m => { if(m) m.show = false; });
+       tutorialModal, sessionWarning, principalModal, warrantyBulkModal, tempHistModal].forEach(m => { if(m) m.show = false; });
       mobileNavOpen.value = false; equipColPickerOpen.value = false;
       showNotifPanel.value = false; showSearchResults.value = false;
       // Selections and search text are the previous user's too — a kept
@@ -25155,7 +25424,9 @@ Teruskan tukar emel?`)) return;
       const eq = selSiteEquip.value || {};
       const s = { total: 0, oos: 0, temp: 0, dup: 0 };
       [..._EQUIP_SERIAL_KINDS, 'misc'].forEach(kind => (eq[kind] || []).forEach(it => {
-        s.total++;
+        // An HDD row can stand for several disks (Total Unit) — counted as
+        // units, like cctvSiteStats.
+        s.total += kind === 'hdd' ? (parseInt(it?.totalUnit, 10) || 1) : 1;
         if(it?.outOfScope) s.oos++;
         if(it?._temp) s.temp++;
         const k = kind !== 'misc' && _serialKey(it?.serial);
@@ -25356,7 +25627,7 @@ Teruskan tukar emel?`)) return;
     // "equipmentRemovalLog" collection/rule.
     const removeReasonModal = reactive({ show:false, siteId:null, key:null, idx:null, itemSnapshot:null, reason:'rosak', reasonCustom:'' });
     const EQUIPMENT_CATEGORY_LABEL = { cameras:'Kamera', nvr:'NVR', hdd:'HDD', switches:'Switch', alarms:'Alarm', misc:'Lain-lain', servers:'Server', tablets:'Tablet' };
-    const REMOVAL_REASON_LABEL = { rosak:'🔧 Rosak', 'ganti-baru':'🔄 Ganti Baru/Naik Taraf', tersilap:'✏️ Tersilap Masuk', lain:'📋 Lain-lain', 'ganti-sementara':'🔁 Ganti Sementara', 'pulih-asal':'↩️ Unit Sementara Dipulangkan', 'rekod-asal':'📦 Rekod Unit Asal' };
+    const REMOVAL_REASON_LABEL = { rosak:'🔧 Rosak', 'ganti-baru':'🔄 Ganti Baru/Naik Taraf', tersilap:'✏️ Tersilap Masuk', lain:'📋 Lain-lain', 'ganti-sementara':'🔁 Ganti Sementara', 'pulih-asal':'↩️ Unit Sementara Dipulangkan', 'rekod-asal':'📦 Rekod Unit Asal', 'kekal-sementara':'✅ Unit Sementara Dijadikan Kekal' };
     // One equipmentRemovalLog entry. Best-effort, never throws — a failed log
     // must never look like the equipment change itself failed.
     function _logEquipRemoval(siteId, key, snap, reason, reasonCustom, extra = {}) {
@@ -25408,7 +25679,7 @@ Teruskan tukar emel?`)) return;
     // restored later; borang copies only ever get an isTemp flag (see
     // _toPmTempFields). Unlike a delete, this never touches the original
     // unit's warranty record. The reason is free text and internal only.
-    const tempReplaceModal = reactive({ show:false, mode:'replace', key:null, uid:null, siteId:null, current:null, brand:'', model:'', serial:'', ip:'', hasIp:false, date:'', cause:'', reason:'', err:'' });
+    const tempReplaceModal = reactive({ show:false, mode:'replace', key:null, uid:null, siteId:null, current:null, brand:'', model:'', serial:'', ip:'', hasIp:false, date:'', cause:'', source:'site', reason:'', err:'' });
     // Why the unit was swapped out. Stored on `_temp.cause` and on the
     // removal-log entry (`tempCause`) — the Ganti/Rosak report counts
     // TEMP_CAUSES_FAULT (and older swaps logged before this existed) under
@@ -25416,6 +25687,11 @@ Teruskan tukar emel?`)) return;
     const TEMP_CAUSES = [['rosak','Rosak'],['servis','Hantar servis / pembaikan'],['waranti','Tuntutan waranti'],['lain','Lain-lain']];
     const TEMP_CAUSES_FAULT = ['rosak','servis','waranti'];
     function tempCauseLabel(c) { return (TEMP_CAUSES.find(x => x[0] === c) || [])[1] || ''; }
+    // Where the stand-in came from — usually an old unit kept at the site
+    // itself, sometimes Daya One's own store. Stored on `_temp.source` and
+    // the swap's log entry (`tempSource`); shown/filtered in 📜 Sejarah.
+    const TEMP_SOURCES = [['site','🏢 Stok lama di site'],['dayaone','📦 Stor Daya One'],['lain','📋 Lain-lain']];
+    function tempSourceLabel(c) { return (TEMP_SOURCES.find(x => x[0] === c) || [])[1] || ''; }
     // editEquipItem() parks an edited row's `_temp` here instead of copying
     // it into the form — every add*() rebuilds the item from form fields, so
     // it would otherwise be dropped on save (misc/server/tablet) or leak into
@@ -25500,12 +25776,18 @@ Teruskan tukar emel?`)) return;
       Object.assign(tempReplaceModal, {
         show: true, mode: item._temp ? 'info' : 'replace', key, uid: item._uid, siteId: selSite.value.id,
         current: { ...item }, brand: '', model: '', serial: '', ip: item.ip || '', hasIp: 'ip' in item,
-        date: _localDateStr(), cause: '', reason: '', err: '',
+        date: _localDateStr(), cause: '', source: 'site', reason: '', err: '',
       });
     }
+    // The stand-in dialog sits outside the equipment fieldset, so it isn't
+    // disabled when the site's equipment failed to load — and these actions
+    // write their log entry (and Jadikan Kekal its warranty archive) at once,
+    // for a change "Simpan Semua" could then never save.
+    const _TEMP_NOT_WRITABLE = 'Data peralatan tidak dapat dimuat sepenuhnya — sila muat semula halaman (F5) dahulu.';
     function confirmTempReplace() {
       const m = tempReplaceModal;
       if(!canEditEquip.value) { m.err = 'Anda tiada kebenaran untuk tindakan ini.'; return; }
+      if(!equipWritable.value) { m.err = _TEMP_NOT_WRITABLE; return; }
       const brand = m.brand.trim(), model = m.model.trim(), serial = m.serial.trim(), ip = m.ip.trim();
       if(!brand || !model) { m.err = 'Brand dan Model unit pengganti wajib diisi.'; return; }
       if(m.hasIp && !isValidIp(ip)) { m.err = 'Format IP Address tidak sah (contoh: 192.168.0.11)'; return; }
@@ -25524,19 +25806,37 @@ Teruskan tukar emel?`)) return;
       // stricter-access collection), as does any stale _temp/_ts.
       // _changes stays with the row (the position's log), not the snapshot.
       const { accessUser, accessPw, bmcUser, bmcPw, _temp, _ts, _changes, ...original } = cur;
-      next._temp = { original, cause: m.cause, reason: m.reason.trim(), date: m.date, by: authProfile.value?.name || authProfile.value?.username || authUser.value?.email || '' };
+      next._temp = { original, cause: m.cause, source: m.source || '', reason: m.reason.trim(), date: m.date, by: authProfile.value?.name || authProfile.value?.username || authUser.value?.email || '' };
       next._ts = Date.now();
       _appendEquipChange(next, { note: 'Ganti sementara', diffs: _diffEquip(cur, next) });
       if(equipEditIdx[m.key] === idx) cancelEditEquip(m.key); // its form holds the pre-swap unit
       list[idx] = next;
-      _logEquipRemoval(m.siteId, m.key, original, 'ganti-sementara', m.reason.trim(), { tempCause: m.cause });
+      _logEquipRemoval(m.siteId, m.key, original, 'ganti-sementara', m.reason.trim(), { tempCause: m.cause, tempSource: m.source || '', ..._tempLogExtra(cur, next), swapDate: m.date });
       _bumpEquipFlash();
       m.show = false;
       showToast('Unit sementara direkodkan — butiran unit asal disimpan. Jangan lupa klik "Simpan Semua".');
+      _offerRmaAfterSwap(m.key, m.uid, m.cause, m.reason.trim());
+    }
+    // 🔁 for a servis / waranti reason: the original is (about to be) with a
+    // vendor — offer to open its Servis & RMA record now, prefilled with it
+    // (openRmaFromEquip picks the original, not the stand-in). Skipped when
+    // the unit already has an open RMA.
+    async function _offerRmaAfterSwap(key, uid, cause, reason) {
+      if(!canAddRma.value || !['servis', 'waranti'].includes(cause)) return;
+      const list = selSiteEquip.value[key] || [];
+      const idx = list.findIndex(it => it._uid === uid);
+      if(idx === -1 || rmaOpenFor(list[idx], key)) return;
+      const o = list[idx]._temp?.original || {};
+      if(!await askConfirm(`Unit asal ${o.brand||''} ${o.model||''} (SN ${o.serial||'-'}) dihantar ke vendor?\n\nBuka rekod Servis & RMA untuk unit ini sekarang? Butiran unit diisi automatik.`, { danger:false })) return;
+      const at = (selSiteEquip.value[key] || []).findIndex(it => it._uid === uid);
+      if(at === -1) return;
+      openRmaFromEquip(key, at);
+      if(reason && !rmaModal.data.fault) rmaModal.data.fault = reason;
     }
     async function restoreTempOriginal() {
       const m = tempReplaceModal;
       if(!canEditEquip.value) { m.err = 'Anda tiada kebenaran untuk tindakan ini.'; return; }
+      if(!equipWritable.value) { m.err = _TEMP_NOT_WRITABLE; return; }
       let { list, idx } = _tempTarget();
       if(idx === -1 || !list[idx]._temp?.original) { m.err = 'Rekod tidak dijumpai — mungkin telah diubah atau dipadam. Tutup dan cuba lagi.'; return; }
       const before = list[idx], beforeOrig = before._temp.original;
@@ -25574,9 +25874,55 @@ Teruskan tukar emel?`)) return;
       if(equipEditIdx[m.key] === idx) cancelEditEquip(m.key);
       list[idx] = restored;
       const { _temp, accessUser, accessPw, bmcUser, bmcPw, ...standIn } = cur;
-      _logEquipRemoval(m.siteId, m.key, standIn, 'pulih-asal', '');
+      _logEquipRemoval(m.siteId, m.key, standIn, 'pulih-asal', '', _tempLogExtra(cur));
       _bumpEquipFlash();
       showToast('Unit asal dipulihkan. Jangan lupa klik "Simpan Semua".');
+    }
+    // Extra fields on swap / restore / make-permanent log entries, so the
+    // 📜 Sejarah view (tempHistory) can tell the whole story from the log
+    // alone: the position's IP and VIR room, and — on a swap — the stand-in
+    // unit itself (older entries only ever held the unit taken out).
+    function _tempLogExtra(row, standIn) {
+      const [, system, , roomUid] = _curEquipLocKey.value.split('|');
+      return {
+        itemIp: row?.ip || row?.lanIp || '',
+        ...(roomUid ? { roomUid, system } : {}),
+        ...(standIn ? { tempBrand: standIn.brand || '', tempModel: standIn.model || '', tempSerial: standIn.serial || '', tempIp: standIn.ip || standIn.lanIp || '' } : {}),
+        byName: authProfile.value?.name || authProfile.value?.username || '',
+      };
+    }
+    // ✅ Jadikan Kekal — the original turned out beyond repair (or isn't
+    // coming back): the stand-in stays as the position's own unit. The row
+    // just loses its 🔁 flag; the original lives on in the log (📜 Sejarah)
+    // and its warranty goes to Tong Sampah, as when a unit is deleted.
+    async function makeTempPermanent() {
+      const m = tempReplaceModal;
+      if(!canEditEquip.value) { m.err = 'Anda tiada kebenaran untuk tindakan ini.'; return; }
+      if(!equipWritable.value) { m.err = _TEMP_NOT_WRITABLE; return; }
+      let { list, idx } = _tempTarget();
+      if(idx === -1 || !list[idx]._temp?.original) { m.err = 'Rekod tidak dijumpai — mungkin telah diubah atau dipadam. Tutup dan cuba lagi.'; return; }
+      const before = list[idx], bo = before._temp.original;
+      const openRma = rmaOpenFor(before, m.key); // the original's, still out with a vendor
+      m.show = false; // askConfirm is its own modal
+      if(!await askConfirm(`Jadikan unit sementara ${before.brand||''} ${before.model||''} (SN ${before.serial||'-'}) sebagai unit TETAP di posisi ini?
+
+Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipulihkan lagi — butirannya kekal dalam Laporan Lanjutan › 🔁 Peralatan Sementara › 📜 Sejarah. Rekod waranti unit asal (jika ada) dipindah ke Tong Sampah.`
+        + (openRma ? `
+
+📦 Rekod RMA unit asal (${openRma.vendor || '-'}, sejak ${fmtDate(openRma.sendDate)}) masih terbuka — kemas kini statusnya di Servis & RMA (cth. Ditolak / Tidak Layak).` : ''))) return;
+      ({ list, idx } = _tempTarget());
+      if(idx === -1 || !list[idx]._temp?.original) { showToast('Rekod tidak dijumpai — mungkin telah diubah atau dipadam.', 'error'); return; }
+      const cur = list[idx], orig = cur._temp.original;
+      const { _temp, ...kept } = cur;
+      const next = { ...kept, _ts: Date.now() };
+      _appendEquipChange(next, { note: 'Unit sementara dijadikan kekal' });
+      if(equipEditIdx[m.key] === idx) cancelEditEquip(m.key);
+      list[idx] = next;
+      const { accessUser, accessPw, bmcUser, bmcPw, _temp: _t, _ts, _changes, ...standIn } = cur;
+      _logEquipRemoval(m.siteId, m.key, standIn, 'kekal-sementara', '', { ..._tempLogExtra(cur), origBrand: orig.brand || '', origModel: orig.model || '', origSerial: orig.serial || '' });
+      _bumpEquipFlash();
+      showToast('Unit sementara kini unit tetap. Jangan lupa klik "Simpan Semua".');
+      if(_realSerialKey(orig.serial)) await _archiveWarrantiesFor(m.siteId, [{ serial: orig.serial }]);
     }
 
     const bulkEditModal = reactive({ show:false, kind:'', field:'installDate', value:'' });
@@ -26007,8 +26353,8 @@ Teruskan tukar emel?`)) return;
           isRemoval: true,
           // A temporary swap or its undo is a change of unit, not a removal
           // of the position — shown neutrally instead of as a red delete.
-          isSwap: l.reason === 'ganti-sementara' || l.reason === 'pulih-asal',
-          swapLabel: l.reason === 'pulih-asal' ? '↩️ Unit asal dipulihkan' : '🔁 Ganti sementara',
+          isSwap: l.reason === 'ganti-sementara' || l.reason === 'pulih-asal' || l.reason === 'kekal-sementara',
+          swapLabel: l.reason === 'pulih-asal' ? '↩️ Unit asal dipulihkan' : l.reason === 'kekal-sementara' ? '✅ Unit sementara dijadikan kekal' : '🔁 Ganti sementara',
           unit: `${l.brand||'-'} ${l.model && l.model !== '-' ? l.model : ''}`.trim() + (l.serial && l.serial !== '-' ? ` (SN ${l.serial})` : ''),
           reasonLabel: REMOVAL_REASON_LABEL[l.reason] || l.reason,
           reasonCustom: [l.tempCause ? tempCauseLabel(l.tempCause) : '', l.reasonCustom || ''].filter(Boolean).join(' — '),
@@ -28816,13 +29162,14 @@ Teruskan tukar emel?`)) return;
       // leftover filters the list happened to have.
       if((n.type === 'cm' || n.type === 'draft') && n.project) {
         showNotifPanel.value = false;
-        openPMList(n.project, { site: n.siteId || '', maintType: n.type === 'cm' ? 'CM' : '' });
+        openPMList(n.project, { site: n.siteId || '', maintType: n.type === 'cm' ? 'CM' : '', cmOpen: n.type === 'cm' });
         return;
       }
       if(n.type === 'contract' && n.project) {
         currentProject.value = n.project;
       }
-      if(n.type === 'temp') { reportTab.value = 'sementara'; tempEquipFilterProj.value = 'all'; }
+      // The stand-in list itself — not 📜 Sejarah or a site left picked there.
+      if(n.type === 'temp') { reportTab.value = 'sementara'; tempEquipFilterProj.value = 'all'; tempEquipFilterSite.value = ''; tempEquipView.value = 'aktif'; }
       if(n.type === 'rma') {
         currentProject.value = n.project === 'vir' ? 'vir' : 'cctv';
         rmaFilterStatus.value = 'open'; rmaFilterType.value = '';
@@ -28862,6 +29209,13 @@ Teruskan tukar emel?`)) return;
     const laporanTempoh = ref(6);
     const laporanProject = ref('all');
     const laporanSite = ref('all');
+    // A site from the other project made the whole report empty with no
+    // word why — the dropdown now only lists the chosen project's sites,
+    // and a site that no longer belongs is dropped when the project changes.
+    watch(laporanProject, proj => {
+      if(laporanSite.value === 'all' || proj === 'all') return;
+      if(!(proj === 'vir' ? VIR_SITES : SITES).some(s => s.id === laporanSite.value)) laporanSite.value = 'all';
+    });
     let _chartPmCm = null, _chartDoughnut = null, _chartSiteCm = null, _chartEquip = null;
 
     function _getLaporanMonthRange(n) {
@@ -29750,11 +30104,13 @@ ${issueHighlights.length?`<div class="section-title">SOROTAN ISU &amp; TINDAKAN 
     // both reports that walk these (Inventori, Jangka Hayat), so its units
     // were never counted.
     function _eachVirRoomEquip(cb) {
-      [virSiteEquipOptager.value, virSiteEquipVCS.value, virSiteEquipSony.value].forEach(store => {
+      // Room matched by system too (as _rmaRoomName) — an orphan bucket
+      // (room deleted / re-tagged) showed its raw id or borrowed the
+      // re-tagged room's name.
+      [[virSiteEquipOptager.value, 'Optager HD4000'], [virSiteEquipVCS.value, 'VCS'], [virSiteEquipSony.value, 'SONY']].forEach(([store, system]) => {
         VIR_SITES.forEach(s => {
           Object.entries(store[s.id]?.byRoom || {}).forEach(([roomUid, roomEq]) => {
-            const room = (virSiteEquip.value[s.id]?.rooms||[]).find(r=>r._uid===roomUid);
-            const roomLabel = roomUid==='legacyUnassigned' ? 'Data Lama (Belum Diagihkan)' : (room?.name||roomUid);
+            const roomLabel = roomUid==='legacyUnassigned' ? 'Data Lama (Belum Diagihkan)' : _rmaRoomName(s.id, roomUid, system);
             cb({ id:s.id, name:`${s.name} — ${roomLabel}` }, roomEq);
           });
         });
@@ -30565,21 +30921,25 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     });
 
     // ── Peratusan Perubahan Tahun-ke-Tahun — jumlah PM/CM tahun semasa vs
-    // tahun lepas (bukan diikat kepada filter Tempoh Laporan, supaya
-    // perbandingan sentiasa tahun-penuh vs tahun-penuh). ──
+    // tahun lepas pada tempoh yang sama (1 Jan → hari ini); bukan diikat
+    // kepada filter Tempoh Laporan. ──
     const yoyStats = computed(() => {
       void _dayKey.value; // recompute when the date rolls over
-      const thisYear = new Date().getFullYear();
+      const now = new Date(), thisYear = now.getFullYear();
       const lastYear = thisYear - 1;
+      // Same period both years (1 Jan → today's date): this year is never
+      // complete, so a full last year made both PM and CM read as a fall
+      // until December (and the Smart Insight "CM berkurang" with it).
+      const upTo = yr => new Date(yr, now.getMonth(), now.getDate(), 23, 59, 59);
       const countFor = (yr, isCm) => maintRecords.value.filter(r => {
         const d = _recDate(r);
-        return d && d.getFullYear()===yr && (isCm ? r.maintType==='CM' : (r.maintType||'PM')==='PM');
+        return d && d.getFullYear()===yr && d <= upTo(yr) && (isCm ? r.maintType==='CM' : (r.maintType||'PM')==='PM');
       }).length;
       const pct = (cur, prev) => prev>0 ? Math.round(((cur-prev)/prev)*100) : (cur>0 ? 100 : 0);
       const pmThis = countFor(thisYear,false), pmLast = countFor(lastYear,false);
       const cmThis = countFor(thisYear,true), cmLast = countFor(lastYear,true);
       return {
-        thisYear, lastYear,
+        thisYear, lastYear, periodLabel: `1 Jan – ${now.getDate()} ${MONTHS[now.getMonth()]}`,
         pmThis, pmLast, pmDelta: pct(pmThis,pmLast),
         cmThis, cmLast, cmDelta: pct(cmThis,cmLast),
       };
@@ -30919,6 +31279,17 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     // meetings with the client. ──
     const TEMP_REPORT_CATS = [['cameras','Kamera'],['nvr','NVR'],['hdd','HDD'],['switches','Switch'],['alarms','Alarm'],['misc','Lain-lain'],['servers','Appliance'],['tablets','Tablet']];
     const tempEquipFilterProj = ref('all');
+    // Site filter shared by the "Sedang Aktif" and "📜 Sejarah" views; the
+    // options follow the project filter (as failureFilterSiteOptions).
+    const tempEquipFilterSite = ref('');
+    // Under "Semua Projek" the 14 premises that share a name across CCTV
+    // and VIR are told apart by a (CCTV)/(VIR) tag.
+    const tempEquipSiteOptions = computed(() => {
+      const all = tempEquipFilterProj.value === 'all';
+      const tag = (list, p) => list.map(s => ({ id: s.id, label: all ? `${s.name} (${p})` : s.name }));
+      return tempEquipFilterProj.value === 'cctv' ? tag(SITES, 'CCTV') : tempEquipFilterProj.value === 'vir' ? tag(VIR_SITES, 'VIR') : [...tag(SITES, 'CCTV'), ...tag(VIR_SITES, 'VIR')];
+    });
+    watch(tempEquipFilterProj, () => { tempEquipFilterSite.value = ''; });
     // A stand-in still in place after this many days gets a notification
     // (see buildNotifications) and a red "Tempoh" badge in the report.
     const TEMP_EQUIP_ALERT_DAYS = 30;
@@ -30927,7 +31298,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     const _tempEquipAll = computed(() => {
       const rows = [];
       const today = _parseLocalDate(_localDateStr());
-      const push = (siteName, proj, eq) => {
+      const push = (siteName, proj, eq, siteId) => {
         TEMP_REPORT_CATS.forEach(([key, label]) => (eq?.[key] || []).forEach(it => {
           if(!it?._temp) return;
           const o = it._temp.original || {};
@@ -30938,13 +31309,13 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
             orig: `${o.brand||'-'} ${o.model||''}`.trim(), origSerial: o.serial || '-',
             cur: `${it.brand||'-'} ${it.model||''}`.trim(), curSerial: it.serial || '-',
             date: it._temp.date || '', days: since ? Math.max(0, Math.round((today - since) / 86400000)) : null,
-            by: it._temp.by || '', uid: it._uid || '',
+            by: it._temp.by || '', uid: it._uid || '', siteId, source: it._temp.source || '',
           });
         }));
       };
-      SITES.forEach(s => push(s.name, 'CCTV', siteEquip.value[s.id]));
+      SITES.forEach(s => push(s.name, 'CCTV', siteEquip.value[s.id], s.id));
       VIR_SITES.forEach(s => {
-        push(s.name, 'VIR', virSiteEquipBCD.value[s.id]);
+        push(s.name, 'VIR', virSiteEquipBCD.value[s.id], s.id);
         // Optager / VCS / SONY are room-scoped — one entry per room.
         // Room matched by system too (as _rmaRoomName): an orphan bucket
         // (room deleted / re-tagged) showed its raw id or borrowed the
@@ -30952,7 +31323,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         [[virSiteEquipOptager.value, 'Optager HD4000'], [virSiteEquipVCS.value, 'VCS'], [virSiteEquipSony.value, 'SONY']].forEach(([store, system]) => {
           Object.entries(store[s.id]?.byRoom || {}).forEach(([roomUid, roomEq]) => {
             const roomLabel = roomUid === 'legacyUnassigned' ? 'Data Lama (Belum Diagihkan)' : _rmaRoomName(s.id, roomUid, system);
-            push(`${s.name} — ${roomLabel}`, 'VIR', roomEq);
+            push(`${s.name} — ${roomLabel}`, 'VIR', roomEq, s.id);
           });
         });
       });
@@ -30965,6 +31336,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     });
     const tempEquipmentReport = computed(() => _tempEquipAll.value
       .filter(r => tempEquipFilterProj.value === 'all' || r.proj.toLowerCase() === tempEquipFilterProj.value)
+      .filter(r => !tempEquipFilterSite.value || r.siteId === tempEquipFilterSite.value)
       .sort((a, b) => a.siteName.localeCompare(b.siteName) || a.date.localeCompare(b.date)));
     const tempEquipSiteCount = computed(() => new Set(tempEquipmentReport.value.map(r => r.proj + '|' + r.siteName)).size);
     async function exportTempEquipExcel() {
@@ -30972,7 +31344,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       await _ensureXLSX();
       const rows = tempEquipmentReport.value.map((r, i) => ({
         '#': i+1, Site: r.siteName, Projek: r.proj, Kategori: r.cat, 'Nama / Lokasi': r.name, 'IP Address': r.ip,
-        'Unit Asal': r.orig, 'No. Siri Asal': r.origSerial, 'Unit Sementara': r.cur, 'No. Siri Sementara': r.curSerial,
+        'Unit Asal': r.orig, 'No. Siri Asal': r.origSerial, 'Unit Sementara': r.cur, 'No. Siri Sementara': r.curSerial, 'Sumber': tempSourceLabel(r.source) || '-',
         'Tarikh Ganti': r.date ? fmtDate(r.date) : '-', 'Tempoh (hari)': r.days ?? '-',
       }));
       const ws = XLSX.utils.json_to_sheet(_xlsxSafeRows(rows));
@@ -31032,6 +31404,369 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
       setTimeout(()=>{ w.print(); w.close(); }, 200);
       await logAudit('EXPORT_TEMP_EQUIP_PDF', `${list.length} baris`);
+    }
+
+    // ── 📜 Sejarah Peralatan Sementara — every stand-in episode, built from
+    // equipmentRemovalLog, so it reaches back to the first swap ever logged
+    // (not just to when this view was added): a 'ganti-sementara' entry
+    // opens an episode, the same position's next 'pulih-asal' /
+    // 'kekal-sementara' / 'rekod-asal' (stand-in row deleted) closes it.
+    // Still open with the row still on 🔁 = Aktif. Entries keyed in by hand
+    // (manual:true) carry their own outcome. Older entries hold less (no
+    // stand-in on the swap entry, no IP) — filled in from the closing entry
+    // or the live row where possible, else shown as "-". The internal
+    // reason text stays out of the exports, as in the list above (on screen
+    // it is only a tooltip on Sebab).
+    const tempEquipView = ref('aktif');
+    const tempHistFilterStatus = ref('');
+    const tempHistFilterSource = ref(''); // '' all, 'none' = not recorded (older swaps)
+    const tempHistSearch = ref('');
+    const TEMP_HIST_STATUS = { aktif:'🔁 Aktif', dipulihkan:'↩️ Dipulihkan', kekal:'✅ Dijadikan Kekal', dipadam:'🗑️ Baris Dipadam', tidakdiketahui:'❔ Tidak Diketahui' };
+    const _TEMP_HIST_REASONS = ['ganti-sementara', 'pulih-asal', 'kekal-sementara', 'rekod-asal'];
+    function openTempHistory() {
+      tempEquipView.value = 'sejarah';
+      if(!equipmentRemovalLogs.value.length) loadEquipmentRemovalLogs();
+      loadRmaRecords(); // the 📦 RMA link on each episode
+    }
+    // Every equipment row by _uid, all stores — fills in an IP/room an older
+    // log entry lacks, and tells whether an open episode is still on.
+    const _equipRowsByUid = computed(() => {
+      const map = {};
+      const add = (proj, siteId, eq, roomUid) => TEMP_REPORT_CATS.forEach(([kind]) =>
+        (eq?.[kind] || []).forEach(it => { if(it?._uid) map[it._uid] = { it, proj, siteId, kind, roomUid }; }));
+      SITES.forEach(s => add('cctv', s.id, siteEquip.value[s.id], ''));
+      VIR_SITES.forEach(s => {
+        add('vir', s.id, virSiteEquipBCD.value[s.id], '');
+        [virSiteEquipOptager.value, virSiteEquipVCS.value, virSiteEquipSony.value].forEach(store =>
+          Object.entries(store[s.id]?.byRoom || {}).forEach(([roomUid, roomEq]) => add('vir', s.id, roomEq, roomUid)));
+      });
+      return map;
+    });
+    const _histVal = v => (v && v !== '-') ? v : ''; // the log stores a blank field as '-'
+    const tempHistoryAll = computed(() => {
+      void _dayKey.value; // an Aktif episode's Tempoh grows by the day
+      const logs = equipmentRemovalLogs.value.filter(l => _TEMP_HIST_REASONS.includes(l.reason))
+        .sort((a, b) => (_logDate(a)?.getTime() || 0) - (_logDate(b)?.getTime() || 0));
+      const rows = _equipRowsByUid.value;
+      // The position: its row _uid, or (older entries without one) category +
+      // name. A close is matched on either — a swap logged before entries
+      // carried itemUid can be closed by one logged after.
+      const base = l => (l.project || 'cctv') + '|' + l.siteId + '|';
+      const nameKey = l => base(l) + 'n|' + l.category + '|' + l.itemName;
+      const posKey = l => l.itemUid ? base(l) + 'u|' + l.itemUid : nameKey(l);
+      const dayOf = l => { const d = _logDate(l); return d ? _localDateStr(d) : ''; };
+      const open = {}, out = [];
+      logs.forEach(l => {
+        if(l.reason === 'ganti-sementara') {
+          const live = l.itemUid ? rows[l.itemUid] : null;
+          const ep = {
+            id: l.id, manual: !!l.manual, project: l.project || 'cctv', siteId: l.siteId, siteName: l.siteName || l.siteId,
+            roomUid: l.roomUid || live?.roomUid || '', system: l.system || '',
+            category: l.category || '-', name: l.itemName || '-', uid: l.itemUid || '',
+            ip: l.itemIp || live?.it?.ip || live?.it?.lanIp || '',
+            orig: { brand: _histVal(l.brand), model: _histVal(l.model), serial: _histVal(l.serial) },
+            temp: { brand: l.tempBrand || '', model: l.tempModel || '', serial: l.tempSerial || '' },
+            date: l.swapDate || dayOf(l), cause: l.tempCause || '', source: l.tempSource || '', note: l.reasonCustom || '',
+            by: l.byName || l.removedBy || '', status: '', endDate: '', endBy: '',
+          };
+          if(l.manual) {
+            Object.assign(ep, { status: l.manualStatus || 'tidakdiketahui', endDate: l.manualEndDate || '' });
+            out.push(ep);
+            return;
+          }
+          const k = posKey(l);
+          // A second swap with no close logged in between: the first one's end is unknown.
+          if(open[k]) open[k].status = 'tidakdiketahui';
+          open[k] = ep;
+          out.push(ep);
+          return;
+        }
+        const k = [posKey(l), nameKey(l)].find(x => open[x]), ep = k && open[k];
+        if(!ep) return;
+        delete open[k];
+        ep.status = l.reason === 'pulih-asal' ? 'dipulihkan' : l.reason === 'kekal-sementara' ? 'kekal' : 'dipadam';
+        ep.endDate = dayOf(l);
+        ep.endBy = l.byName || l.removedBy || '';
+        // pulih-asal / kekal-sementara log the stand-in itself.
+        if(l.reason !== 'rekod-asal' && !ep.temp.brand && !ep.temp.serial)
+          ep.temp = { brand: _histVal(l.brand), model: _histVal(l.model), serial: _histVal(l.serial) };
+        if(!ep.ip) ep.ip = l.itemIp || '';
+        if(!ep.roomUid && l.roomUid) ep.roomUid = l.roomUid;
+      });
+      // Still open: on only if the row still carries its 🔁 stand-in.
+      const seenLive = new Set();
+      Object.values(open).forEach(ep => {
+        // An older entry has no itemUid — find its row by name (+ the
+        // original's serial), else it showed as unknown AND again as Aktif.
+        const uid = ep.uid || (Object.entries(rows).find(([u, r]) => !seenLive.has(u) && r.it?._temp && r.proj === ep.project && r.siteId === ep.siteId
+          && (r.it.name || r.it.nvrRef || '') === ep.name && (!ep.orig.serial || (r.it._temp.original?.serial || '') === ep.orig.serial)) || [])[0];
+        const live = uid ? rows[uid] : null;
+        if(live?.it?._temp) {
+          ep.status = 'aktif';
+          seenLive.add(uid);
+          if(!ep.temp.brand && !ep.temp.serial) ep.temp = { brand: live.it.brand || '', model: live.it.model || '', serial: live.it.serial || '' };
+          if(!ep.source) ep.source = live.it._temp.source || '';
+        } else ep.status = 'tidakdiketahui';
+      });
+      // Stand-ins in place with no swap entry in the log (swapped before
+      // logging existed, or the log write failed) — straight from the row.
+      Object.entries(rows).forEach(([uid, r]) => {
+        if(!r.it?._temp || seenLive.has(uid)) return;
+        const t = r.it._temp, o = t.original || {};
+        const site = (r.proj === 'vir' ? VIR_SITES : SITES).find(s => s.id === r.siteId);
+        out.push({
+          id: 'live-' + uid, manual: false, project: r.proj, siteId: r.siteId, siteName: site?.name || r.siteId,
+          roomUid: r.roomUid, system: '', category: r.kind === 'misc' ? (r.it.category || 'Lain-lain') : (EQUIPMENT_CATEGORY_LABEL[r.kind] || r.kind),
+          name: r.it.name || r.it.nvrRef || o.name || '-', uid, ip: r.it.ip || r.it.lanIp || '',
+          orig: { brand: o.brand || '', model: o.model || '', serial: o.serial || '' },
+          temp: { brand: r.it.brand || '', model: r.it.model || '', serial: r.it.serial || '' },
+          date: t.date || '', cause: t.cause || '', source: t.source || '', note: t.reason || '', by: t.by || '', status: 'aktif', endDate: '', endBy: '',
+        });
+      });
+      const today = _parseLocalDate(_localDateStr());
+      out.forEach(ep => {
+        const a = ep.date ? _parseLocalDate(ep.date) : null;
+        const b = ep.status === 'aktif' ? today : (ep.endDate ? _parseLocalDate(ep.endDate) : null);
+        ep.days = a && b ? Math.max(0, Math.round((b - a) / 86400000)) : null;
+        ep.roomName = ep.project === 'vir' && ep.roomUid
+          ? (ep.roomUid === 'legacyUnassigned' ? 'Data Lama' : _rmaRoomName(ep.siteId, ep.roomUid, ep.system)) : '';
+      });
+      return out.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    });
+    const tempHistory = computed(() => {
+      const q = tempHistSearch.value.trim().toLowerCase();
+      return tempHistoryAll.value.filter(ep =>
+        (tempEquipFilterProj.value === 'all' || ep.project === tempEquipFilterProj.value) &&
+        (!tempEquipFilterSite.value || ep.siteId === tempEquipFilterSite.value) &&
+        (!tempHistFilterStatus.value || ep.status === tempHistFilterStatus.value) &&
+        (!tempHistFilterSource.value || (tempHistFilterSource.value === 'none' ? !ep.source : ep.source === tempHistFilterSource.value)) &&
+        (!q || [ep.name, ep.ip, ep.category, ep.siteName, ep.roomName, ep.orig.brand, ep.orig.model, ep.orig.serial, ep.temp.brand, ep.temp.model, ep.temp.serial]
+          .filter(Boolean).join(' ').toLowerCase().includes(q)));
+    });
+    function tempHistUnit(u) { return [u?.brand, u?.model].filter(Boolean).join(' ') || '-'; }
+    function tempHistSite(ep) { return ep.siteName + (ep.roomName ? ' — ' + ep.roomName : ''); }
+    // The Servis & RMA record for the episode's original unit: same site,
+    // its serial (else the row's _uid when the unit has no serial), sent from
+    // a week before the swap up to its end. Servis-di-site visits aren't one.
+    function tempHistRma(ep) {
+      const sk = _serialKey(ep.orig.serial);
+      if(!sk && !ep.uid) return null;
+      const a = ep.date ? _parseLocalDate(ep.date) : null;
+      const from = a ? _localDateStr(new Date(a.getFullYear(), a.getMonth(), a.getDate() - 7)) : '';
+      const to = ep.endDate || '9999-12-31';
+      return rmaRecords.value.find(r => _rmaProj(r) === ep.project && r.siteId === ep.siteId && !rmaIsServis(r)
+        && (sk ? _serialKey(r.serial) === sk : r.equipRef?.uid === ep.uid)
+        && (r.sendDate || '') >= from && (r.sendDate || '') <= to) || null;
+    }
+    function tempHistRmaLabel(r) { return r ? `${r.vendor || '-'} · ${rmaLabel(RMA_STATUSES, r.status) || r.status || '-'}` : ''; }
+    // Ringkasan above the 📜 table — follows the same filters as the table.
+    const tempHistStats = computed(() => {
+      const list = tempHistory.value;
+      const count = st => list.filter(ep => ep.status === st).length;
+      const done = list.filter(ep => (ep.status === 'dipulihkan' || ep.status === 'kekal') && ep.days !== null);
+      const avg = arr => arr.length ? Math.round(arr.reduce((a, ep) => a + ep.days, 0) / arr.length) : null;
+      const top = keyFn => {
+        const m = {};
+        list.forEach(ep => { const k = keyFn(ep); if(k) m[k] = (m[k] || 0) + 1; });
+        return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([label, count]) => ({ label, count }));
+      };
+      const byCat = {};
+      done.forEach(ep => (byCat[ep.category] = byCat[ep.category] || []).push(ep));
+      return {
+        total: list.length, aktif: count('aktif'), dipulihkan: count('dipulihkan'), kekal: count('kekal'), avgDays: avg(done),
+        avgByCat: Object.entries(byCat).map(([label, arr]) => ({ label, days: avg(arr), count: arr.length })).sort((a, b) => b.count - a.count).slice(0, 4),
+        topModels: top(ep => { const u = tempHistUnit(ep.orig); return u !== '-' ? u : ''; }),
+        topSites: top(ep => tempHistSite(ep) + (tempEquipFilterProj.value === 'all' ? ` (${ep.project.toUpperCase()})` : '')),
+        bySource: TEMP_SOURCES.map(([k, label]) => ({ label, count: list.filter(ep => ep.source === k).length }))
+          .concat([{ label: '❔ Tidak direkod', count: list.filter(ep => !ep.source).length }]).filter(x => x.count),
+      };
+    });
+
+    // ✍️ Rekod Manual — a past swap the log never saw (before logging
+    // existed, or done outside the system). Saved as a 'ganti-sementara'
+    // entry (manual:true) dated on the swap day, so — like any logged swap —
+    // it also counts in Sejarah Ganti/Rosak for that period. The log is
+    // append-only (firestore.rules: no update), so a wrong entry is deleted
+    // (admin+) and keyed in again.
+    const canAddTempHist = computed(() => isAdminRole() || authProfile.value?.role === 'staff');
+    const TEMP_HIST_CATEGORIES = ['Kamera','NVR','HDD','Switch','Alarm','Server','Tablet','Lain-lain'];
+    const _TEMP_HIST_BLANK = () => ({ project:'cctv', siteId:'', category:'Kamera', name:'', ip:'', origBrand:'', origModel:'', origSerial:'',
+      tempBrand:'', tempModel:'', tempSerial:'', date:'', cause:'', source:'site', note:'', status:'dipulihkan', endDate:'' });
+    const tempHistModal = reactive({ show:false, err:'', editId:null, data:_TEMP_HIST_BLANK() });
+    const tempHistModalSites = computed(() => tempHistModal.data.project === 'vir' ? VIR_SITES : SITES);
+    async function openTempHistManual() {
+      if(!canAddTempHist.value) { showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      // Loaded first: the local copy is patched after the save, and a
+      // non-empty list would stop that first load from ever happening.
+      if(!equipmentRemovalLogs.value.length) await loadEquipmentRemovalLogs();
+      const d = _TEMP_HIST_BLANK();
+      if(tempEquipFilterProj.value !== 'all') d.project = tempEquipFilterProj.value;
+      if((d.project === 'vir' ? VIR_SITES : SITES).some(s => s.id === tempEquipFilterSite.value)) d.siteId = tempEquipFilterSite.value;
+      tempHistModal.data = d;
+      tempHistModal.err = '';
+      tempHistModal.editId = null;
+      tempHistModal.show = true;
+    }
+    // A Rekod Manual entry can be corrected in place — by admin+, or by the
+    // staff member who keyed it in (firestore.rules equipmentRemovalLog:
+    // update only for manual entries). System-logged entries stay as logged.
+    function canEditTempHist(ep) {
+      if(!ep?.manual) return false;
+      if(isAdminRole()) return true;
+      const l = equipmentRemovalLogs.value.find(x => x.id === ep.id);
+      return authProfile.value?.role === 'staff' && !!l && l.removedBy === (authUser.value?.email || '');
+    }
+    function openTempHistEdit(ep) {
+      const l = equipmentRemovalLogs.value.find(x => x.id === ep.id && x.manual);
+      if(!l || !canEditTempHist(ep)) { showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      tempHistModal.data = {
+        project: l.project || 'cctv', siteId: l.siteId || '', category: l.category || 'Kamera', name: l.itemName || '', ip: l.itemIp || '',
+        origBrand: _histVal(l.brand), origModel: _histVal(l.model), origSerial: _histVal(l.serial),
+        tempBrand: l.tempBrand || '', tempModel: l.tempModel || '', tempSerial: l.tempSerial || '',
+        date: l.swapDate || '', cause: l.tempCause || '', source: l.tempSource || '', note: l.reasonCustom || '', status: l.manualStatus || 'tidakdiketahui', endDate: l.manualEndDate || '',
+      };
+      tempHistModal.editId = l.id;
+      tempHistModal.err = '';
+      tempHistModal.show = true;
+    }
+    async function submitTempHistManual() {
+      if(!canAddTempHist.value) { showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const d = tempHistModal.data, t = v => String(v || '').trim(), today = _localDateStr();
+      const site = tempHistModalSites.value.find(s => s.id === d.siteId);
+      const err = msg => { tempHistModal.err = msg; };
+      if(!site) return err('Sila pilih site.');
+      if(!t(d.name)) return err('Nama / Lokasi wajib diisi.');
+      if(t(d.ip) && !isValidIp(t(d.ip))) return err('Format IP Address tidak sah (contoh: 192.168.0.11)');
+      if(!t(d.origBrand) && !t(d.origModel) && !t(d.origSerial)) return err('Isi sekurang-kurangnya satu butiran unit asal (Brand / Model / No. Siri).');
+      if(!d.date) return err('Tarikh Ganti wajib diisi.');
+      if(d.date > today) return err('Tarikh Ganti tidak boleh pada masa hadapan.');
+      if(!d.cause) return err('Sila pilih Sebab Ganti Sementara.');
+      if(d.cause === 'lain' && !t(d.note)) return err('Sila nyatakan sebab dalam Catatan.');
+      if(d.status !== 'tidakdiketahui') {
+        if(!d.endDate) return err('Sila isi Tarikh Selesai (tarikh dipulihkan / dijadikan kekal).');
+        if(d.endDate < d.date) return err('Tarikh Selesai tidak boleh lebih awal daripada Tarikh Ganti.');
+        if(d.endDate > today) return err('Tarikh Selesai tidak boleh pada masa hadapan.');
+      }
+      tempHistModal.err = '';
+      // Already in the history (logged by the system, or keyed in before)?
+      const sk = _serialKey(d.origSerial);
+      const dupe = tempHistoryAll.value.find(ep => ep.id !== tempHistModal.editId && ep.siteId === site.id && ep.date === d.date
+        && ((sk && _serialKey(ep.orig.serial) === sk) || ep.name.trim().toLowerCase() === t(d.name).toLowerCase()));
+      if(dupe && !await askConfirm(`Rekod "${dupe.name}" (${dupe.siteName}) pada ${fmtDate(d.date)} sudah ada dalam Sejarah.\n\nTambah juga rekod ini?`)) return;
+      const entry = {
+        project: d.project, siteId: site.id, siteName: site.name, category: d.category, itemName: t(d.name), itemUid: '',
+        brand: t(d.origBrand) || '-', model: t(d.origModel) || '-', serial: t(d.origSerial) || '-',
+        reason: 'ganti-sementara', reasonCustom: t(d.note), removedBy: authUser.value?.email || '',
+        tempCause: d.cause, tempSource: d.source || '', itemIp: t(d.ip), tempBrand: t(d.tempBrand), tempModel: t(d.tempModel), tempSerial: t(d.tempSerial),
+        swapDate: d.date, manual: true, manualStatus: d.status, manualEndDate: d.status === 'tidakdiketahui' ? '' : d.endDate,
+        byName: authProfile.value?.name || authProfile.value?.username || '',
+      };
+      // Dated on the swap day (midday local), so period filters see it there.
+      const [y, mo, da] = d.date.split('-').map(Number);
+      const removedAt = firebase.firestore.Timestamp.fromDate(new Date(y, mo - 1, da, 12));
+      loading.value = true;
+      try {
+        if(tempHistModal.editId) {
+          // Same author as keyed in (the rule checks removedBy is unchanged).
+          const id = tempHistModal.editId, i = equipmentRemovalLogs.value.findIndex(l => l.id === id), old = equipmentRemovalLogs.value[i] || {};
+          const patch = { ...entry, removedBy: old.removedBy || entry.removedBy, byName: old.byName || entry.byName, removedAt, editedBy: authUser.value?.email || '' };
+          await _fw(db.collection('equipmentRemovalLog').doc(id).update(patch));
+          if(i > -1) equipmentRemovalLogs.value[i] = { ...old, ...patch };
+          logAudit('TEMP_HISTORY_MANUAL_EDIT', `${entry.itemName} — ${entry.siteName} (${d.date})`);
+          showToast('Rekod sejarah dikemaskini!');
+        } else {
+          const ref = await _fw(db.collection('equipmentRemovalLog').add({ ...entry, removedAt }));
+          equipmentRemovalLogs.value.unshift({ id: ref.id, ...entry, removedAt });
+          logAudit('TEMP_HISTORY_MANUAL_ADD', `${entry.itemName} — ${entry.siteName} (${d.date})`);
+          showToast('Rekod sejarah ditambah!');
+        }
+        tempHistModal.show = false;
+      } catch(e) { tempHistModal.err = 'Ralat: ' + e.message; }
+      loading.value = false;
+    }
+    async function deleteTempHistManual(ep) {
+      const log = equipmentRemovalLogs.value.find(l => l.id === ep.id && l.manual);
+      if(log) await deleteEquipmentRemovalLog(log);
+    }
+    function _tempHistExportRows() {
+      return tempHistory.value.map((ep, i) => ({
+        '#': i+1, 'Tarikh Ganti': ep.date ? fmtDate(ep.date) : '-', Site: tempHistSite(ep), Projek: ep.project.toUpperCase(), Kategori: ep.category,
+        'Nama / Lokasi': ep.name, 'IP Address': ep.ip || '-',
+        'Unit Asal': tempHistUnit(ep.orig), 'No. Siri Asal': ep.orig.serial || '-',
+        'Unit Sementara': tempHistUnit(ep.temp), 'No. Siri Sementara': ep.temp.serial || '-', 'Sumber Unit Sementara': tempSourceLabel(ep.source) || '-',
+        Sebab: tempCauseLabel(ep.cause) || '-', Status: TEMP_HIST_STATUS[ep.status] || '-',
+        'Tarikh Selesai': ep.endDate ? fmtDate(ep.endDate) : '-', 'Tempoh (hari)': ep.days ?? '-',
+        RMA: tempHistRmaLabel(tempHistRma(ep)) || '-',
+        Oleh: ep.by || '-', Sumber: ep.manual ? 'Rekod manual' : 'Sistem',
+      }));
+    }
+    async function exportTempHistExcel() {
+      if(!['superadmin','admin'].includes(authProfile.value?.role)){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      await _ensureXLSX();
+      const rows = _tempHistExportRows();
+      const ws = XLSX.utils.json_to_sheet(_xlsxSafeRows(rows));
+      _autoFitExcelCols(ws, rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Sejarah Peralatan Sementara');
+      XLSX.writeFile(wb, `sejarah_peralatan_sementara_${_localDateStr()}.xlsx`);
+      await logAudit('EXPORT_TEMP_HISTORY_EXCEL', `${rows.length} baris`);
+    }
+    async function exportTempHistPdf() {
+      if(!['superadmin','admin'].includes(authProfile.value?.role)){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const list = tempHistory.value;
+      const tableRows = list.map((ep, i) => `<tr>
+        <td>${i+1}</td><td>${ep.date ? fmtDate(ep.date) : '-'}</td><td>${esc(tempHistSite(ep))}</td><td>${ep.project.toUpperCase()}</td><td>${esc(ep.category)}</td>
+        <td>${esc(ep.name)}${ep.ip ? `<br><span class="sn">${esc(ep.ip)}</span>` : ''}</td>
+        <td>${esc(tempHistUnit(ep.orig))}<br><span class="sn">SN: ${esc(ep.orig.serial || '-')}</span></td>
+        <td>${esc(tempHistUnit(ep.temp))}<br><span class="sn">SN: ${esc(ep.temp.serial || '-')}</span>${ep.source ? `<br><span class="sn">${esc(tempSourceLabel(ep.source))}</span>` : ''}</td>
+        <td>${esc(tempCauseLabel(ep.cause) || '-')}</td>
+        <td>${esc(TEMP_HIST_STATUS[ep.status] || '-')}${ep.endDate ? `<br><span class="sn">${fmtDate(ep.endDate)}</span>` : ''}</td>
+        <td>${ep.days ?? '-'}</td>
+      </tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#888">Tiada rekod.</td></tr>';
+      const siteLbl = tempEquipFilterSite.value ? (tempEquipSiteOptions.value.find(o => o.id === tempEquipFilterSite.value)?.label || '') : '';
+      const w = window.open('','_blank','width=1100,height=750');
+      if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
+      w.document.write(`<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8"><title>Sejarah_Peralatan_Sementara_${_localDateStr()}</title>
+        <style>
+          @page{size:landscape;margin:12mm}
+          body{font-family:Arial,sans-serif;font-size:9.5pt;color:#000;margin:16px}
+          h2{color:#003366;margin-bottom:2px}
+          p{color:#555;font-size:8.5pt;margin-top:0}
+          .header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;border-bottom:2px solid #003366;padding-bottom:10px;margin-bottom:14px}
+          .header-logo{height:44px;max-width:140px;object-fit:contain;flex-shrink:0}
+          .header-mid{text-align:center;flex:1}
+          .header-side{flex-shrink:0;text-align:right}
+          .header-generated{font-style:italic;color:#888;font-size:7.5pt;margin:4px 0 0}
+          table{width:100%;border-collapse:collapse;margin-top:6px}
+          th{background:#003366;color:#fff;padding:6px 8px;text-align:left;font-size:8.5pt}
+          td{padding:5px 8px;border-bottom:1px solid #eee;font-size:8.5pt;vertical-align:top}
+          tr:nth-child(even) td{background:#f7f9fc}
+          .sn{color:#555;font-size:7.5pt}
+        </style>
+      </head><body>
+        <div class="header">
+          <img src="LogoD1.svg" alt="Daya One" class="header-logo">
+          <div class="header-mid">
+            <h2>Sejarah Peralatan Gantian Sementara</h2>
+            <p style="font-weight:600;color:#333">Daya One Resources Sdn. Bhd. &nbsp;|&nbsp; Suruhanjaya Pencegahan Rasuah Malaysia</p>
+            ${siteLbl ? `<p>Site: ${esc(siteLbl)}</p>` : ''}
+            <p>${tempHistStats.value.aktif} aktif · ${tempHistStats.value.dipulihkan} dipulihkan · ${tempHistStats.value.kekal} dijadikan kekal${tempHistStats.value.avgDays !== null ? ` · purata tempoh ${tempHistStats.value.avgDays} hari` : ''}</p>
+          </div>
+          <div class="header-side">
+            <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+            <p class="header-generated">Dijana pada ${new Date().toLocaleString('ms-MY')}<br>${list.length} rekod</p>
+          </div>
+        </div>
+        <table><thead><tr><th>#</th><th>Tarikh Ganti</th><th>Site</th><th>Projek</th><th>Kategori</th><th>Nama / Lokasi</th><th>Unit Asal</th><th>Unit Sementara</th><th>Sebab</th><th>Status</th><th>Tempoh (hari)</th></tr></thead>
+        <tbody>${tableRows}</tbody></table>
+      </body></html>`);
+      w.document.close();
+      w.focus();
+      const imgs = [...w.document.images];
+      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      setTimeout(()=>{ w.print(); w.close(); }, 200);
+      await logAudit('EXPORT_TEMP_HISTORY_PDF', `${list.length} baris`);
     }
 
     // ── Kapasiti Lesen Kamera — every CCTV NVR with a camera licence
@@ -31224,6 +31959,9 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         // Informational copy of an original kept when its stand-in row was
         // deleted — the original was already counted at swap time.
         if(l.reason === 'rekod-asal') return;
+        // The stand-in staying for good — nothing failed here (the original's
+        // fault was counted when it was swapped out).
+        if(l.reason === 'kekal-sementara') return;
         const key = l.siteId + '|' + l.category;
         if(!groups[key]) groups[key] = { siteId:l.siteId, siteName:l.siteName||l.siteId, category:l.category, project:l.project||'cctv', rosak:0, rosakTemp:0, gantiBaru:0, lain:0, total:0 };
         groups[key].total++;
@@ -31715,7 +32453,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     const tvSummary = computed(() => {
       const rows = tvSiteRows.value;
       const isVir = tvProject.value === 'vir';
-      const pmDone = isVir ? pmThisYearVIR.value : pmThisYearCCTV.value;
+      const pmDone = isVir ? pmThisYearVIRVisits.value : pmThisYearCCTV.value;
       const target = isVir ? virYearTarget.value : cctvYearTarget.value;
       return {
         score: rows.length ? Math.round(rows.reduce((t, r) => t + r.score, 0) / rows.length) : 0,
@@ -32062,7 +32800,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       addNotaMasalah, removeNotaMasalah, addNotaPending, removeNotaPending, viewPmNotaLines, isNotaHeaderLine, pmHasNota,
       bulkCmStatus, bulkCmSelected, bulkUpdateCMStatus,
       pageTitle, topbarAccentColor, pageAccentClass, today, totalCameras, totalVirCameras, pmThisYear,
-      pmCCTV, pmVIR, pmThisYearCCTV, pmThisYearVIR, dashboardYear, dashboardYears,
+      pmCCTV, pmVIR, pmThisYearCCTV, pmThisYearVIR, pmThisYearVIRVisits, dashboardYear, dashboardYears,
       dashboardCompact, toggleDashboardCompact,
       cctvSitesCount, cctvRecordsCount, cctvThisYearCount, cctvThisYearCMCount, virSitesCount, virRecordsCount, virThisYearCount, virThisYearCMCount, dashYoy, equipSiteSummary,
       cctvYearTarget, virYearTarget, cctvTargetPct, virTargetPct,
@@ -32138,6 +32876,9 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       tempReplaceModal, openTempReplace, confirmTempReplace, restoreTempOriginal, tempOrigRows, tempBadgeTitle, pmHasTemp, oosKindLabel, oosName, oosCount, equipHasOos, TEMP_CAUSES, tempCauseLabel,
       equipConflict, equipConflictHere, resolveEquipConflictReload, resolveEquipConflictOverwrite,
       tempEquipmentReport, tempEquipSiteCount, tempEquipFilterProj, exportTempEquipExcel, exportTempEquipPdf, TEMP_EQUIP_ALERT_DAYS,
+      tempEquipFilterSite, tempEquipSiteOptions, tempEquipView, tempHistFilterStatus, tempHistSearch, TEMP_HIST_STATUS, openTempHistory, tempHistory, tempHistUnit, tempHistSite,
+      canAddTempHist, TEMP_HIST_CATEGORIES, tempHistModal, tempHistModalSites, openTempHistManual, submitTempHistManual, deleteTempHistManual, exportTempHistExcel, exportTempHistPdf, makeTempPermanent,
+      tempHistRma, tempHistRmaLabel, tempHistStats, canEditTempHist, openTempHistEdit, TEMP_SOURCES, tempSourceLabel, tempHistFilterSource,
       EQUIP_FILTER_FIELDS, equipFilter, equipView, equipFilterKind, equipFilterOptions, equipFilterActive, clearEquipFilter, equipHasTemp,
       kontraktorFocusId, kontraktorFocusFlash,
       equipSort, toggleEquipSort, equipSortIcon, equipFormShown, toggleEquipForm,
