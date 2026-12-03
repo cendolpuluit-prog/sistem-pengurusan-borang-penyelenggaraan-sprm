@@ -630,8 +630,11 @@ details.form-control summary::-webkit-details-marker{display:none}
 details.form-control summary::after{content:'▾';float:right;color:#888}
 details.form-control[open] summary::after{content:'▴'}
 .form-row{display:grid;gap:14px}
-.form-row-2{grid-template-columns:1fr 1fr}
-.form-row-3{grid-template-columns:1fr 1fr 1fr}
+/* minmax(0,1fr), not 1fr: a 1fr track never shrinks below its content, so a
+   select with a long option (site name) widened its column past the form —
+   on a phone the Tambah Penugasan fields ran to ~600px, half off-screen. */
+.form-row-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.form-row-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 /* BUTTONS */
 .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;font-size:.87rem;font-weight:600;cursor:pointer;border:none;transition:.15s}
@@ -670,7 +673,11 @@ details.form-control[open] summary::after{content:'▴'}
 .btn:active:not(:disabled){transform:scale(.96)}
 
 /* TABS */
-.tabs{display:flex;gap:4px;margin-bottom:20px;border-bottom:2px solid #e0e0e0}
+/* flex-wrap: one row ran past the card — Laporan Lanjutan's last 7 tabs
+   (Peralatan Sementara, Kapasiti Lesen, Perbandingan Site, Corak Musim…)
+   sat off-screen and couldn't be clicked even at 1440px. Phones keep a
+   swipeable single row (see the mobile block). */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:20px;border-bottom:2px solid #e0e0e0}
 .tab{padding:9px 16px;cursor:pointer;font-size:.87rem;font-weight:600;color:#666;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s}
 .tab.active{color:#003366;border-bottom-color:#003366}
 .tab:hover{color:#003366}
@@ -821,6 +828,10 @@ details.form-control[open] summary::after{content:'▴'}
    directly on the element, not inherited). */
 .gauge-score-text{color:#333}
 .dark-mode .gauge-score-text{color:#e6e6e6}
+/* Skor Kesihatan cards keep their pale level tint in dark mode — the score
+   inside them must stay dark (light #e6e6e6 on the tint was unreadable). */
+.dark-mode .site-health-card .gauge-score-text{color:#333}
+.dark-mode .site-health-card .btn-outline{background:#fff;color:#003366;border-color:#c5d3e6}
 .dark-mode .gauge-track{stroke:#30363d}
 .attention-row-label{color:#333}
 .dark-mode .attention-row-label{color:#e0e0e0}
@@ -1136,7 +1147,7 @@ details.form-control[open] summary::after{content:'▴'}
 .pw-reveal:hover{color:#003366}
 
 /* CHARTS */
-.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:8px}
+.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:8px}
 .chart-wrap{position:relative;height:240px}
 
 /* OPS ROOM HERO — dashboard "control room" summary. Reuses the same dark
@@ -1916,7 +1927,27 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
 .compare-bar{position:fixed;bottom:0;left:240px;right:0;background:#002244;color:#fff;padding:12px 24px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:50;flex-wrap:wrap}
 
 /* ── DARK MODE ── */
-.dark-mode body{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e)!important}
+/* body.dark-mode, not ".dark-mode body": the class sits on <body> itself
+   (classList.toggle on document.body), so the descendant form never matched
+   — the page behind the dark cards stayed light #eef2f8, and light-blue
+   outline buttons / footer text on it were barely readable. */
+body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e)!important;color:#e0e0e0}
+/* Labels the template colours inline in light-theme navy / brown / near-black
+   (#002244, #003366, #1A2332, #222, #333, #7a2e00) — readable only while the
+   page behind them was light. Lightened in dark mode, except where the
+   element (or an ancestor) paints its own inline background, e.g. a pale
+   chip that needs its dark text. Vue writes inline styles through the CSSOM,
+   so they read back as "color: rgb(…)". */
+.dark-mode [style*="color: rgb(0, 34, 68)"]:not([style*="background"]):not([style*="background"] *),
+.dark-mode [style*="color: rgb(26, 35, 51)"]:not([style*="background"]):not([style*="background"] *),
+.dark-mode [style*="color: rgb(34, 34, 34)"]:not([style*="background"]):not([style*="background"] *),
+.dark-mode [style*="color: rgb(51, 51, 51)"]:not([style*="background"]):not([style*="background"] *){color:#e0e0e0!important}
+.dark-mode [style*="color: rgb(0, 51, 102)"]:not([style*="background"]):not([style*="background"] *){color:#90caf9!important}
+.dark-mode [style*="color: rgb(122, 46, 0)"]:not([style*="background"]):not([style*="background"] *){color:#ffb380!important}
+/* …and inside the dashboard summary cards, whose inline pale background the
+   dark theme already replaces with a dark one. */
+.dark-mode .health-summary-card [style*="color: rgb(0, 51, 102)"]{color:#90caf9!important}
+.dark-mode .health-summary-card [style*="color: rgb(122, 46, 0)"]{color:#ffb380!important}
 .dark-mode .main{background:transparent}
 .dark-mode .topbar{background:rgba(13,17,23,.85)!important;border-bottom-color:rgba(255,255,255,.08)!important;color:#e0e0e0}
 .dark-mode .topbar h3{color:#90caf9}
@@ -1995,8 +2026,25 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
 .dark-mode .h-school{background:#3d3418;color:#ffcc80}
 .dark-mode .cal-cell.ph-day{background:#3d1f1f!important}
 .dark-mode .cal-cell.school-day{background:#3d3418!important}
+/* Rest of the calendar — only the holiday cells were themed: the grid stayed
+   white inside the dark page, and the day numbers (#333) disappeared on the
+   dark holiday cells. */
+.dark-mode .cal-wrap{background:#161b22;box-shadow:none}
+.dark-mode .cal-month-title{color:#90caf9}
+.dark-mode .leg{color:#c9d1d9}
+.dark-mode .cal-grid{border-color:#30363d}
+.dark-mode .cal-cell{background:#0d1117;border-color:#21262d}
+.dark-mode .cal-cell.empty{background:#161b22}
+.dark-mode .cal-cell.weekend{background:#111720}
+.dark-mode .cal-cell.can-edit:hover{background:#1c2430}
+.dark-mode .cal-cell.today,.dark-mode .cal-cell.ph-day.today,.dark-mode .cal-cell.school-day.today{background:#13233a!important}
+.dark-mode .cal-dn{color:#e0e0e0}
+.dark-mode .cal-cell.weekend .cal-dn{color:#79c0ff}
+.dark-mode .cal-cell.ph-day .cal-dn{color:#ff7b72}
 .dark-mode .compare-diff{background:#3d3418}
 .dark-mode .cp-empty-row td{background:#3d3418}
+.cp-site-name{color:#002244}
+.dark-mode .cp-site-name{color:#e0e0e0} /* was inline #002244 — near-invisible on the dark rows */
 .dark-mode .progress-bar{background:#30363d}
 .dark-mode .btn-outline{background:rgba(255,255,255,.05);color:#90caf9;border-color:#30363d}
 .dark-mode .btn-outline:hover{background:rgba(88,166,255,.1)}
@@ -2031,12 +2079,20 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
 /* ── RESPONSIVE ── */
 
 /* TABLET (≤1024px) */
+/* Tablet (iPad portrait etc.): next to the sidebar the topbar's fixed 3-column
+   grid had no room for the action buttons — Online / 🌙 / ❓ / profile ran off
+   the right edge (~30-140px) and couldn't be reached. Flex + wrap instead:
+   the buttons drop to a second row only when they don't fit. */
+@media(min-width:769px) and (max-width:1100px){
+  .topbar{display:flex;flex-wrap:wrap;gap:8px 12px}
+  .topbar-actions{margin-left:auto;flex-wrap:wrap!important;justify-content:flex-end;row-gap:8px}
+}
 @media(max-width:1024px){
   .sidebar{width:200px}
   .sidebar-brand h2{font-size:.7rem}
   .sidebar-logo-pill img{height:26px}
   .content{padding:18px}
-  .chart-grid{grid-template-columns:1fr 1fr}
+  .chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .modal{width:95%;max-width:540px}
   .search-bar{width:200px}
   .stat-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
@@ -2046,6 +2102,13 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
 /* MOBILE (≤768px) */
 @media(max-width:768px){
   .mobile-logout-btn{display:inline-flex!important}
+  /* Filter dropdowns sized width:auto grew to their longest option (a long
+     site name, ~430px) — wider than a phone, so they were cut off. Capped to
+     their row (the inline min-widths need !important), and a card's title +
+     filter row may wrap instead of pushing the filters off-screen. */
+  select.form-control{max-width:100%!important;min-width:0!important}
+  .card > .flex.justify-between{flex-wrap:wrap;gap:10px}
+  .card > .flex.justify-between > *{min-width:0;max-width:100%}
   /* Layout */
   .app-wrap{flex-direction:column}
   .sidebar{width:100%;height:auto;flex-direction:row;flex-wrap:wrap}
@@ -2093,12 +2156,12 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
      Peralatan Kerap Gagal) were fixed 2-column grids with no mobile
      fallback, so the right-hand card got squeezed off-screen with no way
      to scroll to it on a phone. Stack them on narrow screens instead. */
-  .laporan-chart-row{grid-template-columns:1fr!important}
+  .laporan-chart-row{grid-template-columns:minmax(0,1fr)!important}
   .stat-card .num{font-size:1.6rem}
 
   /* Forms — 16px prevents iOS auto-zoom */
   .form-control,.status-sel{font-size:16px}
-  .form-row-2,.form-row-3{grid-template-columns:1fr}
+  .form-row-2,.form-row-3{grid-template-columns:minmax(0,1fr)}
 
   /* Buttons — min 44px touch target */
   .btn{padding:8px 14px;font-size:.83rem;min-height:44px}
@@ -2106,7 +2169,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
   .btn-icon{min-height:36px;min-width:36px}
 
   /* Charts */
-  .chart-grid{grid-template-columns:1fr}
+  .chart-grid{grid-template-columns:minmax(0,1fr)}
   .chart-wrap{height:200px}
 
   /* Tables */
@@ -4167,7 +4230,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px">
-            <div v-for="s in sitesForHealthGrid" :key="s.id"
+            <div v-for="s in sitesForHealthGrid" :key="s.id" class="site-health-card"
               :style="'border-radius:10px;padding:12px 14px;border:1.5px solid '+(siteHealthScores[s.id]?.level==='green'?'#a5d6a7':siteHealthScores[s.id]?.level==='yellow'?'#ffcc80':'#ef9a9a')+';background:'+(siteHealthScores[s.id]?.level==='green'?'#f1fff4':siteHealthScores[s.id]?.level==='yellow'?'#fffde7':'#fff5f5')">
               <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;gap:8px">
                 <div style="font-size:.82rem;font-weight:700;color:#222;flex:1;min-width:0;overflow-wrap:break-word;line-height:1.3">
@@ -6706,6 +6769,9 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                 <option v-for="sp in NON_SPRM_SUBPROJECTS[teamModal.data.project]" :key="sp" :value="sp">{{sp}}</option>
               </select>
             </div>
+            <div v-if="teamModalPublicHoliday" class="form-group" style="grid-column:1/-1;background:#fff8e1;border:1px solid #fb8c00;border-radius:8px;padding:10px 12px;font-size:.82rem;color:#7a4a00">
+              ⚠️ Tarikh ini ialah cuti umum <b>{{teamModalPublicHoliday.name}}</b>. Pertimbangkan untuk jadualkan semula.
+            </div>
             <div v-if="teamModalStateHoliday" class="form-group" style="grid-column:1/-1;background:#fff8e1;border:1px solid #fb8c00;border-radius:8px;padding:10px 12px;font-size:.82rem;color:#7a4a00">
               ⚠️ Tarikh ini bertepatan dengan <b>{{teamModalStateHoliday.name}}</b> — cuti khusus negeri ini sahaja (bukan cuti umum kebangsaan). Pertimbangkan untuk jadualkan semula.
             </div>
@@ -8219,7 +8285,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
                 <tr v-for="(site, idx) in cpSites.filter(s=>s.zone===zoneKey)" :key="site.id" :class="(contactPersons[site.id]||[]).length ? '' : 'cp-empty-row'">
                   <td style="text-align:center;color:#888;font-size:.8rem">{{idx+1}}</td>
                   <td>
-                    <div style="font-weight:600;font-size:.85rem;color:#002244;word-break:break-word">{{site.name}}</div>
+                    <div class="cp-site-name" style="font-weight:600;font-size:.85rem;word-break:break-word">{{site.name}}</div>
                   </td>
                   <td style="text-align:center">
                     <span :class="['proj-badge', currentProject==='vir'?'proj-vir':'proj-cctv']" style="font-size:.72rem;padding:2px 8px">{{site.code}}</span>
@@ -8445,7 +8511,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
         </div>
 
         <!-- Charts row 1 -->
-        <div class="laporan-chart-row" style="grid-template-columns:2fr 1fr">
+        <div class="laporan-chart-row" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
           <div class="card">
             <div style="font-weight:700;font-size:.88rem;color:#003366;margin-bottom:12px">📊 Trend PM vs CM per Bulan</div>
             <div class="chart-wrap" style="height:220px"><canvas id="chart-bar-pmcm"></canvas></div>
@@ -8457,7 +8523,7 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
         </div>
 
         <!-- Charts row 2 -->
-        <div class="laporan-chart-row" style="grid-template-columns:1fr 1fr">
+        <div class="laporan-chart-row" style="grid-template-columns:repeat(2,minmax(0,1fr))">
           <div class="card">
             <div style="font-weight:700;font-size:.88rem;color:#003366;margin-bottom:2px">🏢 Top Site — Paling Banyak CM</div>
             <div class="text-sm text-muted mb-12">Klik bar untuk terus tapis "Senarai Rekod" di bawah ikut site tu (klik sekali lagi untuk batal tapis).</div>
@@ -14000,6 +14066,10 @@ createApp({
       const state = _resolveAssignmentState(teamModal.data.siteId, teamModal.data.manualState);
       return stateHolidaysForDay(teamModal.data.date, state)[0] || null;
     });
+    // Same warning for a federal public holiday — only the state-only kind
+    // was caught here, a date typed in (not picked off the calendar, which
+    // shows them) on e.g. Hari Kebangsaan went through with no word.
+    const teamModalPublicHoliday = computed(() => teamModal.data.date ? (publicHolidaysForDay(teamModal.data.date)[0] || null) : null);
 
     // Returns list of member names who need rotation for a given PM assignment
     function rotationDueMembers(assignment) {
@@ -18828,7 +18898,9 @@ tr.late td{background:#fff3e0}
       const id = singleSiteRestore.siteId;
       const isVir = singleSiteRestore.project === 'vir';
       const site = (isVir ? VIR_SITES : SITES).find(s=>s.id===id);
-      if(!await askConfirm(`Restore data peralatan untuk "${site?.name}" SAHAJA dari fail backup ini?\n\nSite lain langsung tidak disentuh. Data semasa site ini akan digantikan.`)) return;
+      // Never write a site id under the other project's collection.
+      if(!site) { showToast('Site tidak sepadan dengan projek dipilih — sila pilih semula.', 'error'); return; }
+      if(!await askConfirm(`Restore data peralatan untuk "${site.name}" SAHAJA dari fail backup ini?\n\nSite lain langsung tidak disentuh. Data semasa site ini akan digantikan.`)) return;
       loading.value = true;
       try {
         // No auto-backup checkpoint here — the whole auto-backup-to-cloud
@@ -19091,11 +19163,11 @@ tr.late td{background:#fff3e0}
     // ── Monthly/annual target progress ──
     // CCTV PM runs 3x/year per site (4-month interval), VIR runs 2x/year (6-month).
     const cctvYearTarget = computed(() => SITES.length * 3);
-    // VIR: the contract's own windows falling in that year (2026:1, 2027:2,
-    // 2028:1 — see VIR_PM_WINDOWS), as the health score already uses; a flat
+    // VIR: the contract's own windows in that year (_virExpectedForYear —
+    // 2026:1, 2027:2, 2028:1), as the Laporan Tahunan already uses; a flat
     // 2/year asked 2026 for twice the visits the contract does. A year the
     // contract doesn't cover keeps the old 2/year.
-    const _virYearWindows = computed(() => VIR_PM_WINDOWS.filter(w => Number(w.start.slice(0, 4)) === dashboardYear.value).length);
+    const _virYearWindows = computed(() => _virExpectedForYear(dashboardYear.value));
     const virYearTarget  = computed(() => VIR_SITES.length * (_virYearWindows.value || PM_PER_YEAR.vir));
     const cctvTargetPct  = computed(() => cctvYearTarget.value ? Math.min(100, Math.round(pmThisYearCCTV.value / cctvYearTarget.value * 100)) : 0);
     // VIR is one borang PER ROOM — the target is visits, so a site's borangs
@@ -29013,7 +29085,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       overdueList.value.forEach(s => {
         const isVir = VIR_SITES.some(v => v.id === s.id);
         const body = isVir ? 'Jadual PM kontrak tertunggak — klik untuk mula PM' : `Lebih ${PM_INTERVAL.cctv} bulan tiada penyelenggaraan — klik untuk mula PM`;
-        list.push({ id:'overdue-'+s.id, icon:'⚠️', type:'overdue', title:'Site Lampau: '+s.name, body, time: now, read:false, action:'sites', siteId: s.id, project: isVir?'vir':'cctv' });
+        list.push({ id:'overdue-'+s.id, icon:'⚠️', type:'overdue', title:'Site Lampau ('+(isVir?'VIR':'CCTV')+'): '+s.name, body, time: now, read:false, action:'sites', siteId: s.id, project: isVir?'vir':'cctv' });
       });
       // CM records open >14 days
       pmRecords.value.forEach(r => {
@@ -31388,6 +31460,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
           <div class="header-mid">
             <h2>Senarai Peralatan Gantian Sementara</h2>
             <p style="font-weight:600;color:#333">Daya One Resources Sdn. Bhd. &nbsp;|&nbsp; Suruhanjaya Pencegahan Rasuah Malaysia</p>
+            ${tempEquipFilterSite.value ? `<p>Site: ${esc(tempEquipSiteOptions.value.find(o => o.id === tempEquipFilterSite.value)?.label || '')}</p>` : ''}
           </div>
           <div class="header-side">
             <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
@@ -32183,11 +32256,24 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
           }
           indicator.style.left = active.offsetLeft + 'px';
           indicator.style.width = active.offsetWidth + 'px';
+          // Under the active tab itself — tabs wrap onto a 2nd row now, and
+          // a fixed bottom:-2px drew it under whatever sat in the last row.
+          indicator.style.top = (active.offsetTop + active.offsetHeight - 3) + 'px';
+          indicator.style.bottom = 'auto';
+          // Phones scroll the tab row sideways: bring the active tab into it
+          // (one opened from a notification sat off past the edge).
+          if(tabsEl.scrollWidth > tabsEl.clientWidth) {
+            const l = active.offsetLeft, r = l + active.offsetWidth;
+            if(l < tabsEl.scrollLeft || r > tabsEl.scrollLeft + tabsEl.clientWidth) tabsEl.scrollLeft = Math.max(0, l - 16);
+          }
           indicator.style.opacity = 1;
         });
       });
     }
     watch([page, currentProject, reportTab, eqTab], updateTabIndicators);
+    // A resize can re-wrap the tab rows, moving the active tab.
+    let _tabIndResizeT = null;
+    window.addEventListener('resize', () => { clearTimeout(_tabIndResizeT); _tabIndResizeT = setTimeout(updateTabIndicators, 150); }, { passive:true });
 
     // Pull-to-refresh (mobile) — touch handlers on .main, only armed when
     // already scrolled to the very top (so it doesn't fire mid-scroll).
@@ -32820,7 +32906,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       openAddTeam, openEditTeam, teamModalInactiveMembers, onTeamSiteChange, saveTeam, deleteTeam,
       ZONES, ROTATION_LIMIT, getSiteZone, staffZonePmCount, staffZoneVisits, teamModalZone, rotationDueMembers, dateHasRotationWarning, rotationMatrix,
       rotationRowStyle, zoneVisitBadgeStyle,
-      teamModalStateHoliday, assignmentStateHoliday, stateHolidaysForDay,
+      teamModalStateHoliday, teamModalPublicHoliday, assignmentStateHoliday, stateHolidaysForDay,
       staffRotationModal, openStaffRotationDetail, staffRotationDetail,
       publicHolidaysForDay, schoolHolidaysForDay, isPublicHoliday, isSchoolHoliday, holidaysForMonth, todayHoliday, holidayRowStyle, holidayTypeColor,
       fmtDate, fmtIsoDate, fmtDateDash, fmtDateDashDay, fmtNum, cctvSystemBrands,
