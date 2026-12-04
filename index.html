@@ -550,8 +550,8 @@ html.theme-vt .site-morph-name{view-transition-name:none!important}
    row-state colour (highlight-row, late, flash, hover) still wins; the
    sticky-column equipment tables are left out (their pinned cells are
    painted solid). */
-:where(.tbl-wrap table:not(.equip-table-sticky) tbody tr:nth-child(even)) td{background:#fafcff}
-.dark-mode :where(.tbl-wrap table:not(.equip-table-sticky) tbody tr:nth-child(even)) td{background:rgba(255,255,255,.025)}
+:where(.tbl-wrap table:not(.equip-table-sticky):not(.cp-table) tbody tr:nth-child(even)) td{background:#fafcff}
+.dark-mode :where(.tbl-wrap table:not(.equip-table-sticky):not(.cp-table) tbody tr:nth-child(even)) td{background:rgba(255,255,255,.025)}
 
 
 /* TABLE */
@@ -1494,6 +1494,9 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
 .badge-F{background:#00897b;color:#fff}
 .badge-G{background:#d81b60;color:#fff}
 .team-card{background:#fff;border:1px solid #e0e0e0;border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:flex-start;gap:14px}
+.dark-mode .team-card{background:#0d1117;border-color:#30363d} /* stayed white under the dark modal's light text */
+.dark-mode .audit-filter-panel{background:#161b22!important;border-color:#30363d!important} /* Log Audit filters: pale panel, light labels */
+.dark-mode .warranty-site-header{color:#e0e0e0}
 .team-card-body{flex:1;min-width:0}
 /* Compact per-date summary tiles for Jadual Penyelenggaraan — a grid of
    small square-ish cards (several per row) instead of one full-width row
@@ -1931,19 +1934,37 @@ tr.row-search-hit td{animation:equipSearchHit 1.2s ease-in-out 2}
    (classList.toggle on document.body), so the descendant form never matched
    — the page behind the dark cards stayed light #eef2f8, and light-blue
    outline buttons / footer text on it were barely readable. */
-body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e)!important;color:#e0e0e0}
+body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e)!important}
+/* Text colour is NOT set on body: light "paper" surfaces (the borang view,
+   step circles, Detail Hari rows) rely on inheriting the dark default. Plain
+   page sections that sit on the dark background opt in instead. */
+.dark-mode .on-page-text,.dark-mode .page-view{color:#e0e0e0}
 /* Labels the template colours inline in light-theme navy / brown / near-black
    (#002244, #003366, #1A2332, #222, #333, #7a2e00) — readable only while the
    page behind them was light. Lightened in dark mode, except where the
    element (or an ancestor) paints its own inline background, e.g. a pale
    chip that needs its dark text. Vue writes inline styles through the CSSOM,
    so they read back as "color: rgb(…)". */
-.dark-mode [style*="color: rgb(0, 34, 68)"]:not([style*="background"]):not([style*="background"] *),
-.dark-mode [style*="color: rgb(26, 35, 51)"]:not([style*="background"]):not([style*="background"] *),
-.dark-mode [style*="color: rgb(34, 34, 34)"]:not([style*="background"]):not([style*="background"] *),
-.dark-mode [style*="color: rgb(51, 51, 51)"]:not([style*="background"]):not([style*="background"] *){color:#e0e0e0!important}
-.dark-mode [style*="color: rgb(0, 51, 102)"]:not([style*="background"]):not([style*="background"] *){color:#90caf9!important}
-.dark-mode [style*="color: rgb(122, 46, 0)"]:not([style*="background"]):not([style*="background"] *){color:#ffb380!important}
+.dark-mode [style*="color: rgb(0, 34, 68)"]:not([style*="background"]):not([style*="background"] *):not(.pm-print *),
+.dark-mode [style*="color: rgb(26, 35, 51)"]:not([style*="background"]):not([style*="background"] *):not(.pm-print *),
+.dark-mode [style*="color: rgb(26, 35, 50)"]:not([style*="background"]):not([style*="background"] *):not(.pm-print *),
+.dark-mode [style*="color: rgb(34, 34, 34)"]:not([style*="background"]):not([style*="background"] *):not(.pm-print *),
+.dark-mode [style*="color: rgb(51, 51, 51)"]:not([style*="background"]):not([style*="background"] *):not(.pm-print *){color:#e0e0e0!important}
+.dark-mode [style*="color: rgb(0, 51, 102)"]:not([style*="background"]):not([style*="background"] *):not(.pm-print *){color:#90caf9!important}
+.dark-mode [style*="color: rgb(122, 46, 0)"]:not([style*="background"]):not([style*="background"] *):not(.pm-print *){color:#ffb380!important}
+.dark-mode [style*="color: rgb(74, 20, 140)"]:not([style*="background"]):not([style*="background"] *):not(.pm-print *){color:#d1b3ff!important}
+.dark-mode .exec-sum-title{color:#90caf9!important}
+/* The borang preview is white paper: the generic dark table-cell colour
+   (#e0e0e0) and row-hover tint made its cells unreadable. */
+.dark-mode .pm-print table tbody td{color:#000;border-bottom-color:#000}
+.dark-mode .pm-print table tbody tr:hover td{background:transparent;box-shadow:none}
+/* PM/CM form step bar */
+.dark-mode .step-circle{background:#21262d;border-color:#30363d;color:#c9d1d9}
+.dark-mode .step.active .step-circle,.dark-mode .step.done .step-circle{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.dark-mode .step:not(:last-child):after{background:#30363d}
+.dark-mode .step.done:not(:last-child):after{background:#1f6feb}
+.dark-mode .step-label{color:#8b949e}
+.dark-mode .step.active .step-label{color:#90caf9}
 /* …and inside the dashboard summary cards, whose inline pale background the
    dark theme already replaces with a dark one. */
 .dark-mode .health-summary-card [style*="color: rgb(0, 51, 102)"]{color:#90caf9!important}
@@ -2044,6 +2065,20 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
 .dark-mode .compare-diff{background:#3d3418}
 .dark-mode .cp-empty-row td{background:#3d3418}
 .cp-site-name{color:#002244}
+/* Contact Person table: banding by site (each site is a <tbody>), a firmer
+   line between sites, and the officer cells vertically centred. */
+.cp-table td{vertical-align:middle;font-size:.82rem;word-break:break-word}
+.cp-table tbody.cp-site + tbody.cp-site tr:first-child td{border-top:2px solid #e3e9f2}
+.cp-table tbody.cp-site:nth-of-type(even) td{background:#fafcff}
+.cp-cell-name{font-weight:600;color:#222}
+.cp-link{color:#005599;text-decoration:none;font-weight:600}
+.cp-link:hover{text-decoration:underline}
+.dark-mode .cp-table tbody.cp-site + tbody.cp-site tr:first-child td{border-top-color:#30363d}
+.dark-mode .cp-table tbody.cp-site:nth-of-type(even) td{background:rgba(255,255,255,.025)}
+.dark-mode .cp-cell-name{color:#e0e0e0}
+.dark-mode .cp-link{color:#79c0ff}
+.cp-table tbody.cp-site.cp-empty-row td{background:#fffde7} /* same weight as the banding above, and later — an empty site always reads as empty */
+.dark-mode .cp-table tbody.cp-site.cp-empty-row td{background:#3d3418}
 .dark-mode .cp-site-name{color:#e0e0e0} /* was inline #002244 — near-invisible on the dark rows */
 .dark-mode .progress-bar{background:#30363d}
 .dark-mode .btn-outline{background:rgba(255,255,255,.05);color:#90caf9;border-color:#30363d}
@@ -2083,6 +2118,13 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
    grid had no room for the action buttons — Online / 🌙 / ❓ / profile ran off
    the right edge (~30-140px) and couldn't be reached. Flex + wrap instead:
    the buttons drop to a second row only when they don't fit. */
+/* A short screen (phone in landscape, ~375px tall): a pinned topbar — two
+   rows at this width — took over a quarter of it. It scrolls away instead. */
+@media(max-height:500px){
+  .topbar{position:relative}
+  html{scroll-padding-top:12px}
+  .warr-sel-bar{top:8px}
+}
 @media(min-width:769px) and (max-width:1100px){
   .topbar{display:flex;flex-wrap:wrap;gap:8px 12px}
   .topbar-actions{margin-left:auto;flex-wrap:wrap!important;justify-content:flex-end;row-gap:8px}
@@ -3434,7 +3476,7 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
           </div>
           <!-- Filter panel — superadmin only, per explicit request; admin/
                staff keep seeing their scoped list unfiltered as before. -->
-          <div v-if="authProfile?.role==='superadmin'" class="flex gap-8" style="flex-wrap:wrap;margin-bottom:14px;padding:12px;background:#f8faff;border:1px solid #dde4ef;border-radius:8px">
+          <div v-if="authProfile?.role==='superadmin'" class="flex gap-8 audit-filter-panel" style="flex-wrap:wrap;margin-bottom:14px;padding:12px;background:#f8faff;border:1px solid #dde4ef;border-radius:8px">
             <div class="form-group" style="margin:0;min-width:160px">
               <label style="font-size:.72rem">Pengguna</label>
               <select class="form-control" v-model="auditLogFilter.user" style="font-size:.82rem;padding:5px 8px">
@@ -4266,7 +4308,7 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
                 <span v-if="siteNextPmMap[s.id]?.nextDue" :style="'color:'+(siteNextPmMap[s.id]?.overdue?'#c62828':siteNextPmMap[s.id]?.approaching?'#e65100':'#555')">
                   Next: <b>{{siteNextPmMap[s.id]?.overdue?'LAMPAU':siteNextPmMap[s.id]?.daysUntilDue+'h'}}</b>
                 </span>
-                <span v-else style="color:#bbb">Next: tiada rekod</span>
+                <span v-else style="color:#888">Next: tiada rekod</span>
                 <span v-if="siteNextPmMap[s.id]?.daysSince!=null" style="color:#999">· {{siteNextPmMap[s.id].daysSince}} hari lepas PM</span>
               </div>
               <!-- Achievement badges -->
@@ -6514,7 +6556,7 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
         </div>
 
         <!-- ====== SENARAI TEAM ====== -->
-        <div style="margin-top:24px">
+        <div class="on-page-text" style="margin-top:24px">
           <div class="flex justify-between items-center mb-16">
             <div style="font-weight:700;font-size:1.05rem;color:#003366">👥 Senarai Penugasan Team — {{MONTHS[calMonth]}} {{calYear}}</div>
             <button v-if="canEditSchedule" class="btn btn-primary btn-sm" @click="openAddTeam('')">+ Tambah Penugasan</button>
@@ -6614,7 +6656,7 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
         </div>
 
         <!-- ====== CUTI BULAN INI ====== -->
-        <div style="margin-top:24px">
+        <div class="on-page-text" style="margin-top:24px">
           <div style="font-weight:700;font-size:1.05rem;color:#003366;margin-bottom:12px">📅 Cuti — {{MONTHS[calMonth]}} {{calYear}}</div>
           <div v-if="!holidaysForMonth().length" style="text-align:center;color:#aaa;padding:20px;background:#fff;border-radius:10px;border:1px dashed #ddd;font-size:.88rem">
             {{calHolidayYearMissing ? 'Data cuti '+calYear+' belum dimasukkan — senarai ini kosong, bukan bermaksud tiada cuti.' : 'Tiada cuti umum atau cuti sekolah bulan ini.'}}
@@ -7340,10 +7382,11 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
           <div v-if="!cpModal.contacts.length" class="empty" style="padding:16px">Tiada pegawai hubungan lagi. Tambah di bawah.</div>
           <div v-for="(c,i) in cpModal.contacts" :key="c.id" class="user-card" style="margin-bottom:8px">
             <div style="flex:1">
-              <div class="form-row form-row-3" style="gap:8px">
-                <div class="form-group" style="margin:0"><input class="form-control" v-model="c.name" placeholder="Nama pegawai" style="font-size:.83rem;padding:6px 10px"></div>
-                <div class="form-group" style="margin:0"><input class="form-control" v-model="c.phone" placeholder="No. Telefon" style="font-size:.83rem;padding:6px 10px"></div>
-                <div class="form-group" style="margin:0"><input class="form-control" v-model="c.label" placeholder="Peranan (cth: Utama, Backup)" style="font-size:.83rem;padding:6px 10px"></div>
+              <div class="form-row form-row-2" style="gap:8px">
+                <div class="form-group" style="margin:0"><label style="font-size:.72rem">Nama Pegawai</label><input class="form-control" v-model="c.name" placeholder="Nama pegawai" style="font-size:.83rem;padding:6px 10px"></div>
+                <div class="form-group" style="margin:0"><label style="font-size:.72rem">Peranan</label><input class="form-control" v-model="c.label" placeholder="cth: Utama, Backup" style="font-size:.83rem;padding:6px 10px"></div>
+                <div class="form-group" style="margin:0"><label style="font-size:.72rem">No. Telefon</label><input class="form-control" v-model="c.phone" placeholder="cth: 012-3456789" inputmode="tel" style="font-size:.83rem;padding:6px 10px"></div>
+                <div class="form-group" style="margin:0"><label style="font-size:.72rem">Email</label><input class="form-control" type="email" v-model="c.email" placeholder="cth: nama@sprm.gov.my" style="font-size:.83rem;padding:6px 10px"></div>
               </div>
             </div>
             <button class="btn btn-danger btn-sm btn-icon" @click="cpModal.contacts.splice(i,1)" title="Padam">🗑</button>
@@ -8270,38 +8313,45 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
                "Nama Premis" column wider than the next zone's). Cell text
                gets word-break so long names/numbers wrap instead of
                overflowing now that columns can't grow past their width. -->
+          <!-- One row per officer, each field in its own column (was every
+               officer of a site packed into one "Pegawai Hubungan" cell).
+               Bil / Nama Premis / Kod / Tindakan span the site's rows; each
+               site is its own <tbody>, so the light banding alternates per
+               site rather than per officer. -->
           <div class="tbl-wrap" style="border:1px solid #e0e0e0;border-top:none;border-radius:0 0 8px 8px;overflow-x:auto">
-            <table style="min-width:720px;table-layout:fixed">
+            <table class="cp-table" style="min-width:980px;table-layout:fixed">
               <thead>
                 <tr>
-                  <th style="width:36px;text-align:center">Bil</th>
-                  <th style="width:190px">Nama Premis SPRM</th>
-                  <th style="width:60px;text-align:center">Kod</th>
-                  <th style="width:380px">Pegawai Hubungan</th>
-                  <th v-if="canEditContact" style="width:70px;text-align:center">Tindakan</th>
+                  <th style="width:40px;text-align:center">Bil</th>
+                  <th style="width:200px">Nama Premis SPRM</th>
+                  <th style="width:64px;text-align:center">Kod</th>
+                  <th style="width:180px">Nama Pegawai</th>
+                  <th style="width:120px">Peranan</th>
+                  <th style="width:130px">No. Telefon</th>
+                  <th style="width:200px">Email</th>
+                  <th v-if="canEditContact" style="width:92px;text-align:center">Tindakan</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr v-for="(site, idx) in cpSites.filter(s=>s.zone===zoneKey)" :key="site.id" :class="(contactPersons[site.id]||[]).length ? '' : 'cp-empty-row'">
-                  <td style="text-align:center;color:#888;font-size:.8rem">{{idx+1}}</td>
-                  <td>
-                    <div class="cp-site-name" style="font-weight:600;font-size:.85rem;word-break:break-word">{{site.name}}</div>
-                  </td>
-                  <td style="text-align:center">
-                    <span :class="['proj-badge', currentProject==='vir'?'proj-vir':'proj-cctv']" style="font-size:.72rem;padding:2px 8px">{{site.code}}</span>
-                  </td>
-                  <td>
-                    <div v-if="(contactPersons[site.id]||[]).length">
-                      <div v-for="c in contactPersons[site.id]" :key="c.id" style="margin-bottom:3px;font-size:.82rem;word-break:break-word">
-                        <span style="font-weight:600;color:#222">{{c.name}}</span>
-                        <span v-if="c.label" class="badge badge-blue" style="font-size:.65rem;margin-left:4px">{{c.label}}</span>
-                        <span v-if="c.phone">&nbsp;·&nbsp;<a :href="'tel:'+c.phone" style="color:#005599;text-decoration:none;font-weight:600;white-space:nowrap">📱 {{c.phone}}</a></span>
-                      </div>
-                    </div>
-                    <span v-else style="font-size:.78rem;color:#bbb;font-style:italic">— belum diisi —</span>
-                  </td>
-                  <td v-if="canEditContact" style="text-align:center">
-                    <button class="btn btn-outline btn-sm" @click="openCpModal(site)" style="font-size:.75rem;padding:4px 10px">✏ Urus</button>
+              <tbody v-for="(site, idx) in cpSites.filter(s=>s.zone===zoneKey)" :key="site.id" :class="['cp-site', (contactPersons[site.id]||[]).length ? '' : 'cp-empty-row']">
+                <tr v-for="(c, ci) in ((contactPersons[site.id]||[]).length ? contactPersons[site.id] : [null])" :key="c ? c.id : 'empty'">
+                  <template v-if="ci===0">
+                    <td :rowspan="(contactPersons[site.id]||[]).length || 1" style="text-align:center;color:#888;font-size:.8rem">{{idx+1}}</td>
+                    <td :rowspan="(contactPersons[site.id]||[]).length || 1">
+                      <div class="cp-site-name" style="font-weight:600;font-size:.85rem;word-break:break-word">{{site.name}}</div>
+                    </td>
+                    <td :rowspan="(contactPersons[site.id]||[]).length || 1" style="text-align:center">
+                      <span :class="['proj-badge', currentProject==='vir'?'proj-vir':'proj-cctv']" style="font-size:.72rem;padding:2px 8px">{{site.code}}</span>
+                    </td>
+                  </template>
+                  <template v-if="c">
+                    <td class="cp-cell-name">{{c.name || '—'}}</td>
+                    <td><span v-if="c.label" class="badge badge-blue" style="font-size:.68rem;white-space:normal">{{c.label}}</span><span v-else class="text-muted">—</span></td>
+                    <td><a v-if="c.phone" :href="'tel:'+c.phone" class="cp-link" style="white-space:nowrap">📱 {{c.phone}}</a><span v-else class="text-muted">—</span></td>
+                    <td><a v-if="c.email" :href="'mailto:'+c.email" class="cp-link" style="word-break:break-all">✉️ {{c.email}}</a><span v-else class="text-muted">—</span></td>
+                  </template>
+                  <td v-else colspan="4"><span style="font-size:.78rem;color:#999;font-style:italic">— belum diisi —</span></td>
+                  <td v-if="canEditContact && ci===0" :rowspan="(contactPersons[site.id]||[]).length || 1" style="text-align:center">
+                    <button class="btn btn-outline btn-sm" @click="openCpModal(site)" style="font-size:.75rem;padding:4px 10px;white-space:nowrap">✏ Urus</button>
                   </td>
                 </tr>
               </tbody>
@@ -8784,7 +8834,7 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
         <div class="card" style="background:#f0f4ff">
           <div class="flex justify-between items-center" style="flex-wrap:wrap;gap:10px">
             <div>
-              <div style="font-weight:700;color:#003366;font-size:.92rem">📄 Ringkasan Eksekutif (1 Halaman)</div>
+              <div class="exec-sum-title" style="font-weight:700;color:#003366;font-size:.92rem">📄 Ringkasan Eksekutif (1 Halaman)</div>
               <div class="text-sm text-muted">KPI utama + top 3 site bermasalah + top 3 isu berulang — untuk share pantas dengan pengurusan.</div>
             </div>
             <button :disabled="loading" v-if="['superadmin','admin'].includes(authProfile?.role)" class="btn btn-primary" @click="printExecutiveSummary">🖨️ Cetak Ringkasan Eksekutif</button>
@@ -22727,6 +22777,13 @@ tr.late td{background:#fff3e0}
     // unsorted just because nobody happened to add/edit that list since.
     function _sortAllEquipLists(eq) {
       if(!eq) return;
+      // An empty slot (null — from an old import / restore / hand edit)
+      // crashed every reader of the list (item._uid, item.brand…) and
+      // _splitCredentials on save. Dropped here, where every load passes.
+      // Safe: credentials are matched back by _uid, not by position.
+      ['cameras','nvr','hdd','switches','alarms','misc','servers','tablets'].forEach(k => {
+        if(Array.isArray(eq[k]) && eq[k].some(it => !it || typeof it !== 'object')) eq[k] = eq[k].filter(it => it && typeof it === 'object');
+      });
       if(Array.isArray(eq.cameras) && eq.cameras.length > 1) {
         eq.cameras.sort((a,b) => {
           const ka = _ipSortKey(a.ip), kb = _ipSortKey(b.ip);
@@ -23160,7 +23217,7 @@ tr.late td{background:#fff3e0}
         ? {cameras:d.cameras||[], nvr:d.nvr||[], hdd:d.hdd||[], switches:d.switches||[], alarms:d.alarms||[]}
         : null;
       const out = {
-        rooms: { rooms: d.rooms || [] },
+        rooms: { rooms: (Array.isArray(d.rooms) ? d.rooms : []).filter(r => r && typeof r === 'object') },
         bcd: { ..._freshEquipShape(true), ...(d.BCD || legacy || {}) },
         optager: _normalizeOptagerRec(d['Optager HD4000']),
         vcs: _normalizeVcsRec(d['VCS']),
@@ -23412,7 +23469,7 @@ tr.late td{background:#fff3e0}
         if(vsnap) vsnap.forEach(doc=>{
           const d = doc.data();
           _equipRev['virSiteEquipment:'+doc.id] = d._rev || null;
-          veqRooms[doc.id] = { rooms: d.rooms || [] };
+          veqRooms[doc.id] = { rooms: (Array.isArray(d.rooms) ? d.rooms : []).filter(r => r && typeof r === 'object') };
           // Legacy docs saved before the BCD/Optager split kept
           // cameras/nvr/hdd/switches/alarms at the top level — treat those
           // as BCD (the only system that existed at the time), unless a
@@ -23772,7 +23829,7 @@ Teruskan tukar emel?`)) return;
     // id: _normalizeContactData gives legacy single-contact sites a fresh
     // random id on every read, which would make every comparison differ.
     function _cpSig(list) {
-      return JSON.stringify((list || []).map(c => [c.name||'', c.phone||'', c.label||'']));
+      return JSON.stringify((list || []).map(c => [c.name||'', c.phone||'', c.label||'', c.email||'']));
     }
     const cpSites = computed(() => currentProject.value === 'vir' ? VIR_SITES : SITES);
 
@@ -23834,7 +23891,7 @@ Teruskan tukar emel?`)) return;
     // at click time since the template's render context only sees exported
     // properties. Wrapping it in an exported function fixes that.
     function addCpModalContact() {
-      cpModal.contacts.push({ id:_genId(), name:'', phone:'', label:'' });
+      cpModal.contacts.push({ id:_genId(), name:'', phone:'', label:'', email:'' });
     }
 
     async function saveCpModal() {
@@ -23842,8 +23899,10 @@ Teruskan tukar emel?`)) return;
       if(!cpModal.siteId) return;
       cpModal.err = '';
       const cleaned = cpModal.contacts
-        .map(c => ({ id: c.id||_genId(), name:(c.name||'').trim(), phone:(c.phone||'').trim(), label:(c.label||'').trim() }))
-        .filter(c => c.name || c.phone);
+        .map(c => ({ id: c.id||_genId(), name:(c.name||'').trim(), phone:(c.phone||'').trim(), label:(c.label||'').trim(), email:(c.email||'').trim() }))
+        .filter(c => c.name || c.phone || c.email);
+      const badEmail = cleaned.find(c => !isValidEmail(c.email));
+      if(badEmail) { cpModal.err = `Format email tidak sah: ${badEmail.email}`; return; }
       const update = {};
       update[cpModal.siteId] = cleaned;
       // The Simpan button is :disabled="loading" but nothing set it — a
@@ -23873,12 +23932,12 @@ Teruskan tukar emel?`)) return;
       // Prefix a leading apostrophe on values starting with =,+,-,@ to prevent
       // CSV formula/DDE injection when opened in Excel.
       const csvSafe = v => { const s = String(v); return /^[=+\-@]/.test(s) ? "'"+s : s; };
-      const rows = [['Bil','Site ID','Nama Premis','Kod','Zon','Nama Pegawai','Peranan','No. Telefon']];
+      const rows = [['Bil','Site ID','Nama Premis','Kod','Zon','Nama Pegawai','Peranan','No. Telefon','Email']];
       let i = 1;
       cpSites.value.forEach(s => {
         const contacts = contactPersons.value[s.id] || [];
-        if(!contacts.length) { rows.push([i++, s.id, s.name, s.code, s.zone, '', '', '']); return; }
-        contacts.forEach(c => rows.push([i++, s.id, s.name, s.code, s.zone, c.name||'', c.label||'', c.phone||'']));
+        if(!contacts.length) { rows.push([i++, s.id, s.name, s.code, s.zone, '', '', '', '']); return; }
+        contacts.forEach(c => rows.push([i++, s.id, s.name, s.code, s.zone, c.name||'', c.label||'', c.phone||'', c.email||'']));
       });
       // An all-digit phone with a leading 0 (0123456789) opened in Excel as a
       // NUMBER and lost the 0. Written as ="0123456789" it stays text —
@@ -23909,20 +23968,19 @@ Teruskan tukar emel?`)) return;
         if(!sites.length) return '';
         const rows = sites.map((s,i) => {
           const contacts = contactPersons.value[s.id] || [];
-          const contactsHtml = contacts.length
-            ? contacts.map(c => `${esc(c.name)}${c.label?' ('+esc(c.label)+')':''}${c.phone?' — '+esc(c.phone):''}`).join('<br>')
-            : '<span style="color:#aaa;font-style:italic">— belum diisi —</span>';
-          return `<tr>
-            <td style="text-align:center">${i+1}</td>
-            <td>${esc(s.name)}</td>
-            <td style="text-align:center">${esc(s.code)}</td>
-            <td>${contactsHtml}</td>
-          </tr>`;
+          const span = Math.max(1, contacts.length);
+          const siteCells = `<td rowspan="${span}" style="text-align:center">${i+1}</td>
+            <td rowspan="${span}">${esc(s.name)}</td>
+            <td rowspan="${span}" style="text-align:center">${esc(s.code)}</td>`;
+          if(!contacts.length) return `<tbody><tr>${siteCells}<td colspan="4" style="color:#aaa;font-style:italic">— belum diisi —</td></tr></tbody>`;
+          return '<tbody>' + contacts.map((c, ci) => `<tr>${ci === 0 ? siteCells : ''}
+            <td>${esc(c.name || '-')}</td><td>${esc(c.label || '-')}</td><td>${esc(c.phone || '-')}</td><td style="word-break:break-all">${esc(c.email || '-')}</td>
+          </tr>`).join('') + '</tbody>';
         }).join('');
         return `<h3 style="font-size:11pt;color:#003366;margin:14px 0 6px">Zon ${esc(zoneInfo.label)} <span style="font-size:9pt;color:#888;font-weight:400">— ${esc(zoneInfo.states)}</span></h3>
         <table><thead><tr>
-          <th style="width:8%">#</th><th style="width:38%">Nama Premis SPRM</th><th style="width:12%">Kod</th><th style="width:42%">Pegawai Hubungan</th>
-        </tr></thead><tbody>${rows}</tbody></table>`;
+          <th style="width:5%">#</th><th style="width:22%">Nama Premis SPRM</th><th style="width:7%">Kod</th><th style="width:18%">Nama Pegawai</th><th style="width:12%">Peranan</th><th style="width:14%">No. Telefon</th><th style="width:22%">Email</th>
+        </tr></thead>${rows}</table>`;
       }).join('');
 
       const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
@@ -23938,9 +23996,9 @@ Teruskan tukar emel?`)) return;
           table{width:100%;border-collapse:collapse;font-size:9pt}
           th{background:#003366;color:#fff;padding:6px 8px;text-align:left;font-weight:600}
           td{padding:5px 8px;border-bottom:1px solid #ddd;vertical-align:top}
-          tr:nth-child(even) td{background:#f5f7ff}
+          tbody:nth-of-type(even) td{background:#f5f7ff}
           .footer{margin-top:18px;border-top:1px solid #ccc;padding-top:7px;font-size:8pt;color:#888;display:flex;justify-content:space-between}
-          @media print{@page{size:A4 landscape;margin:12mm 15mm} h3{page-break-after:avoid} table{page-break-inside:auto} tr{page-break-inside:avoid}}
+          @media print{@page{size:A4 landscape;margin:12mm 15mm} h3{page-break-after:avoid} table{page-break-inside:auto} tbody{page-break-inside:avoid}}
         </style></head><body>
         <div class="header">
           <img src="LogoD1.svg" alt="Daya One" class="header-logo">
@@ -24691,6 +24749,9 @@ Teruskan tukar emel?`)) return;
       // A repeated _uid in one list (older merges) gets a fresh one too —
       // rows are keyed, selected, edited and deleted by _uid, so two rows
       // sharing one acted as one.
+      // An empty slot (null — from an old import / restore / hand edit) threw
+      // on item._uid and the site's page never opened; dropped first.
+      EQUIP_KINDS.forEach(k => { if(Array.isArray(eq[k]) && eq[k].some(it => !it || typeof it !== 'object')) eq[k] = eq[k].filter(it => it && typeof it === 'object'); });
       EQUIP_KINDS.forEach(k => { const seen = new Set(); (eq[k]||[]).forEach(item => { if(!item._uid || seen.has(item._uid)) item._uid = _genId(); seen.add(item._uid); }); });
       EQUIP_KINDS.forEach(k => equipSelected[k].clear()); // don't carry bulk-selection over from a previous site
       equipFlashCutoff.value = Date.now(); _equipEditReturnKind = null; // rows loaded with the page never flash
