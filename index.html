@@ -7967,7 +7967,7 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
 
           <div style="max-height:340px;overflow-y:auto;margin-bottom:16px;border:1px solid rgba(0,51,102,.1);border-radius:8px;padding:10px">
             <div v-if="!(cmCaseDetailCase.entries||[]).length" class="empty" style="padding:16px 0">Tiada catatan lagi.</div>
-            <div v-for="e in [...(cmCaseDetailCase.entries||[])].sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts)" :key="e.id" style="padding:8px 0;border-bottom:1px solid rgba(0,51,102,.06)" :class="{'cm-entry-editing':cmCaseDetail.editingEntryId===e.id}">
+            <div v-for="e in [...(cmCaseDetailCase.entries||[])].filter(Boolean).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.ts||0)-(b.ts||0))" :key="e.id" style="padding:8px 0;border-bottom:1px solid rgba(0,51,102,.06)" :class="{'cm-entry-editing':cmCaseDetail.editingEntryId===e.id}">
               <div class="flex justify-between items-center">
                 <b style="font-size:.8rem;color:#003366">{{fmtDate(e.date)}}</b>
                 <div class="flex gap-8">
@@ -9744,7 +9744,7 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
             </div>
             <div v-if="heatmapData" class="tbl-wrap" style="margin-top:14px">
               <table>
-                <thead><tr><th>Tahun</th><th v-for="m in MONTHS" :key="m" style="text-align:center;font-size:.72rem">{{m.slice(0,3)}}</th></tr></thead>
+                <thead><tr><th>Tahun</th><th v-for="m in MONTHS_SHORT" :key="m" style="text-align:center;font-size:.72rem">{{m}}</th></tr></thead>
                 <tbody>
                   <tr v-for="row in heatmapData.grid" :key="row.year">
                     <td><b>{{row.year}}</b></td>
@@ -10361,6 +10361,8 @@ const SITE_STATE_MAP = {
 };
 
 const MONTHS = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+// Short forms for chart axes / compact labels — MONTHS[i].slice(0,3) gave "Ogo" for Ogos.
+const MONTHS_SHORT = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogs','Sep','Okt','Nov','Dis'];
 const BRANDS = ['Panasonic','Hanwha','Bosch','Hikvision','Dahua','Axis','Uniview','Vivotek','Lain-lain'];
 // NVR/Server tab uses its own brand list (not the shared camera BRANDS)
 // since it now also covers rack-server hardware (e.g. Dell) that isn't a
@@ -14005,7 +14007,7 @@ createApp({
     // Everyone active, plus anyone on this month's assignments (a since-disabled account included).
     const jadualStaffOptions = computed(() => {
       const m = new Map(allStaff.value.map(u => [u.id, u.name || u.username || u.id]));
-      _jadualMonthRaw.value.forEach(t => (t.members || []).forEach(x => { if(x?.uid && !m.has(x.uid)) m.set(x.uid, x.name || x.uid); }));
+      _jadualMonthRaw.value.forEach(t => (Array.isArray(t.members) ? t.members : []).forEach(x => { if(x?.uid && !m.has(x.uid)) m.set(x.uid, x.name || x.uid); }));
       return [...m.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => String(a.name).localeCompare(String(b.name)));
     });
     const jadualFilterLabel = computed(() => [
@@ -14019,7 +14021,7 @@ createApp({
     const teamsForMonth = computed(() => {
       return _jadualMonthRaw.value
         .filter(t => (!jadualFilterTeam.value || t.team === jadualFilterTeam.value)
-          && (!jadualFilterStaff.value || (t.members || []).some(m => m?.uid === jadualFilterStaff.value)))
+          && (!jadualFilterStaff.value || (Array.isArray(t.members) && t.members.some(m => m?.uid === jadualFilterStaff.value))))
         .sort((a,b) => a.date.localeCompare(b.date) || String(a.team||'').localeCompare(String(b.team||'')));
     });
 
@@ -14285,7 +14287,7 @@ createApp({
       if(item.project) currentProject.value = item.project;
       if(item.action === 'sites') { openSites(item.sub==='VIR'?'vir':'cctv'); return; }
       if(item.action === 'contracts') { contractFilterStatus.value = ''; loadContracts(); page.value = 'contracts'; return; }
-      if(item.action === 'jadual') { openJadual(); return; }
+      if(item.action === 'jadual') { openJadual(item.date); return; }
     }
 
     // ── "Perlu Perhatian Hari Ini" — Dashboard action-list widget ──
@@ -14347,7 +14349,7 @@ createApp({
       // so the list opened matches that number.
       if(row.action === 'warranty') { warrantyFilterVendor.value = ''; warrantyFilterStatus.value = ''; warrantyFilterPrincipal.value = ''; warrantyFilterSite.value = ''; warrantySearch.value = ''; loadWarranty(); page.value = 'warranty'; return; }
       if(row.action === 'vir-warranty') { virWarrantyFilterStatus.value = ''; virWarrantyFilterSite.value = ''; virWarrantyFilterSystem.value = ''; virWarrantySearch.value = ''; currentProject.value = 'vir'; loadVirWarranty(); page.value = 'vir-warranty'; return; }
-      if(row.action === 'jadual') { openJadual(); return; }
+      if(row.action === 'jadual') { openJadual(_localDateStr()); return; }
     }
 
     // ── Dashboard: site count per zone (CCTV vs VIR) ──
@@ -14791,7 +14793,8 @@ createApp({
     // "Tarikh Penyelenggaraan" in the main borang info block, per client
     // request. fmtDate() above (slash-separated) stays the default
     // everywhere else in the app; this doesn't replace it globally.
-    function fmtDateDash(dateStr){ if(!dateStr) return '—'; const [y,m,d]=dateStr.split('-'); return `${d}-${m}-${y}`; }
+    // Same guard as fmtDate: a non-string (Timestamp) no longer throws.
+    function fmtDateDash(dateStr){ if(!dateStr) return '—'; const f = fmtDate(dateStr); return /^\d{2}\/\d{2}\/\d{4}$/.test(f) ? f.replace(/\//g, '-') : f; }
     // Rekod Borang list's "Tarikh Penyelenggaraan" column specifically —
     // adds the day name so a user doesn't have to mentally work out what
     // day of the week a visit fell on (useful now that state holidays feed
@@ -14805,6 +14808,7 @@ createApp({
     const _DAY_NAMES_MY = ['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
     function fmtDateDashDay(dateStr) {
       if(!dateStr) return '—';
+      if(typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return fmtDateDash(dateStr); // not a plain date: no day name
       const [y,m,d] = dateStr.split('-');
       const dayName = _DAY_NAMES_MY[new Date(dateStr+'T00:00:00').getDay()];
       return `${d}-${m}-${y.slice(2)} (${dayName})`;
@@ -14824,7 +14828,8 @@ createApp({
       if(_brandsCache.has(cameras)) return _brandsCache.get(cameras);
       // A temporary stand-in counts as its ORIGINAL brand — the site's
       // system (e.g. Bosch BVMS) hasn't changed, only one camera on it.
-      const brands = [...new Set(cameras.map(c => c.tempOrigBrand || c.brand).filter(Boolean))].join(', ');
+      // Canonical spelling — "Hikvision, HIKVISION" was one brand listed twice.
+      const brands = [...new Set(cameras.map(c => c?.tempOrigBrand || c?.brand).filter(Boolean).map(canonBrand))].join(', ');
       _brandsCache.set(cameras, brands);
       return brands;
     }
@@ -14850,7 +14855,15 @@ createApp({
     function calPrev(){ if(calMonth.value===0){calMonth.value=11;calYear.value--;} else calMonth.value--; }
     function calNext(){ if(calMonth.value===11){calMonth.value=0;calYear.value++;} else calMonth.value++; }
 
-    function openJadual(){ page.value='jadual'; }
+    // From a dated link (Dashboard): the calendar opens on that date's month
+    // with no staff/team filter, so the entry clicked is actually on screen.
+    function openJadual(dateStr){
+      if(typeof dateStr === 'string' && /^\d{4}-\d{2}/.test(dateStr)) {
+        calYear.value = Number(dateStr.slice(0, 4)); calMonth.value = Number(dateStr.slice(5, 7)) - 1;
+        jadualFilterStaff.value = ''; jadualFilterTeam.value = '';
+      }
+      page.value='jadual';
+    }
 
     // Escapes user-supplied text before it's concatenated into raw HTML
     // strings for the print/document.write windows (prevents stored XSS via
@@ -15826,9 +15839,12 @@ Teruskan tukar emel?`)) return;
       // `vendor` (see submitWarranty), not the literal string 'Lain-lain' —
       // so re-selecting 'Lain-lain' and restoring the typed name into
       // vendorCustom is needed for the dropdown/custom-input to prefill.
-      const isKnownVendor = CCTV_WARRANTY_VENDORS.includes(w.vendor);
+      // A known vendor saved in another spelling ("MK ERATAN SDN BHD") opens
+      // on its own option, not as a "Lain-lain" custom name.
+      const _v = canonVendor(w.vendor) || '';
+      const isKnownVendor = CCTV_WARRANTY_VENDORS.includes(_v);
       Object.assign(warrantyModal.data, {
-        vendor: isKnownVendor ? (w.vendor||'') : 'Lain-lain',
+        vendor: isKnownVendor ? _v : 'Lain-lain',
         vendorCustom: isKnownVendor ? '' : (w.vendor||''),
         principal: w.principal || '',
         siteId:w.siteId||'', siteName:w.siteName||'',
@@ -16057,7 +16073,9 @@ Teruskan tukar emel?`)) return;
       if(!canDeleteWarranty.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       const recs = warranty.value.filter(w => warrantySelected.value.includes(w.id));
       if(!recs.length) return;
-      if(!await askConfirm(`Padam ${recs.length} rekod waranti terpilih? Rekod akan dipindah ke Tong Sampah selama ${TRASH_RETENTION_DAYS} hari sebelum dipadam kekal.`)) return;
+      // The selection is kept across filters (search/site/company) — say how many of these aren't on screen.
+      const hidden = warrantySelectedHidden.value;
+      if(!await askConfirm(`Padam ${recs.length} rekod waranti terpilih?${hidden ? ` (termasuk ${hidden} yang TIDAK dipapar oleh penapis semasa)` : ''} Rekod akan dipindah ke Tong Sampah selama ${TRASH_RETENTION_DAYS} hari sebelum dipadam kekal.`)) return;
       loading.value = true;
       const done = [];
       for(const w of recs) {
@@ -16842,7 +16860,7 @@ Teruskan tukar emel?`)) return;
     // exact same page-styled look for free.
     async function exportCmCasePdf(k) {
       const genDate = new Date().toLocaleDateString('ms-MY',{day:'2-digit',month:'long',year:'numeric'});
-      const entriesSorted = [...(k.entries||[])].sort((a,b)=> a.date.localeCompare(b.date) || a.ts-b.ts);
+      const entriesSorted = [...(k.entries||[])].filter(Boolean).sort((a,b)=> String(a.date||'').localeCompare(String(b.date||'')) || (a.ts||0)-(b.ts||0));
       const rows = entriesSorted.map(e => `<tr><td>${esc(fmtDate(e.date))}</td><td>${e.status ? `<b style="color:#003366">${esc(e.status)}</b><br>` : ''}${esc(e.note).replace(/\n/g,'<br>')}</td></tr>`).join('');
       const statusLabel = k.status==='selesai' ? `✅ Selesai (${fmtDate(k.resolvedDate)})` : '🟡 Pending';
       const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Log Kes CM - ${esc(k.title)}</title>
@@ -18100,14 +18118,16 @@ tr.late td{background:#fff3e0}
     }
     async function exportWarrantyExcel() {
       await _ensureXLSX();
-      const rows = warrantyFiltered.value.map((w,i) => ({
-        '#': i+1, 'Vendor': w.vendor||'-',
-        'Tempoh Jaminan Kontrak': vendorContracts.value[w.vendor] ? fmtDate(vendorContracts.value[w.vendor]) : '-',
+      // Vendor in its canonical spelling, like the PDF/Word grouping — the
+      // contract date is keyed by it, so a variant spelling showed "-".
+      const rows = warrantyFiltered.value.map((w,i) => { const v = canonVendor(w.vendor) || ''; return {
+        '#': i+1, 'Vendor': v||'-',
+        'Tempoh Jaminan Kontrak': vendorContracts.value[v] ? fmtDate(vendorContracts.value[v]) : '-',
         'Site': w.siteName||'-', 'Peralatan': w.equipmentName||'-',
         'Brand': w.brand||'-', 'Model': w.model||'-', 'Prinsipal': w.principal||'-', 'No. Siri': w.serial||'-', 'Jenis Waranti': w.warrantyType||'-',
         'Tempoh Waranti': `${fmtDate(w.startDate)} — ${fmtDate(w.endDate)}`,
         'Status': WARRANTY_STATUS_LABEL[warrantyEffStatus(w)], 'Nota': w.notes||'-',
-      }));
+      }; });
       const ws = XLSX.utils.json_to_sheet(_xlsxSafeRows(rows));
       _autoFitExcelCols(ws, rows);
       ws['!pageSetup'] = { orientation: 'landscape', fitToWidth: 1 };
@@ -18435,9 +18455,13 @@ tr.late td{background:#fff3e0}
     }
     function modelOptionsFor(equipType, brand) {
       if(!EQUIP_MODEL_DICTS[equipType] || !brand) return [];
-      const builtIn = EQUIP_MODEL_DICTS[equipType][brand] || [];
+      // Keys matched ignoring case: custom models saved under "hikvision"
+      // (before brand casing was unified) belong to "Hikvision" too.
+      const bk = String(brand).trim().toLowerCase();
+      const pick = map => Object.keys(map || {}).filter(b => b.trim().toLowerCase() === bk).flatMap(b => map[b] || []);
+      const builtIn = EQUIP_MODEL_DICTS[equipType][brand] || pick(EQUIP_MODEL_DICTS[equipType]);
       const proj = currentProject.value === 'vir' ? 'vir' : 'cctv';
-      const custom = customModels[proj]?.[equipType]?.[brand] || [];
+      const custom = pick(customModels[proj]?.[equipType]);
       return _mergeOptionList(builtIn, custom);
     }
 
@@ -18453,9 +18477,10 @@ tr.late td{background:#fff3e0}
     function _normKey(s) { return String(s ?? '').toLowerCase().replace(/[\s\-_.\/\\,()]+/g, ''); }
     function _canonBuild(builtIns, counted) {
       const fixed = new Map(), tally = new Map();
-      builtIns.forEach(v => { const k = _normKey(v); if(k && !fixed.has(k)) fixed.set(k, String(v).trim()); });
+      builtIns.forEach(v => { if(typeof v !== 'string') return; const k = _normKey(v); if(k && !fixed.has(k)) fixed.set(k, v.trim()); });
       counted.forEach(v => {
-        const t = String(v ?? '').trim(), k = _normKey(t);
+        if(typeof v !== 'string' && typeof v !== 'number') return;
+        const t = String(v).trim(), k = _normKey(t);
         if(!k || fixed.has(k)) return;
         const m = tally.get(k) || new Map();
         m.set(t, (m.get(t) || 0) + 1);
@@ -18481,7 +18506,13 @@ tr.late td{background:#fff3e0}
         Object.entries(store.value || {}).forEach(([sid, rec]) =>
           Object.entries(rec?.byRoom || {}).forEach(([ru, eq]) => visit('vir', sid, eq, sys, ru))));
     }
+    const _CANON_EMPTY = { brand:new Map(), model:new Map(), vendor:new Map(), principal:new Map() };
     const _canonIndex = computed(() => {
+      try { return _buildCanonIndex(); }
+      catch(e) { console.warn('canon index:', e); return _CANON_EMPTY; } // values pass through as typed
+    });
+    function _buildCanonIndex() {
+      const _l = r => (Array.isArray(r) ? r : []).filter(x => x && typeof x === 'object');
       const brandsSeen = [], modelsSeen = [];
       _eachEquipItem(it => { brandsSeen.push(it.brand); modelsSeen.push(it.model); });
       // Every fixed dropdown list counts as built-in, so a snapped value
@@ -18491,15 +18522,16 @@ tr.late td{background:#fff3e0}
       [...Object.values(EQUIP_MODEL_DICTS), ALARM_BRAND_MODELS, ...Object.values(MISC_MODEL_DICTS)]
         .forEach(dict => Object.values(dict || {}).forEach(list => builtInModels.push(...(Array.isArray(list) ? list : []))));
       ['cctv', 'vir'].forEach(pj => Object.values(customModels[pj] || {}).forEach(byBrand => Object.values(byBrand || {}).forEach(list => builtInModels.push(...(list || [])))));
-      const vendorsSeen = [...warranty.value.map(w => w.vendor), ...rmaRecords.value.map(r => r.vendor),
-        ...(kontraktorLuar.value.cctv || []).map(c => c.name), ...(kontraktorLuar.value.vir || []).map(c => c.name)];
+      const W = _l(warranty.value), VW = _l(virWarranty.value), R = _l(rmaRecords.value);
+      const vendorsSeen = [...W.map(w => w.vendor), ...R.map(r => r.vendor),
+        ..._l(kontraktorLuar.value?.cctv).map(c => c.name), ..._l(kontraktorLuar.value?.vir).map(c => c.name)];
       return {
-        brand: _canonBuild(builtInBrands, [...brandsSeen, ...warranty.value.map(w => w.brand), ...virWarranty.value.map(w => w.brand), ...rmaRecords.value.map(r => r.brand)]),
-        model: _canonBuild(builtInModels, [...modelsSeen, ...warranty.value.map(w => w.model), ...virWarranty.value.map(w => w.model), ...rmaRecords.value.map(r => r.model)]),
+        brand: _canonBuild(builtInBrands, [...brandsSeen, ...W.map(w => w.brand), ...VW.map(w => w.brand), ...R.map(r => r.brand)]),
+        model: _canonBuild(builtInModels, [...modelsSeen, ...W.map(w => w.model), ...VW.map(w => w.model), ...R.map(r => r.model)]),
         vendor: _canonBuild(CCTV_WARRANTY_VENDORS, vendorsSeen),
-        principal: _canonBuild(principals.value.map(p => p.name), warranty.value.map(w => w.principal)),
+        principal: _canonBuild(_l(principals.value).map(p => p.name), W.map(w => w.principal)),
       };
-    });
+    }
     function _canonOf(kind, v) {
       if(v == null) return v;
       const t = String(v).trim(), k = _normKey(t);
@@ -18693,7 +18725,7 @@ tr.late td{background:#fff3e0}
     // Every stored value of the chosen field, with what holds it.
     function _dataTidyOccurrences(field) {
       const out = [];
-      const add = (value, ref) => { const t = String(value ?? '').trim(); if(_normKey(t)) out.push({ value: t, ref }); };
+      const add = (value, ref) => { if(typeof value !== 'string') return; const t = value.trim(); if(_normKey(t)) out.push({ value: t, ref }); };
       if(field === 'brand' || field === 'model' || field === 'category') {
         _eachEquipItem((it, at) => {
           if(field === 'category' && at.kind !== 'misc') return;
@@ -18703,15 +18735,15 @@ tr.late td{background:#fff3e0}
         });
       }
       if(field === 'brand' || field === 'model') {
-        warranty.value.forEach(w => add(w[field], { src:'equipmentWarranty', rec:w }));
-        virWarranty.value.forEach(w => add(w[field], { src:'virEquipmentWarranty', rec:w }));
-        rmaRecords.value.forEach(r => add(r[field], { src:'rmaRecords', rec:r }));
+        warranty.value.forEach(w => w && add(w[field], { src:'equipmentWarranty', rec:w }));
+        virWarranty.value.forEach(w => w && add(w[field], { src:'virEquipmentWarranty', rec:w }));
+        rmaRecords.value.forEach(r => r && add(r[field], { src:'rmaRecords', rec:r }));
       }
       if(field === 'vendor') {
-        warranty.value.forEach(w => add(w.vendor, { src:'equipmentWarranty', rec:w }));
-        rmaRecords.value.forEach(r => add(r.vendor, { src:'rmaRecords', rec:r }));
+        warranty.value.forEach(w => w && add(w.vendor, { src:'equipmentWarranty', rec:w }));
+        rmaRecords.value.forEach(r => r && add(r.vendor, { src:'rmaRecords', rec:r }));
       }
-      if(field === 'principal') warranty.value.forEach(w => add(w.principal, { src:'equipmentWarranty', rec:w }));
+      if(field === 'principal') warranty.value.forEach(w => w && add(w.principal, { src:'equipmentWarranty', rec:w }));
       return out;
     }
     function _editDistance(a, b) {
@@ -20093,7 +20125,7 @@ tr.late td{background:#fff3e0}
       const brands = new Set();
       pmRecords.value.forEach(r => {
         if((r.project||'cctv') !== 'cctv') return;
-        (r.cameras||[]).forEach(c => { if(c.brand) brands.add(canonBrand(c.brand)); });
+        (Array.isArray(r.cameras) ? r.cameras : []).forEach(c => { if(c?.brand) brands.add(canonBrand(c.brand)); });
       });
       return [...brands].sort((a,b)=>a.localeCompare(b));
     });
@@ -20103,7 +20135,8 @@ tr.late td{background:#fff3e0}
       return r.year && r.month ? `${r.year}-${String(r.month).padStart(2, '0')}-01` : '';
     }
     function _pmSearchHay(r) {
-      const eq = PM_EQUIP_ARRAY_KEYS.flatMap(k => Array.isArray(r[k]) ? r[k] : []).map(it => [it?.name, it?.ip, it?.serial, it?.nota].filter(Boolean).join(' '));
+      // + hdd: not in PM_EQUIP_ARRAY_KEYS (no credentials to strip), but its serial is searchable too.
+      const eq = [...PM_EQUIP_ARRAY_KEYS, 'hdd'].flatMap(k => Array.isArray(r[k]) ? r[k] : []).map(it => [it?.name, it?.ip, it?.serial, it?.nota, it?.nvrRef].filter(Boolean).join(' '));
       return [r.refNo, r.siteName, r.notaCatatan, r.rootCause, r.contractorName, r.clientName, r.client2Name, r.submittedBy, r.virRoomNo, r.virSystem,
         r.visitDate && fmtDate(r.visitDate), ...(r.virItems || []).map(i => i?.nota), ...eq]
         .filter(Boolean).map(String).join(' ').toLowerCase();
@@ -20129,7 +20162,7 @@ tr.late td{background:#fff3e0}
       // should show up under every brand it actually has, not just one.
       if(filterSystem.value) {
         if(rProj === 'vir') { if((r.virSystem||'BCD') !== filterSystem.value) return false; }
-        else { if(!(r.cameras||[]).some(c => canonBrand(c.brand) === filterSystem.value)) return false; }
+        else { if(!(Array.isArray(r.cameras) ? r.cameras : []).some(c => c && canonBrand(c.brand) === filterSystem.value)) return false; }
       }
       if(filterDateFrom.value || filterDateTo.value) {
         const d = _pmRecDateStr(r);
@@ -21142,6 +21175,15 @@ tr.late td{background:#fff3e0}
       if(!batchSelected.value.length) return;
       const ids = new Set(list.map(r => r.id));
       const kept = batchSelected.value.filter(id => ids.has(id));
+      if(kept.length !== batchSelected.value.length) batchSelected.value = kept;
+    });
+    // …and a borang the filters/search now hide drops out too: "Kemaskini
+    // Status" (a bulk write), Print and Excel otherwise acted on ticked rows
+    // no longer on screen. Same rule as the Log Audit / Urus Peralatan selections.
+    watch(filteredPM, list => {
+      if(!batchSelected.value.length) return;
+      const shown = new Set(list.map(r => r.id));
+      const kept = batchSelected.value.filter(id => shown.has(id));
       if(kept.length !== batchSelected.value.length) batchSelected.value = kept;
     });
 
@@ -24900,7 +24942,7 @@ Teruskan tukar emel?`)) return;
         return near.length === 1 ? near[0].jawatan || '' : '';
       };
       const client = (contactPersons.value[pm.siteId] || []).filter(c => c && !_isPlaceholderName(c.name))
-        .map(c => ({ key:'cp:' + c.id, name:c.name.trim(), jawatan:jawatanOf(c.name), hint:'Contact Person' + (c.label ? ' · ' + c.label : '') }));
+        .map(c => ({ key:'cp:' + c.id, name:String(c.name).trim(), jawatan:jawatanOf(c.name), hint:'Contact Person' + (c.label ? ' · ' + c.label : '') }));
       hist.forEach(h => { if(!client.some(o => _signerSame(o.name, h.name))) client.push({ key:'b:' + h.key, name:h.name, jawatan:h.jawatan, hint:`borang ${fmtDate(h.last)}${h.count > 1 ? ' · ' + h.count + 'x' : ''}` }); });
       // HQ officers sign for every site — offered from the whole project, most frequent first.
       const client2 = _borangSigners(proj, null, 'client2Name', 'client2Jawatan').sort((a, b) => b.count - a.count || b.last.localeCompare(a.last)).slice(0, 15)
@@ -26163,7 +26205,12 @@ Teruskan tukar emel?`)) return;
     // uid: set only by a global-search click (see _focusEquipSearchHit) — one exact item.
     const _blankEquipFilter = () => ({ brand:'', camType:'', type:'', capacity:'', category:'', q:'', temp:false, uid:'', scope:'' });
     const equipFilter = reactive(Object.fromEntries(Object.keys(EQUIP_FILTER_FIELDS).map(k => [k, _blankEquipFilter()])));
-    const _equipFilterVal = (it, key) => String(it?.[key] ?? '').trim() || _NO_VALUE;
+    // Brand by its canonical spelling, so "HIKVISION" and "Hikvision" are one
+    // option (and one filter) instead of two that each hid the other's rows.
+    const _equipFilterVal = (it, key) => {
+      const v = String(it?.[key] ?? '').trim();
+      return (key === 'brand' && v ? canonBrand(v) : v) || _NO_VALUE;
+    };
     function equipFilterActive(kind) {
       const f = equipFilter[kind];
       return !!f && (!!f.q.trim() || f.temp || !!f.uid || !!f.scope || EQUIP_FILTER_FIELDS[kind].some(x => f[x.key]));
@@ -27172,7 +27219,8 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const sel = equipSelected[kind];
       if(!sel.size) { bulkEditModal.show = false; return; }
       const fieldDef = bulkEditFieldsFor(kind)[field];
-      const value = fieldDef.type === 'password' ? bulkEditModal.value : String(bulkEditModal.value ?? '').trim();
+      let value = fieldDef.type === 'password' ? bulkEditModal.value : String(bulkEditModal.value ?? '').trim();
+      if(field === 'brand' && value) value = canonBrand(value); // same spelling rule as the add/edit forms
       // The modal opens on Tarikh Pasang with an empty value, so one stray
       // "Terapkan" wiped every selected row's install date (or brand /
       // login) — saved by autosave, no undo. Blank is only a deliberate
@@ -27263,20 +27311,30 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // "reflect unknown values as Lain-lain" idea as everywhere else.
       const fixedBrands = MISC_BRAND_DICTS[nMISC.category];
       if(fixedBrands) {
-        if(item.brand && !fixedBrands.includes(item.brand)) { nMISC.brand = 'Lain-lain'; nMISC.brandCustom = item.brand; } else { nMISC.brandCustom = ''; }
+        // A listed value saved in another case ("samsung") opens on its option, not as Lain-lain.
+        const ob = _pickOption(fixedBrands, item.brand);
+        if(item.brand && !ob) { nMISC.brand = 'Lain-lain'; nMISC.brandCustom = item.brand; } else { if(ob) nMISC.brand = ob; nMISC.brandCustom = ''; }
         const knownModels = (MISC_MODEL_DICTS[nMISC.category] || {})[nMISC.brand] || [];
-        if(item.model && !knownModels.includes(item.model)) { nMISC.model = 'Lain-lain'; nMISC.modelCustom = item.model; } else { nMISC.modelCustom = ''; }
+        const om = _pickOption(knownModels, item.model);
+        if(item.model && !om) { nMISC.model = 'Lain-lain'; nMISC.modelCustom = item.model; } else { if(om) nMISC.model = om; nMISC.modelCustom = ''; }
       } else {
         nMISC.brandCustom = ''; nMISC.modelCustom = '';
       }
+    }
+    // The option in a fixed list that a saved value means, ignoring case/spaces ('' if none).
+    function _pickOption(list, v) {
+      const t = String(v ?? '').trim().toLowerCase();
+      return t ? ((list || []).find(o => String(o).trim().toLowerCase() === t) || '') : '';
     }
     function _editAlarmItem(item) {
       // Alarm brand/model/type are short fixed lists (not the crowdsourced
       // BRANDS/HDD_BRANDS-style dictionaries), so this checks against
       // those hardcoded options directly rather than brandOptionsFor().
-      if(item.brand && !ALARM_BRANDS.includes(item.brand)) { nALM.brand = 'Lain-lain'; nALM.brandCustom = item.brand; } else { nALM.brandCustom = ''; }
+      const ob = _pickOption(ALARM_BRANDS, item.brand);
+      if(item.brand && !ob) { nALM.brand = 'Lain-lain'; nALM.brandCustom = item.brand; } else { if(ob) nALM.brand = ob; nALM.brandCustom = ''; }
       const knownAlmModels = ALARM_BRAND_MODELS[nALM.brand] || [];
-      if(item.model && !knownAlmModels.includes(item.model)) { nALM.model = 'Lain-lain'; nALM.modelCustom = item.model; } else { nALM.modelCustom = ''; }
+      const om = _pickOption(knownAlmModels, item.model);
+      if(item.model && !om) { nALM.model = 'Lain-lain'; nALM.modelCustom = item.model; } else { if(om) nALM.model = om; nALM.modelCustom = ''; }
       if(item.type && item.type !== 'SMS Alert System') { nALM.type = 'Lain-lain'; nALM.typeCustom = item.type; } else { nALM.typeCustom = ''; }
     }
     function _editStandardEquipItem(key, item, refs) {
@@ -27287,21 +27345,29 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // this only trips "Lain-lain" for values still unknown right now.
       const brandListKey = { cameras:'BRANDS', nvr:'NVR_BRANDS', hdd:'HDD_BRANDS', switches:'SWITCH_BRANDS', tablets:'TABLET_BRANDS' }[key];
       if(brandListKey) {
-        const knownBrands = brandOptionsFor(brandListKey).map(b => b.trim().toLowerCase());
-        if(item.brand && !knownBrands.includes(item.brand.trim().toLowerCase())) {
+        // A known brand saved in another case ("HIKVISION") takes the option's
+        // own spelling — the <select> matches exactly, so it showed blank, and
+        // the model list (keyed by that spelling) came up empty.
+        const ib = String(item.brand ?? '').trim();
+        const opt = brandOptionsFor(brandListKey).find(b => b.trim().toLowerCase() === ib.toLowerCase());
+        if(ib && !opt) {
           refs[key].brand = 'Lain-lain';
-          refs[key].brandCustom = item.brand;
+          refs[key].brandCustom = ib;
         } else {
+          if(opt) refs[key].brand = opt;
           refs[key].brandCustom = '';
         }
       }
       const equipType = { cameras:'cameras', nvr:'nvr', hdd:'hdd', switches:'switches', tablets:'tablets' }[key];
       if(equipType) {
-        const knownModels = modelOptionsFor(equipType, item.brand).map(m => m.trim().toLowerCase());
-        if(item.model && !knownModels.includes(item.model.trim().toLowerCase())) {
+        const im = String(item.model ?? '').trim();
+        const brandForModels = refs[key].brand === 'Lain-lain' ? item.brand : refs[key].brand;
+        const optM = modelOptionsFor(equipType, brandForModels).find(m => m.trim().toLowerCase() === im.toLowerCase());
+        if(im && !optM) {
           refs[key].model = 'Lain-lain';
-          refs[key].modelCustom = item.model;
+          refs[key].modelCustom = im;
         } else {
+          if(optM) refs[key].model = optM;
           refs[key].modelCustom = '';
         }
       }
@@ -30264,7 +30330,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         const todayStr = _localDateStr();
         teamAssignments.value.forEach(a => {
           if(a.date >= todayStr && (a.members||[]).some(m => m.uid === authProfile.value.id)) {
-            list.push({ id:'assign-'+a.id, icon:'📌', type:'assignment', title:'Penugasan: '+(a.siteName||'-'), body:'Team '+a.team+' — '+fmtDate(a.date)+(a.maintType?' ('+maintTypeName(a.maintType)+')':''), time: now, read:false, action:'jadual', project: projShortLabel(a.project).toLowerCase() });
+            list.push({ id:'assign-'+a.id, icon:'📌', type:'assignment', title:'Penugasan: '+(a.siteName||'-'), body:'Team '+a.team+' — '+fmtDate(a.date)+(a.maintType?' ('+maintTypeName(a.maintType)+')':''), time: now, read:false, action:'jadual', project: projShortLabel(a.project).toLowerCase(), date: a.date });
           }
         });
       }
@@ -30383,6 +30449,12 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         currentProject.value = n.project;
       }
       if(n.type === 'contract') contractFilterStatus.value = ''; // the alerted contract must be in the list
+      // The assignment's own month (the calendar stayed on whichever month
+      // was last viewed), with no staff/team filter able to hide it.
+      if(n.type === 'assignment' && /^\d{4}-\d{2}/.test(n.date || '')) {
+        calYear.value = Number(n.date.slice(0, 4)); calMonth.value = Number(n.date.slice(5, 7)) - 1;
+        jadualFilterStaff.value = ''; jadualFilterTeam.value = '';
+      }
       // The stand-in list itself — not 📜 Sejarah or a site left picked there.
       if(n.type === 'temp') { reportTab.value = 'sementara'; tempEquipFilterProj.value = 'all'; tempEquipFilterSite.value = ''; tempEquipView.value = 'aktif'; }
       if(n.type === 'rma') {
@@ -30438,7 +30510,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const now = new Date();
       for(let i = n-1; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        months.push({ year: d.getFullYear(), month: d.getMonth()+1, label: MONTHS[d.getMonth()].slice(0,3)+"'"+String(d.getFullYear()).slice(2) });
+        months.push({ year: d.getFullYear(), month: d.getMonth()+1, label: MONTHS_SHORT[d.getMonth()]+"'"+String(d.getFullYear()).slice(2) });
       }
       return months;
     }
@@ -31139,7 +31211,7 @@ ${allIssues.length > 0 ? `
         // Get PM months
         const pmMonths = pmRecs.map(r => {
           const d = r.visitDate ? _parseLocalDate(r.visitDate) : (r.month ? new Date(yr, r.month-1, 1) : null);
-          return d ? MONTHS[d.getMonth()].slice(0,3) : '—';
+          return d ? MONTHS_SHORT[d.getMonth()] : '—';
         }).join(', ') || '—';
         const scoreData = siteHealthScores.value[s.id];
         return { ...s, pmCount: pmRecs.length, cmCount: cmRecs.length, expected, pct, pmMonths, issues, score: scoreData?.score||0, level: scoreData?.level||'red' };
@@ -31419,8 +31491,8 @@ ${issueHighlights.length?`<div class="section-title">SOROTAN ISU &amp; TINDAKAN 
     // Any other brand falls back to a pre-filled Google search instead of
     // guessing a vendor URL that might be wrong or break.
     function warrantyCheckUrl(r) {
-      const brand = (r.brand||'').toLowerCase();
-      const serial = (r.serial||'').trim();
+      const brand = String(r.brand||'').toLowerCase();
+      const serial = String(r.serial||'').trim();
       if(!serial || serial === '-') return null;
       if(brand.includes('dell')) {
         return 'https://www.dell.com/support/home/en-my/product-support/servicetag/' + encodeURIComponent(serial);
@@ -33344,6 +33416,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     // ── Laporan Lanjutan: analitik tambahan (semua dari data sedia ada) ──
     // A sheet from plain row objects — the export behind each new tab.
     async function _quickExcel(rows, sheet, fileBase, audit) {
+      // Same admin+ gate as the other Laporan Lanjutan exports (not just the hidden button).
+      if(!['superadmin','admin'].includes(authProfile.value?.role)){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       if(!rows.length) { showToast('Tiada rekod untuk dieksport.', 'error'); return; }
       await _ensureXLSX();
       const ws = XLSX.utils.json_to_sheet(_xlsxSafeRows(rows));
@@ -33443,7 +33517,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     const warrantyForecast = computed(() => {
       void _dayKey.value;
       const now = new Date(), months = [];
-      for(let i = 0; i < 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); months.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`, cctv:0, vir:0, items:[] }); }
+      for(let i = 0; i < 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); months.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`, cctv:0, vir:0, items:[] }); }
       const at = Object.fromEntries(months.map(m => [m.key, m]));
       warranty.value.forEach(w => { const m = at[String(w.endDate || '').slice(0, 7)]; if(m && warrantyEffStatus(w) !== 'superseded') { m.cctv++; m.items.push(`${w.equipmentName || '-'} (${w.siteName || '-'})`); } });
       virWarranty.value.forEach(w => { const m = at[String(w.endDate || '').slice(0, 7)]; if(m) { m.vir++; m.items.push(`${w.equipmentName || '-'} (${w.siteName || '-'}, VIR)`); } });
@@ -34338,7 +34412,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       licenseCapFilter, licenseCapacityReport, licenseCapTotals, exportLicenseCapExcel, exportLicenseCapPdf, cctvSiteStats, removeNvrLinked,
       brandOptionsFor, modelOptionsFor, isRecentEquip, equipAgeColor, equipAgeTitle,
       customEquipCleanup, customEquipCleanupBrandList, customEquipCleanupList, removeCustomModel, clearAllCustomModels,
-      DATA_TIDY_FIELDS, dataTidy, dataTidyClusters, dataTidyPicked, scanDataTidy, applyDataTidy,
+      DATA_TIDY_FIELDS, dataTidy, dataTidyClusters, dataTidyPicked, scanDataTidy, applyDataTidy, MONTHS_SHORT,
       pmSignerOptions, pickPmSigner, cpSuggest, cpSuggestPicked, openCpSuggestions, applyCpSuggestions,
       vendorStatsYear, vendorStatsYears, rmaVendorStats, rmaVendorTotals, exportVendorStatsExcel, repeatWindowMonths, repeatFailureUnits, exportRepeatUnitsExcel,
       warrantyForecast, warrantyCoverageBySite, dataCompleteness, exportCompletenessExcel,
