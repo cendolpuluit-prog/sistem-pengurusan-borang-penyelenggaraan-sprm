@@ -2549,6 +2549,8 @@ a:focus-visible,button:not(.btn):focus-visible,select:focus-visible,[tabindex]:n
 .dark-mode .sr-group,.dark-mode .sr-foot{background:#0d1117;border-color:#21262d;color:#8b949e}
 .dark-mode .sr-foot kbd{background:#161b22;border-color:#30363d;color:#c9d1d9}
 @media(max-width:768px){.sr-foot{display:none}}
+/* keyboard ↑↓ scrolls the active row clear of the sticky group header / key-hint footer */
+.topbar-search-wrap .dropdown-panel > div{scroll-margin-top:30px;scroll-margin-bottom:38px}
 /* List skeletons */
 .skel-list{padding:14px 4px}
 /* Wide tables: fade the edge that has more beyond it */
@@ -2910,6 +2912,97 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
 .splash-bar{width:180px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
 .splash-bar i{display:block;width:40%;height:100%;border-radius:4px;background:linear-gradient(90deg,#4dff99,#3b82f6);animation:splashBar 1.2s ease-in-out infinite}
 @keyframes splashBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+
+/* ── Prestasi: kurangkan kerja GPU/CPU berterusan (Dis 2026) ─────────── */
+/* backdrop-filter re-blurs every frame while the aurora behind moves; these
+   panels are 90–98% opaque over an already-blurred aurora, so the blur never
+   showed — dropped (modals, toasts and the login card keep theirs). */
+.card,.stat-card,.topbar,.pm-step-nav,.ptr-indicator{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.topbar{background:rgba(255,255,255,.97)}
+.dark-mode .topbar{background:rgba(13,17,23,.97)!important}
+body::before{animation:none!important}
+/* Pulses as transform/opacity (the GPU) instead of shadow/filter/position
+   repaints every frame — same look. */
+.badge-overdue-pulse{position:relative;animation:none}
+.badge-overdue-pulse::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 4px rgba(198,40,40,.3);animation:ringOut 1.8s ease-out infinite}
+.cal-cell.today .cal-dn{position:relative;animation:none}
+.cal-cell.today .cal-dn::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 0 4px rgba(0,51,102,.35);animation:ringOut 2.2s ease-out infinite}
+@keyframes ringOut{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
+.ops-pulse-pct,.ops-stat-warn .ops-stat-num{text-shadow:0 0 10px rgba(77,255,153,.7);animation:glowBreath 2.6s ease-in-out infinite}
+.ops-stat-warn .ops-stat-num{text-shadow:0 0 10px rgba(255,138,128,.6)}
+.health-pct-warn{filter:drop-shadow(0 0 6px rgba(220,53,69,.6));animation:glowBreath 2.2s ease-in-out infinite}
+@keyframes glowBreath{0%,100%{opacity:.82}50%{opacity:1}}
+.ops-hero-scanline{inset:-60% -120%;background-size:100% 100%;will-change:transform;animation:opsScanlineX 9s linear infinite}
+@keyframes opsScanlineX{from{transform:translate(-22%,-22%)}to{transform:translate(22%,22%)}}
+/* ECG: a heart-monitor strip that scrolls (one transform) instead of
+   redrawing the line every frame */
+.ops-ecg-wrap{position:absolute;left:0;right:0;bottom:6px;height:46px;overflow:hidden;pointer-events:none;opacity:.34;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);transform:translate(calc(var(--px,0) * 8px),calc(var(--py,0) * 3px));transition:transform .35s ease-out}
+.ops-ecg-wrap .ops-ecg{position:absolute;left:0;right:auto;top:0;bottom:auto;width:200%;height:100%;opacity:1;transform:none;transition:none;will-change:transform;animation:ecgRun 7s linear infinite}
+.ops-ecg-wrap .ops-ecg path{stroke-dasharray:none;stroke-dashoffset:0;animation:none}
+@keyframes ecgRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ops-zone-row::after{left:14px;right:14px;width:auto;background:radial-gradient(4px 3px at 4px 50%,#4dff99 70%,transparent 100%) no-repeat;box-shadow:none;filter:drop-shadow(0 0 4px #4dff99);will-change:transform;animation:opsPacketX 4.5s linear infinite}
+@keyframes opsPacketX{0%{transform:translateX(0);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateX(calc(100% - 8px));opacity:0}}
+.dt-dot{position:relative;animation:none}
+.dt-dot::after{content:'';position:absolute;inset:0;border-radius:50%;background:#22c55e;animation:dtRing 1.8s ease-out infinite}
+@keyframes dtRing{0%{transform:scale(1);opacity:.6}100%{transform:scale(3);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ops-ecg-wrap .ops-ecg,.ops-hero-scanline,.dt-dot::after,.badge-overdue-pulse::after,.cal-cell.today .cal-dn::after,.ops-pulse-pct,.health-pct-warn{animation:none}}
+
+/* Dark mode: pastel inline backgrounds (cream/blue/green chips, notes and
+   empty boxes set with style="background:…") stayed bright on the dark page,
+   with their dark text barely readable. Matched in the browser's serialized
+   form of the inline style. Skor Kesihatan cards keep their tint on purpose. */
+.dark-mode .content :is([style*="background: rgb(255, 243, 224)"],[style*="background: rgb(255, 248, 225)"],[style*="background: rgb(255, 224, 178)"]):not(.site-health-card,.site-health-card *,.pm-print *,.pm-preview-inner *){background:rgba(255,167,38,.13)!important;border-color:rgba(255,167,38,.35)!important;color:#ffcc80!important}
+.dark-mode .content :is([style*="background: rgb(240, 244, 255)"],[style*="background: rgb(232, 240, 255)"]):not(.pm-print *,.pm-preview-inner *){background:rgba(88,166,255,.12)!important;border-color:rgba(88,166,255,.3)!important;color:#9cc7ff!important}
+.dark-mode .content :is([style*="background: rgb(230, 244, 234)"],[style*="background: rgb(232, 245, 233)"]):not(.pm-print *,.pm-preview-inner *){background:rgba(46,160,67,.14)!important;border-color:rgba(46,160,67,.35)!important;color:#7ee2a8!important}
+.dark-mode .content :is([style*="background: rgb(255, 235, 238)"],[style*="background: rgb(253, 236, 234)"]):not(.site-health-card *,.pm-print *,.pm-preview-inner *){background:rgba(248,81,73,.15)!important;border-color:rgba(248,81,73,.35)!important;color:#ff9b94!important}
+.dark-mode .content [style*="background: rgb(224, 224, 224)"]:not(.site-health-card *,.pm-print *,.pm-preview-inner *){background:#30363d!important}
+.dark-mode .content [style*="background: rgb(255, 255, 255)"][style*="dashed"]{background:#161b22!important;border-color:#30363d!important}
+.dark-mode .zone-map-card :is(.zone-map-name,.zone-map-states){color:inherit}
+.dark-mode .proj-cctv{background:rgba(88,166,255,.14);color:#9cc7ff}
+.dark-mode .proj-vir{background:rgba(255,138,76,.14);color:#ffb38a}
+
+/* ── Kemasan fasa 6 (Dis 2026) — tiada animasi berterusan ──────────── */
+/* 1. ref no. flying between Rekod Borang and the record */
+.pm-morph{display:inline-block}
+.pm-view-ref{font-size:.95rem;color:#0b1f3a;padding:4px 10px;border-radius:8px;background:rgba(0,86,179,.07)}
+.dark-mode .pm-view-ref{color:#c9d1d9;background:rgba(88,166,255,.12)}
+::view-transition-group(pm-ref){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+html.theme-vt .pm-morph{view-transition-name:none!important}
+/* 2. fresh borang glow once */
+.row-fresh>td,.pm-mobile-card.row-fresh{animation:rowFresh 2.6s ease-out 1}
+@keyframes rowFresh{0%,30%{background-color:rgba(34,197,94,.22)}100%{background-color:transparent}}
+/* 3. Inter's refined shapes: single-storey a, open digits, round quotes */
+body{font-feature-settings:'cv11','ss01','ss03';-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+.topbar h3,.card-title,.modal>h3,.dg-hello{letter-spacing:-.012em}
+.mono-data,.mono-tech,kbd{font-feature-settings:normal}
+/* 4. login by time of day (picked when the screen shows — static) */
+.login-wrap.tod-subuh{background:linear-gradient(160deg,#1a1033 0%,#3b1d4a 40%,#7a3b2e 78%,#c0703a 100%)}
+.login-wrap.tod-pagi{background:linear-gradient(150deg,#001a33 0%,#003a66 45%,#00573d 100%)}
+.login-wrap.tod-petang{background:linear-gradient(150deg,#0b1d3a 0%,#2a2350 50%,#6b2f3a 85%,#a24d2a 100%)}
+.login-wrap.tod-malam{background:radial-gradient(1.2px 1.2px at 12% 18%,rgba(255,255,255,.7),transparent 60%),radial-gradient(1px 1px at 34% 72%,rgba(255,255,255,.55),transparent 60%),radial-gradient(1.4px 1.4px at 68% 26%,rgba(255,255,255,.65),transparent 60%),radial-gradient(1px 1px at 82% 64%,rgba(255,255,255,.5),transparent 60%),radial-gradient(1.2px 1.2px at 52% 44%,rgba(255,255,255,.45),transparent 60%),radial-gradient(1px 1px at 90% 12%,rgba(255,255,255,.6),transparent 60%),linear-gradient(150deg,#000814 0%,#001029 50%,#00150f 100%)}
+/* 7. empty states: page icon */
+.content[data-page="contracts"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='m9 15 2 2 4-4'/%3E%3C/svg%3E")}
+.content[data-page="warranty"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E")}
+.content[data-page="vir-warranty"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E")}
+.content[data-page="rma"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7.5 4.27 9 5.15'/%3E%3Cpath d='M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z'/%3E%3Cpath d='m3.3 7 8.7 5 8.7-5'/%3E%3Cpath d='M12 22V12'/%3E%3C/svg%3E")}
+.content[data-page="jadual"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M16 2v4'/%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M3 10h18'/%3E%3Cpath d='M8 14h.01'/%3E%3Cpath d='M12 14h.01'/%3E%3Cpath d='M16 14h.01'/%3E%3Cpath d='M8 18h.01'/%3E%3Cpath d='M12 18h.01'/%3E%3Cpath d='M16 18h.01'/%3E%3C/svg%3E")}
+.content[data-page="surat-memo"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E")}
+.content[data-page="log-cm"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'/%3E%3C/svg%3E")}
+.content[data-page="kontraktor-luar"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z'/%3E%3Cpath d='M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5'/%3E%3Cpath d='M4 15v-3a6 6 0 0 1 6-6'/%3E%3Cpath d='M14 6a6 6 0 0 1 6 6v3'/%3E%3C/svg%3E")}
+.content[data-page="contact-person"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E")}
+.content[data-page="pm-list"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='8' height='4' x='8' y='2' rx='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3Cpath d='M12 11h4'/%3E%3Cpath d='M12 16h4'/%3E%3Cpath d='M8 11h.01'/%3E%3Cpath d='M8 16h.01'/%3E%3C/svg%3E")}
+.content[data-page="audit-log"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3Cpath d='M12 7v5l4 2'/%3E%3C/svg%3E")}
+.content[data-page="trash"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'/%3E%3Cpath d='M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'/%3E%3Cpath d='M10 11v6'/%3E%3Cpath d='M14 11v6'/%3E%3C/svg%3E")}
+.content[data-page="principals"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z'/%3E%3Cpath d='M17 18h1'/%3E%3Cpath d='M12 18h1'/%3E%3Cpath d='M7 18h1'/%3E%3C/svg%3E")}
+.content[data-page="user-mgmt"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E")}
+.content[data-page="sites"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z'/%3E%3Cpath d='M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2'/%3E%3Cpath d='M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2'/%3E%3Cpath d='M10 6h4'/%3E%3Cpath d='M10 10h4'/%3E%3Cpath d='M10 14h4'/%3E%3Cpath d='M10 18h4'/%3E%3C/svg%3E")}
+.content[data-page="site-equip"] .empty:not(.cal-cell):not(.cal-cell-print)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f87a8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E")}
+
+/* 9. featured card: static gradient border */
+.card.card-featured{position:relative}
+.card.card-featured::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:linear-gradient(135deg,var(--acc),#00b36b 50%,#f59e0b);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* keyboard focus: visible on the dark sidebar too */
+.sidebar [tabindex]:focus-visible{outline:2px solid #4dff99;outline-offset:-2px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -3003,6 +3096,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
   <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
   <symbol id="i-hdd" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01"/><path d="M10 16h.01"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M11 20H2"/><path d="M11 4.56v16.16a1 1 0 0 0 1.24.97L19 20V5.56a2 2 0 0 0-1.52-1.94l-4-1A2 2 0 0 0 11 4.56z"/><path d="M11 4H8a2 2 0 0 0-2 2v14"/><path d="M14 12h.01"/><path d="M22 20h-3"/></symbol>
 </defs></svg>
 <div id="app" v-cloak>
 
@@ -3059,14 +3153,14 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
 <div v-if="authChecking" class="splash-screen">
   <div class="splash-logos">
     <img src="LogoD1.svg" alt="Daya One">
-    <img v-if="SHOW_SPRM_LOGO_LOGIN" src="Logo-SPRM.svg" alt="SPRM">
+    <img v-if="SHOW_SPRM_LOGO_LOGIN" src="Logo-SPRM.webp" alt="SPRM">
   </div>
   <div class="splash-bar" aria-hidden="true"><i></i></div>
   <div class="splash-text">Memuatkan sistem…</div>
 </div>
 
 <!-- LOGIN -->
-<div v-else-if="!authUser" class="login-wrap">
+<div v-else-if="!authUser" class="login-wrap" :class="'tod-'+loginTod">
   <div class="login-grid-bg"></div>
   <div class="login-scanlines"></div>
   <div class="login-glow-l"></div>
@@ -3091,7 +3185,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
       <div style="background:rgba(255,255,255,.1);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:5px 10px">
         <img src="LogoD1.svg" alt="Daya One" style="height:32px;object-fit:contain;display:block">
       </div>
-      <img v-if="SHOW_SPRM_LOGO_LOGIN" src="Logo-SPRM.svg" alt="SPRM" style="height:54px;object-fit:contain">
+      <img v-if="SHOW_SPRM_LOGO_LOGIN" src="Logo-SPRM.webp" alt="SPRM" style="height:54px;object-fit:contain">
     </div>
 
     <!-- Live clock + date + time-of-day greeting -->
@@ -3310,14 +3404,14 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
     <div class="sidebar-brand">
       <div class="sidebar-brand-logos">
         <div class="sidebar-logo-pill"><img src="LogoD1-2.svg" alt="Daya One"></div>
-        <div class="sidebar-logo-pill"><img src="Logo-SPRM.svg" alt="SPRM"></div>
+        <div class="sidebar-logo-pill"><img src="Logo-SPRM.webp" alt="SPRM"></div>
         <button class="hamburger-btn" @click="mobileNavOpen=!mobileNavOpen" aria-label="Buka/tutup menu navigasi"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
       </div>
       <h2>Sistem Pengurusan Borang Penyelenggaraan SPRM</h2>
     </div>
     <div class="sidebar-nav" :class="{'mobile-hidden': !mobileNavOpen}">
       <div class="sidebar-active-indicator" :style="sidebarIndicatorStyle"></div>
-      <div class="nav-item" :class="{active:page==='dashboard'}" @click="page='dashboard'" :title="sidebarCollapsed?'Dashboard':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='dashboard'}" @click="page='dashboard'" :title="sidebarCollapsed?'Dashboard':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-dashboard"/></svg></span> Dashboard
       </div>
       <!-- One project's menu at a time (the CCTV and VIR lists repeated the
@@ -3327,100 +3421,100 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
         <button type="button" :class="{active:navProject==='vir'}" :aria-pressed="navProject==='vir'" @click="navProject='vir'"><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg>VIR<span v-if="navProject!=='vir' && navAlertCount.vir" class="nav-proj-dot" :title="navAlertCount.vir+' perkara perlu perhatian (VIR)'">{{navAlertCount.vir}}</span></button>
       </div>
       <template v-if="navProject==='cctv'">
-      <div class="nav-item" :class="{active:page==='sites'&&currentProject==='cctv'}" @click="openSites('cctv')" :title="sidebarCollapsed?'Site':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='sites'&&currentProject==='cctv'}" @click="openSites('cctv')" :title="sidebarCollapsed?'Site':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg></span> Site
       </div>
-      <div class="nav-item" :class="{active:page==='new-pm'&&currentProject==='cctv'}" @click="startNewPM('cctv')" :title="sidebarCollapsed?'Borang':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='new-pm'&&currentProject==='cctv'}" @click="startNewPM('cctv')" :title="sidebarCollapsed?'Borang':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-file-plus"/></svg></span> Borang
       </div>
-      <div class="nav-item" :class="{active:page==='pm-list'&&currentProject==='cctv'}" @click="openPMList('cctv')" :title="sidebarCollapsed?'Rekod Borang':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='pm-list'&&currentProject==='cctv'}" @click="openPMList('cctv')" :title="sidebarCollapsed?'Rekod Borang':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg></span> Rekod Borang
       </div>
-      <div class="nav-item" :class="{active:page==='contact-person'&&currentProject==='cctv'}" @click="currentProject='cctv';loadContactPersons();page='contact-person'" :title="sidebarCollapsed?'Contact Person':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='contact-person'&&currentProject==='cctv'}" @click="currentProject='cctv';loadContactPersons();page='contact-person'" :title="sidebarCollapsed?'Contact Person':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span> Contact Person
       </div>
-      <div class="nav-item" :class="{active:page==='contracts'&&currentProject==='cctv'}" @click="currentProject='cctv';loadContracts();page='contracts'" :title="sidebarCollapsed?'Kontrak &amp; SLA':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='contracts'&&currentProject==='cctv'}" @click="currentProject='cctv';loadContracts();page='contracts'" :title="sidebarCollapsed?'Kontrak &amp; SLA':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-file-check"/></svg></span> Kontrak &amp; SLA
         <span v-if="contractsExpiringCountCctv>0" class="badge badge-red" style="margin-left:auto;font-size:.68rem">{{contractsExpiringCountCctv}}</span>
       </div>
-      <div class="nav-item" :class="{active:page==='warranty'}" @click="loadWarranty();loadRmaRecords();page='warranty'" v-if="canViewCredentials" :title="sidebarCollapsed?'Waranti Peralatan':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='warranty'}" @click="loadWarranty();loadRmaRecords();page='warranty'" v-if="canViewCredentials" :title="sidebarCollapsed?'Waranti Peralatan':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span> Waranti Peralatan
         <span v-if="warrantyExpiringCount>0" class="badge badge-red" style="margin-left:auto;font-size:.68rem">{{warrantyExpiringCount}}</span>
       </div>
-      <div class="nav-item" :class="{active:page==='principals'}" @click="loadPrincipals();loadWarranty();page='principals'" v-if="canViewCredentials" :title="sidebarCollapsed?'Direktori Prinsipal':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='principals'}" @click="loadPrincipals();loadWarranty();page='principals'" v-if="canViewCredentials" :title="sidebarCollapsed?'Direktori Prinsipal':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-factory"/></svg></span> Direktori Prinsipal
       </div>
-      <div class="nav-item" :class="{active:page==='rma'&&currentProject==='cctv'}" @click="currentProject='cctv';rmaFilterStatus='';loadRmaRecords();loadWarranty();page='rma'" :title="sidebarCollapsed?'Servis &amp; RMA':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='rma'&&currentProject==='cctv'}" @click="currentProject='cctv';rmaFilterStatus='';loadRmaRecords();loadWarranty();page='rma'" :title="sidebarCollapsed?'Servis &amp; RMA':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg></span> Servis &amp; RMA
         <span v-if="rmaCountsByProject.cctv.open>0" class="badge badge-red" style="margin-left:auto;font-size:.68rem" :title="rmaNavBadgeTitle('cctv')">{{rmaCountsByProject.cctv.open}}</span>
       </div>
       </template>
       <template v-if="navProject==='vir'">
-      <div class="nav-item" :class="{active:page==='sites'&&currentProject==='vir'}" @click="openSites('vir')" :title="sidebarCollapsed?'Site':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='sites'&&currentProject==='vir'}" @click="openSites('vir')" :title="sidebarCollapsed?'Site':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg></span> Site
       </div>
-      <div class="nav-item" :class="{active:page==='new-pm'&&currentProject==='vir'}" @click="startNewPM('vir')" :title="sidebarCollapsed?'Borang':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='new-pm'&&currentProject==='vir'}" @click="startNewPM('vir')" :title="sidebarCollapsed?'Borang':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-file-plus"/></svg></span> Borang
       </div>
-      <div class="nav-item" :class="{active:page==='pm-list'&&currentProject==='vir'}" @click="openPMList('vir')" :title="sidebarCollapsed?'Rekod Borang':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='pm-list'&&currentProject==='vir'}" @click="openPMList('vir')" :title="sidebarCollapsed?'Rekod Borang':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg></span> Rekod Borang
       </div>
-      <div class="nav-item" :class="{active:page==='contact-person'&&currentProject==='vir'}" @click="currentProject='vir';loadContactPersons();page='contact-person'" :title="sidebarCollapsed?'Contact Person':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='contact-person'&&currentProject==='vir'}" @click="currentProject='vir';loadContactPersons();page='contact-person'" :title="sidebarCollapsed?'Contact Person':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg></span> Contact Person
       </div>
-      <div class="nav-item" :class="{active:page==='contracts'&&currentProject==='vir'}" @click="currentProject='vir';loadContracts();page='contracts'" :title="sidebarCollapsed?'Kontrak &amp; SLA':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='contracts'&&currentProject==='vir'}" @click="currentProject='vir';loadContracts();page='contracts'" :title="sidebarCollapsed?'Kontrak &amp; SLA':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-file-check"/></svg></span> Kontrak &amp; SLA
         <span v-if="contractsExpiringCountVir>0" class="badge badge-red" style="margin-left:auto;font-size:.68rem">{{contractsExpiringCountVir}}</span>
       </div>
-      <div class="nav-item" :class="{active:page==='vir-warranty'}" @click="currentProject='vir';loadVirWarranty();page='vir-warranty'" v-if="canViewCredentials" :title="sidebarCollapsed?'Waranti Peralatan':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='vir-warranty'}" @click="currentProject='vir';loadVirWarranty();page='vir-warranty'" v-if="canViewCredentials" :title="sidebarCollapsed?'Waranti Peralatan':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span> Waranti Peralatan
         <span v-if="virWarrantyExpiringCount>0" class="badge badge-red" style="margin-left:auto;font-size:.68rem">{{virWarrantyExpiringCount}}</span>
       </div>
-      <div class="nav-item" :class="{active:page==='rma'&&currentProject==='vir'}" @click="currentProject='vir';rmaFilterStatus='';loadRmaRecords();page='rma'" :title="sidebarCollapsed?'Servis &amp; RMA':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='rma'&&currentProject==='vir'}" @click="currentProject='vir';rmaFilterStatus='';loadRmaRecords();page='rma'" :title="sidebarCollapsed?'Servis &amp; RMA':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg></span> Servis &amp; RMA
         <span v-if="rmaCountsByProject.vir.open>0" class="badge badge-red" style="margin-left:auto;font-size:.68rem" :title="rmaNavBadgeTitle('vir')">{{rmaCountsByProject.vir.open}}</span>
       </div>
       </template>
       <div class="nav-section-label" style="margin-top:6px">JADUAL, LAPORAN &amp; SUPPORT</div>
-      <div class="nav-item" :class="{active:page==='jadual'}" @click="openJadual" :title="sidebarCollapsed?'Jadual Penyelenggaraan':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='jadual'}" @click="openJadual" :title="sidebarCollapsed?'Jadual Penyelenggaraan':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span> Jadual Penyelenggaraan
       </div>
-      <div class="nav-item" :class="{active:page==='surat-memo'}" @click="loadLetterMemos();page='surat-memo'" v-if="canViewCredentials" :title="sidebarCollapsed?'Surat &amp; Memo':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='surat-memo'}" @click="loadLetterMemos();page='surat-memo'" v-if="canViewCredentials" :title="sidebarCollapsed?'Surat &amp; Memo':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-file-text"/></svg></span> Surat &amp; Memo
       </div>
-      <div class="nav-item" :class="{active:page==='log-cm'}" @click="loadCmCases();page='log-cm'" v-if="canViewCredentials" :title="sidebarCollapsed?'Log Kes CM':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='log-cm'}" @click="loadCmCases();page='log-cm'" v-if="canViewCredentials" :title="sidebarCollapsed?'Log Kes CM':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span> Log Kes CM
         <span v-if="cmCases.filter(k=>k.status!=='selesai').length>0" class="badge badge-red" style="margin-left:auto;font-size:.68rem">{{cmCases.filter(k=>k.status!=='selesai').length}}</span>
       </div>
-      <div class="nav-item" :class="{active:page==='laporan'}" @click="page='laporan'" v-if="canViewCredentials" :title="sidebarCollapsed?'Laporan':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='laporan'}" @click="page='laporan'" v-if="canViewCredentials" :title="sidebarCollapsed?'Laporan':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span> Laporan
       </div>
-      <div class="nav-item" :class="{active:page==='laporan-lanjutan'}" @click="page='laporan-lanjutan'" v-if="canViewCredentials" :title="sidebarCollapsed?'Laporan Lanjutan':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='laporan-lanjutan'}" @click="page='laporan-lanjutan'" v-if="canViewCredentials" :title="sidebarCollapsed?'Laporan Lanjutan':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-trending"/></svg></span> Laporan Lanjutan
       </div>
-      <div class="nav-item" :class="{active:page==='kontraktor-luar'}" @click="loadKontraktorLuar();page='kontraktor-luar'" :title="sidebarCollapsed?'Senarai Kontraktor/Supplier Luar':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='kontraktor-luar'}" @click="loadKontraktorLuar();page='kontraktor-luar'" :title="sidebarCollapsed?'Senarai Kontraktor/Supplier Luar':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-hardhat"/></svg></span> Senarai Kontraktor/Supplier Luar
       </div>
-      <div class="nav-item" :class="{active:page==='custom-equip'}" @click="page='custom-equip'" v-if="authProfile?.role==='superadmin'" :title="sidebarCollapsed?'Urus Model Custom':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='custom-equip'}" @click="page='custom-equip'" v-if="authProfile?.role==='superadmin'" :title="sidebarCollapsed?'Urus Model Custom':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></span> Urus Model Custom
       </div>
       <div class="nav-section-label" style="margin-top:6px">PENTADBIRAN &amp; AKAUN</div>
-      <div class="nav-item" :class="{active:page==='audit-log'}" @click="loadAuditLogs();page='audit-log'" v-if="['superadmin','admin','staff'].includes(authProfile?.role)" :title="sidebarCollapsed?'Log Audit':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='audit-log'}" @click="loadAuditLogs();page='audit-log'" v-if="['superadmin','admin','staff'].includes(authProfile?.role)" :title="sidebarCollapsed?'Log Audit':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg></span> Log Audit
       </div>
-      <div class="nav-item" :class="{active:page==='user-mgmt'}" @click="page='user-mgmt'" v-if="authProfile?.role==='superadmin'" :title="sidebarCollapsed?'Pengurusan Pengguna':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='user-mgmt'}" @click="page='user-mgmt'" v-if="authProfile?.role==='superadmin'" :title="sidebarCollapsed?'Pengurusan Pengguna':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span> Pengurusan Pengguna
       </div>
-      <div class="nav-item" :class="{active:page==='compare'}" @click="page='compare'" v-if="compareList.length===2" :title="sidebarCollapsed?'Bandingkan':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='compare'}" @click="page='compare'" v-if="compareList.length===2" :title="sidebarCollapsed?'Bandingkan':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg></span> Bandingkan
       </div>
-      <div class="nav-item" :class="{active:page==='profile'}" @click="initProfile();page='profile'" :title="sidebarCollapsed?'Profil Saya':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='profile'}" @click="initProfile();page='profile'" :title="sidebarCollapsed?'Profil Saya':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span> Profil Saya
       </div>
-      <div class="nav-item" :class="{active:page==='backup'}" @click="openBackup" v-if="authProfile?.role==='superadmin'" :title="sidebarCollapsed?'Backup & Restore':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='backup'}" @click="openBackup" v-if="authProfile?.role==='superadmin'" :title="sidebarCollapsed?'Backup & Restore':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-database"/></svg></span> Backup & Restore
       </div>
-      <div class="nav-item" :class="{active:page==='trash'}" @click="openTrash" v-if="authProfile?.role==='superadmin'" :title="sidebarCollapsed?'Tong Sampah':null">
+      <div class="nav-item" tabindex="0" role="link" :class="{active:page==='trash'}" @click="openTrash" v-if="authProfile?.role==='superadmin'" :title="sidebarCollapsed?'Tong Sampah':null">
         <span class="icon"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></span> Tong Sampah
       </div>
     </div>
@@ -3603,7 +3697,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
         </div>
       </div>
     </div>
-    <div class="content">
+    <div class="content" :data-page="page">
       <!-- Records came from this device's offline cache, not the server (see dataStale) -->
       <div v-if="dataStale && authUser" class="equip-load-warning no-print" role="alert">
         ⚠️ <b>Data mungkin lapuk.</b> Sistem tidak dapat sambung ke pelayan, jadi rekod dipaparkan dari salinan lama dalam peranti ini — borang/rekod terbaru mungkin <b>tiada</b> dalam senarai.
@@ -3665,7 +3759,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
         <div class="ops-hero no-print">
           <div class="ops-hero-scanline" aria-hidden="true"></div>
           <!-- System "heartbeat": colour follows the overall health score -->
-          <svg class="ops-ecg" :class="'ecg-'+(opsOverallHealthPct>=70?'ok':opsOverallHealthPct>=40?'warn':'bad')" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44 H50 l5 -5 l5 5 H78 l4 9 l7 -40 l7 50 l5 -19 H112 l7 -9 l8 9 H200 l5 -5 l5 5 H228 l4 9 l7 -40 l7 50 l5 -19 H262 l7 -9 l8 9 H350 l5 -5 l5 5 H378 l4 9 l7 -40 l7 50 l5 -19 H412 l7 -9 l8 9 H500 l5 -5 l5 5 H528 l4 9 l7 -40 l7 50 l5 -19 H562 l7 -9 l8 9 H600"/></svg>
+          <div class="ops-ecg-wrap" :class="'ecg-'+(opsOverallHealthPct>=70?'ok':opsOverallHealthPct>=40?'warn':'bad')" aria-hidden="true"><svg class="ops-ecg" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 44 H50 l5 -5 l5 5 H78 l4 9 l7 -40 l7 50 l5 -19 H112 l7 -9 l8 9 H200 l5 -5 l5 5 H228 l4 9 l7 -40 l7 50 l5 -19 H262 l7 -9 l8 9 H350 l5 -5 l5 5 H378 l4 9 l7 -40 l7 50 l5 -19 H412 l7 -9 l8 9 H500 l5 -5 l5 5 H528 l4 9 l7 -40 l7 50 l5 -19 H562 l7 -9 l8 9 H650 l5 -5 l5 5 H678 l4 9 l7 -40 l7 50 l5 -19 H712 l7 -9 l8 9 H800 l5 -5 l5 5 H828 l4 9 l7 -40 l7 50 l5 -19 H862 l7 -9 l8 9 H950 l5 -5 l5 5 H978 l4 9 l7 -40 l7 50 l5 -19 H1012 l7 -9 l8 9 H1100 l5 -5 l5 5 H1128 l4 9 l7 -40 l7 50 l5 -19 H1162 l7 -9 l8 9 H1200"/></svg></div>
           <div class="ops-hero-content">
             <div class="ops-pulse-wrap">
               <svg viewBox="0 0 120 120" class="ops-pulse-ring" role="img" aria-label="Skor kesihatan keseluruhan">
@@ -3715,7 +3809,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
         </div>
 
         <!-- PERLU PERHATIAN HARI INI -->
-        <div class="card" v-if="todayAttentionRows.length" style="margin-bottom:16px">
+        <div class="card card-featured" v-if="todayAttentionRows.length" style="margin-bottom:16px">
           <div class="card-title"><svg class="ic ic-t" aria-hidden="true"><use href="#i-pin"/></svg> Perlu Perhatian Hari Ini</div>
           <div v-for="row in todayAttentionRows" :key="row.action + (row.project || '')" class="flex items-center gap-8"
             style="padding:8px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer" @click="handleTodayAttentionClick(row)">
@@ -3749,7 +3843,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
             <template v-if="overdueSortedCctv.length">
               <div class="overdue-group-label">📹 CCTV — lebih {{PM_INTERVAL.cctv}} bulan tiada PM</div>
               <div v-for="s in (overdueExpandCctv?overdueSortedCctv:overdueSortedCctv.slice(0,OVERDUE_DASH_LIMIT))" :key="s.id"
-                :class="['overdue-item','lvl-'+s.level]" @click="startNewPMForSite(s.id)">
+                tabindex="0" role="button" :class="['overdue-item','lvl-'+s.level]" @click="startNewPMForSite(s.id)">
                 <span class="oi-name" :data-site-hover="s.id">⚠ {{s.name}}</span>
                 <span class="flex gap-8 items-center">
                   <span class="oi-days" :class="{'oi-none': s.daysSince==null}">{{s.daysSince!=null?s.daysSince+' hari lampau':'Tiada rekod PM'}}</span>
@@ -3764,7 +3858,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
             <template v-if="overdueSortedVir.length">
               <div class="overdue-group-label">🖥️ VIR — Jadual PM Tertunggak</div>
               <div v-for="s in (overdueExpandVir?overdueSortedVir:overdueSortedVir.slice(0,OVERDUE_DASH_LIMIT))" :key="s.id"
-                :class="['overdue-item','lvl-'+s.level]" @click="startNewPMForSite(s.id)">
+                tabindex="0" role="button" :class="['overdue-item','lvl-'+s.level]" @click="startNewPMForSite(s.id)">
                 <span class="oi-name" :data-site-hover="s.id">⚠ {{s.name}}</span>
                 <span class="flex gap-8 items-center">
                   <span class="oi-days" :class="{'oi-none': s.daysSince==null}">{{s.daysSince!=null?s.daysSince+' hari lampau':'Tiada rekod PM'}}</span>
@@ -3822,24 +3916,24 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
         <!-- CCTV STATS -->
         <div style="font-size:.75rem;font-weight:700;letter-spacing:.1em;color:#005599;text-transform:uppercase;margin-bottom:8px"><svg class="ic" aria-hidden="true" style="margin-right:6px"><use href="#i-video"/></svg>Projek CCTV SPRM</div>
         <div class="stat-grid" style="margin-bottom:24px">
-          <div class="stat-card stat-card-clickable" @click="openSites('cctv')">
+          <div class="stat-card stat-card-clickable" tabindex="0" role="button" @click="openSites('cctv')">
             <span class="stat-ico stat-ico-blue" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg></span>
             <div class="num">{{cctvSitesCount}}</div>
             <div class="lbl">Jumlah Site CCTV</div>
           </div>
-          <div class="stat-card stat-card-clickable" @click="openPMList('cctv')">
+          <div class="stat-card stat-card-clickable" tabindex="0" role="button" @click="openPMList('cctv')">
             <span class="stat-ico stat-ico-indigo" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></span>
             <div class="num">{{cctvRecordsCount}}</div>
             <div class="lbl">Rekod Borang CCTV</div>
           </div>
-          <div class="stat-card stat-card-clickable" @click="openPMList('cctv', {year: dashboardYear, maintType: 'PM'})">
+          <div class="stat-card stat-card-clickable" tabindex="0" role="button" @click="openPMList('cctv', {year: dashboardYear, maintType: 'PM'})">
             <span class="stat-ico stat-ico-green" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span>
             <div class="num">{{cctvThisYearCount}}</div>
             <div class="lbl">PM CCTV {{dashboardYear}}</div>
             <svg v-if="dashSpark.cctvPm.some(v=>v)" class="stat-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline :points="sparkPoints(dashSpark.cctvPm)" vector-effect="non-scaling-stroke"/></svg>
             <div v-if="dashYoy.cctvPm" class="stat-trend" :class="'stat-trend-'+dashYoy.cctvPm.tone" :title="dashYoy.cctvPm.title">{{dashYoy.cctvPm.text}}</div>
           </div>
-          <div class="stat-card stat-card-clickable" @click="openPMList('cctv', {year: dashboardYear, maintType: 'CM'})">
+          <div class="stat-card stat-card-clickable" tabindex="0" role="button" @click="openPMList('cctv', {year: dashboardYear, maintType: 'CM'})">
             <span class="stat-ico stat-ico-red" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
             <div class="num" style="color:#b71c1c">{{cctvThisYearCMCount}}</div>
             <div class="lbl">CM CCTV {{dashboardYear}}</div>
@@ -3851,24 +3945,24 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
         <!-- VIR STATS -->
         <div style="font-size:.75rem;font-weight:700;letter-spacing:.1em;color:#7a2e00;text-transform:uppercase;margin-bottom:8px"><svg class="ic" aria-hidden="true" style="margin-right:6px"><use href="#i-monitor"/></svg>Projek VIR SPRM</div>
         <div class="stat-grid" style="margin-bottom:24px">
-          <div class="stat-card stat-card-clickable" @click="openSites('vir')">
+          <div class="stat-card stat-card-clickable" tabindex="0" role="button" @click="openSites('vir')">
             <span class="stat-ico stat-ico-blue" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg></span>
             <div class="num">{{virSitesCount}}</div>
             <div class="lbl">Jumlah Site VIR</div>
           </div>
-          <div class="stat-card stat-card-clickable" @click="openPMList('vir')">
+          <div class="stat-card stat-card-clickable" tabindex="0" role="button" @click="openPMList('vir')">
             <span class="stat-ico stat-ico-indigo" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></span>
             <div class="num">{{virRecordsCount}}</div>
             <div class="lbl">Rekod Borang VIR</div>
           </div>
-          <div class="stat-card stat-card-clickable" @click="openPMList('vir', {year: dashboardYear, maintType: 'PM'})">
+          <div class="stat-card stat-card-clickable" tabindex="0" role="button" @click="openPMList('vir', {year: dashboardYear, maintType: 'PM'})">
             <span class="stat-ico stat-ico-green" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span>
             <div class="num">{{virThisYearCount}}</div>
             <div class="lbl">PM VIR {{dashboardYear}}</div>
             <svg v-if="dashSpark.virPm.some(v=>v)" class="stat-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline :points="sparkPoints(dashSpark.virPm)" vector-effect="non-scaling-stroke"/></svg>
             <div v-if="dashYoy.virPm" class="stat-trend" :class="'stat-trend-'+dashYoy.virPm.tone" :title="dashYoy.virPm.title">{{dashYoy.virPm.text}}</div>
           </div>
-          <div class="stat-card stat-card-clickable" @click="openPMList('vir', {year: dashboardYear, maintType: 'CM'})">
+          <div class="stat-card stat-card-clickable" tabindex="0" role="button" @click="openPMList('vir', {year: dashboardYear, maintType: 'CM'})">
             <span class="stat-ico stat-ico-red" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
             <div class="num" style="color:#b71c1c">{{virThisYearCMCount}}</div>
             <div class="lbl">CM VIR {{dashboardYear}}</div>
@@ -4083,7 +4177,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
 
         <!-- CHARTS -->
         <div class="card">
-          <div class="card-title"><svg class="ic ic-t" aria-hidden="true"><use href="#i-sheet"/></svg> Carta Penyelenggaraan</div>
+          <div class="card-title"><svg class="ic ic-t" aria-hidden="true"><use href="#i-chart"/></svg> Carta Penyelenggaraan</div>
           <div class="chart-grid">
             <div>
               <div style="font-size:.8rem;font-weight:600;color:#555;margin-bottom:8px">PM vs CM Per Site ({{dashboardYear}}) <span style="font-weight:400;color:#aaa;font-size:.72rem">— klik bar untuk lihat rekod</span></div>
@@ -4393,7 +4487,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
           </div>
           <div v-if="canEditContract" class="flex gap-8">
             <button class="btn btn-sm btn-outline" @click="openEditContract(c)"><svg class="ic ic-t" aria-hidden="true"><use href="#i-pencil"/></svg> Edit</button>
-            <button :disabled="loading" class="btn btn-sm btn-danger" @click="deleteContract(c)"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+            <button :disabled="loading" class="btn btn-sm btn-danger" @click="deleteContract(c)" title="Padam" aria-label="Padam"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
           </div>
         </div>
       </div>
@@ -5099,7 +5193,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
                   <td><span class="site-morph-name" :data-site-hover="s.id" :style="morphSiteId===s.id ? 'view-transition-name:site-hero' : ''">{{s.name}}</span> <span v-if="overdueMap[s.id]" class="badge badge-red badge-overdue-pulse" style="font-size:.7rem">⚠ Overdue</span></td>
                   <td><span class="badge badge-blue">{{s.code}}</span></td>
                   <td class="flex gap-8">
-                    <button class="btn btn-sm btn-outline" @click="openSiteEquip(s,'rooms')" title="Urus senarai bilik & tag sistem"><svg class="ic ic-t" aria-hidden="true"><use href="#i-logout"/></svg> Bilik &amp; Sistem</button>
+                    <button class="btn btn-sm btn-outline" @click="openSiteEquip(s,'rooms')" title="Urus senarai bilik & tag sistem"><svg class="ic ic-t" aria-hidden="true"><use href="#i-door"/></svg> Bilik &amp; Sistem</button>
                     <button class="btn btn-sm btn-primary" @click="openSiteEquip(s,'BCD')">BCD</button>
                     <button class="btn btn-sm btn-primary" @click="openSiteEquip(s,'Optager HD4000')">Optager HD4000</button>
                     <button class="btn btn-sm btn-primary" @click="openSiteEquip(s,'VCS')">VCS</button>
@@ -5247,15 +5341,15 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
           <span v-if="!equipSiteSummary.temp && !equipSiteSummary.dup" class="ess-chip ess-ok">✅ Tiada isu</span>
         </div>
         <div class="tabs">
-          <div v-if="currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS')" class="tab" :class="{active:eqTab==='servers'}" @click="eqTab='servers'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-monitor"/></svg> Appliance ({{(selSiteEquip.servers||[]).length}})<span v-if="equipLicenseAlert.expired" class="tab-alert" :title="equipLicenseAlert.expired+' lesen Optager telah tamat'">⚠ {{equipLicenseAlert.expired}}</span><span v-else-if="equipLicenseAlert.soon" class="tab-alert soon" :title="equipLicenseAlert.soon+' lesen Optager akan tamat dalam 60 hari'">⏰ {{equipLicenseAlert.soon}}</span></div>
-          <div class="tab" :class="{active:eqTab==='cameras'}" @click="eqTab='cameras'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-camera"/></svg> Kamera ({{(selSiteEquip.cameras||[]).length}})</div>
-          <div v-if="!(currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS'||equipVirSystem==='SONY'))" class="tab" :class="{active:eqTab==='nvr'}" @click="eqTab='nvr'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-monitor"/></svg> {{currentProject==='vir'?'NVR':'Server/NVR/SAN'}} ({{(selSiteEquip.nvr||[]).length}})</div>
-          <div v-if="!(currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS'||equipVirSystem==='SONY'))" class="tab" :class="{active:eqTab==='hdd'}" @click="eqTab='hdd'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-save"/></svg> Hard Disk ({{(selSiteEquip.hdd||[]).length}})</div>
-          <div class="tab" :class="{active:eqTab==='switch'}" @click="eqTab='switch'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-plug"/></svg> POE/Network Switch ({{(selSiteEquip.switches||[]).length}})</div>
-          <div v-if="!(currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS'||equipVirSystem==='SONY'))" class="tab" :class="{active:eqTab==='alarm'}" @click="eqTab='alarm'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-bell"/></svg> Alarm SMS ({{(selSiteEquip.alarms||[]).length}})</div>
-          <div v-if="currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS')" class="tab" :class="{active:eqTab==='tablets'}" @click="eqTab='tablets'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-smartphone"/></svg> Tablet ({{(selSiteEquip.tablets||[]).length}})</div>
-          <div class="tab" :class="{active:eqTab==='misc'}" @click="eqTab='misc'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-package"/></svg> Lain-lain ({{(selSiteEquip.misc||[]).length}})</div>
-          <div v-if="currentProject==='vir'" class="tab" :class="{active:eqTab==='rooms'}" @click="eqTab='rooms'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-logout"/></svg> Bilik &amp; Sistem ({{(selSiteEquip.rooms||[]).length}})</div>
+          <div v-if="currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS')" class="tab" tabindex="0" role="tab" :class="{active:eqTab==='servers'}" @click="eqTab='servers'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-monitor"/></svg> Appliance ({{(selSiteEquip.servers||[]).length}})<span v-if="equipLicenseAlert.expired" class="tab-alert" :title="equipLicenseAlert.expired+' lesen Optager telah tamat'">⚠ {{equipLicenseAlert.expired}}</span><span v-else-if="equipLicenseAlert.soon" class="tab-alert soon" :title="equipLicenseAlert.soon+' lesen Optager akan tamat dalam 60 hari'">⏰ {{equipLicenseAlert.soon}}</span></div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:eqTab==='cameras'}" @click="eqTab='cameras'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-camera"/></svg> Kamera ({{(selSiteEquip.cameras||[]).length}})</div>
+          <div v-if="!(currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS'||equipVirSystem==='SONY'))" class="tab" tabindex="0" role="tab" :class="{active:eqTab==='nvr'}" @click="eqTab='nvr'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-monitor"/></svg> {{currentProject==='vir'?'NVR':'Server/NVR/SAN'}} ({{(selSiteEquip.nvr||[]).length}})</div>
+          <div v-if="!(currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS'||equipVirSystem==='SONY'))" class="tab" tabindex="0" role="tab" :class="{active:eqTab==='hdd'}" @click="eqTab='hdd'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-hdd"/></svg> Hard Disk ({{(selSiteEquip.hdd||[]).length}})</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:eqTab==='switch'}" @click="eqTab='switch'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-plug"/></svg> POE/Network Switch ({{(selSiteEquip.switches||[]).length}})</div>
+          <div v-if="!(currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS'||equipVirSystem==='SONY'))" class="tab" tabindex="0" role="tab" :class="{active:eqTab==='alarm'}" @click="eqTab='alarm'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-bell"/></svg> Alarm SMS ({{(selSiteEquip.alarms||[]).length}})</div>
+          <div v-if="currentProject==='vir' && (equipVirSystem==='Optager HD4000'||equipVirSystem==='VCS')" class="tab" tabindex="0" role="tab" :class="{active:eqTab==='tablets'}" @click="eqTab='tablets'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-smartphone"/></svg> Tablet ({{(selSiteEquip.tablets||[]).length}})</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:eqTab==='misc'}" @click="eqTab='misc'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-package"/></svg> Lain-lain ({{(selSiteEquip.misc||[]).length}})</div>
+          <div v-if="currentProject==='vir'" class="tab" tabindex="0" role="tab" :class="{active:eqTab==='rooms'}" @click="eqTab='rooms'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-door"/></svg> Bilik &amp; Sistem ({{(selSiteEquip.rooms||[]).length}})</div>
         </div>
         <!-- Filter bar for the active tab's list (see equipView). Kept OUTSIDE
              the fieldset below on purpose: that fieldset disables every
@@ -6468,7 +6562,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
             </div>
           </div>
           <div class="card">
-            <div class="card-title"><svg class="ic ic-t" aria-hidden="true"><use href="#i-save"/></svg> Pemeriksaan Storage</div>
+            <div class="card-title"><svg class="ic ic-t" aria-hidden="true"><use href="#i-hdd"/></svg> Pemeriksaan Storage</div>
             <div class="tbl-wrap">
               <table>
                 <thead><tr><th>#</th><th>Brand</th><th>Model</th><th>Total HDD &amp; Konfigurasi</th><th>Jenis RAID</th><th>Status</th></tr></thead>
@@ -6774,9 +6868,9 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
                 <th>Nota?</th><th>Dicipta Oleh</th><th>Kemaskini Terakhir Oleh</th><th>CM Status</th><th>Tindakan</th>
               </tr></thead>
               <tbody>
-                <tr v-for="r in pmListPagedList" :key="r.id">
+                <tr v-for="r in pmListPagedList" :key="r.id" :class="{'row-fresh': freshIds.has(r.id)}">
                   <td><input type="checkbox" :value="r.id" v-model="batchSelected"></td>
-                  <td><b class="mono-data">{{r.refNo||'-'}}</b></td>
+                  <td><b class="mono-data pm-morph" :style="morphRefId===r.id ? 'view-transition-name:pm-ref' : ''">{{r.refNo||'-'}}</b></td>
                   <td><span :class="'badge '+maintTypeBadgeClass(r.maintType)" :title="maintTypeFull(r.maintType)">{{maintTypeBadge(r.maintType)}}</span></td>
                   <td><span :data-site-hover="r.siteId">{{r.siteName}}</span></td>
                   <td v-if="currentProject!=='vir'">{{cctvSystemBrands(r.cameras) || '—'}}</td>
@@ -6803,7 +6897,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
                     <button class="btn btn-sm btn-outline" @click="viewRecord(r)"><svg class="ic ic-t" aria-hidden="true"><use href="#i-eye"/></svg> Lihat</button>
                     <button v-if="canEditPmRecord(r)" class="btn btn-sm btn-outline" @click="editRecord(r)" title="Edit borang"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
                     <button class="btn btn-sm" :style="compareList.includes(r.id)?'background:#f59e0b;color:#fff':'background:#e8f0ff;color:#003366'" @click="toggleCompare(r.id)" title="Bandingkan"><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg></button>
-                    <button :disabled="loading" v-if="canEditPmRecord(r)" class="btn btn-sm btn-danger" @click="deleteRecord(r.id)"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                    <button :disabled="loading" v-if="canEditPmRecord(r)" class="btn btn-sm btn-danger" @click="deleteRecord(r.id)" title="Padam" aria-label="Padam"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
                   </td>
                 </tr>
                 <tr v-if="initialLoading"><td colspan="12" style="padding:14px 20px">
@@ -6818,10 +6912,10 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
 
           <!-- Mobile card list -->
           <div class="pm-mobile-cards">
-            <div v-for="r in pmListPagedList" :key="r.id" class="pm-mobile-card">
+            <div v-for="r in pmListPagedList" :key="r.id" class="pm-mobile-card" :class="{'row-fresh': freshIds.has(r.id)}">
               <div class="pmc-top">
                 <input type="checkbox" :value="r.id" v-model="batchSelected">
-                <b class="pmc-ref mono-data">{{r.refNo||'-'}}</b>
+                <b class="pmc-ref mono-data pm-morph" :style="morphRefId===r.id ? 'view-transition-name:pm-ref' : ''">{{r.refNo||'-'}}</b>
                 <span :class="'badge '+maintTypeBadgeClass(r.maintType)" :title="maintTypeFull(r.maintType)">{{maintTypeBadge(r.maintType)}}</span>
               </div>
               <div class="pmc-site">{{r.siteName}} <span v-if="currentProject==='vir'" class="badge badge-gray" style="font-size:.65rem">{{virSystemShortLabel(r.virSystem)}}</span><span v-else class="badge badge-gray" style="font-size:.65rem">{{cctvSystemBrands(r.cameras) || '—'}}</span></div>
@@ -6852,7 +6946,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
                 <button class="btn btn-sm btn-outline" @click="viewRecord(r)"><svg class="ic ic-t" aria-hidden="true"><use href="#i-eye"/></svg> Lihat</button>
                 <button v-if="canEditPmRecord(r)" class="btn btn-sm btn-outline" @click="editRecord(r)"><svg class="ic ic-t" aria-hidden="true"><use href="#i-pencil"/></svg> Edit</button>
                 <button class="btn btn-sm" :style="compareList.includes(r.id)?'background:#f59e0b;color:#fff':'background:#e8f0ff;color:#003366'" @click="toggleCompare(r.id)"><svg class="ic ic-t" aria-hidden="true"><use href="#i-scale"/></svg> Banding</button>
-                <button :disabled="loading" v-if="canEditPmRecord(r)" class="btn btn-sm btn-danger" @click="deleteRecord(r.id)"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                <button :disabled="loading" v-if="canEditPmRecord(r)" class="btn btn-sm btn-danger" @click="deleteRecord(r.id)" title="Padam" aria-label="Padam"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
               </div>
             </div>
             <div v-if="initialLoading" style="padding:6px 0">
@@ -6877,7 +6971,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
       <!-- ====== PM VIEW ====== -->
       <div v-if="page==='pm-view' && viewPM" class="page-view">
         <div class="flex justify-between items-center mb-20 no-print">
-          <button class="btn btn-outline" @click="page='pm-list'">← Balik</button>
+          <div class="flex items-center gap-8"><button class="btn btn-outline" @click="page='pm-list'">← Balik</button><b v-if="viewPM?.refNo" class="mono-data pm-morph pm-view-ref" :style="morphRefId===viewPM?.id ? 'view-transition-name:pm-ref' : ''">{{viewPM.refNo}}</b></div>
           <div class="flex gap-8">
             <button class="btn btn-outline" @click="editRecord(viewPM)"><svg class="ic ic-t" aria-hidden="true"><use href="#i-pencil"/></svg> Edit</button>
             <button :disabled="loading" class="btn btn-success" v-if="viewPM?.project!=='vir'" @click="exportExcel"><svg class="ic ic-t" aria-hidden="true"><use href="#i-sheet"/></svg> Excel CCTV</button>
@@ -6906,7 +7000,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
               <div class="pm-corp-logo-sub">No 29-1 Jalan Equine 9A, Taman Equine, Bandar Putra Permai<br>Seri Kembangan 43300, Selangor Darul Ehsan<br>Tel: 03-89431400 &nbsp;|&nbsp; Faks: 03-89431500</div>
             </div>
             <div class="pm-corp-right">
-              <img src="Logo-SPRM.svg" alt="SPRM" class="pm-corp-logo-img">
+              <img src="Logo-SPRM.webp" alt="SPRM" class="pm-corp-logo-img">
               <div class="pm-corp-ref">
                 <span>No. Rujukan: </span><span class="ref-no">{{viewPM?.refNo||'—'}}</span>
               </div>
@@ -7824,8 +7918,8 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
               <div v-if="t.notes" style="font-size:.8rem;color:#666;margin-top:4px">💬 {{t.notes}}</div>
             </div>
             <div v-if="canEditSchedule" class="flex gap-6" style="flex-shrink:0">
-              <button class="btn btn-sm btn-outline" @click="dayDetailModal.show=false;openEditTeam(t)"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-              <button :disabled="loading" class="btn btn-sm btn-danger" @click="deleteTeam(t)"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+              <button class="btn btn-sm btn-outline" @click="dayDetailModal.show=false;openEditTeam(t)" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+              <button :disabled="loading" class="btn btn-sm btn-danger" @click="deleteTeam(t)" title="Padam" aria-label="Padam"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
             </div>
           </div>
         </div>
@@ -7881,7 +7975,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
             <button class="btn btn-sm btn-outline" @click="openEditUser(u)" :disabled="u.role==='superadmin'" title="Superadmin edit maklumat sendiri di tab Profil Saya"><svg class="ic ic-t" aria-hidden="true"><use href="#i-pencil"/></svg> Edit</button>
             <button class="btn btn-sm btn-outline" @click="openResetPw(u)" :disabled="u.role==='superadmin'" title="Reset kata laluan pengguna"><svg class="ic ic-t" aria-hidden="true"><use href="#i-key"/></svg> Reset PW</button>
             <button class="btn btn-sm" :class="u.disabled?'btn-success':'btn-warning'" @click="toggleFreeze(u)" :disabled="u.role==='superadmin' && !u.disabled">{{u.disabled?'✅ Aktif':'🔒 Freeze'}}</button>
-            <button class="btn btn-sm btn-danger" @click="deleteUser(u)" :disabled="u.role==='superadmin'"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+            <button class="btn btn-sm btn-danger" @click="deleteUser(u)" :disabled="u.role==='superadmin'" title="Padam" aria-label="Padam"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
           </div>
         </div>
         <div v-if="!filteredSortedUsers.length" class="empty">{{allUsers.length ? 'Tiada pengguna sepadan dengan carian/filter.' : 'Tiada pengguna lain. Tambah pengguna baru.'}}<br><button v-if="!allUsers.length" class="btn btn-primary btn-sm" style="margin-top:10px" @click="openAddUser">+ Tambah Pengguna</button></div>
@@ -8229,7 +8323,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
                     <tr v-for="(r,i) in importState.rows" :key="i" :style="!r._include?'opacity:.45':''">
                       <td><input type="checkbox" v-model="r._include"></td>
                       <td v-for="k in IMPORT_FIELD_KEYS[importState.kind]" :key="k"><input class="form-control" style="padding:5px 8px;font-size:.78rem" v-model="r[k]"></td>
-                      <td><button class="btn btn-danger btn-sm btn-icon" @click="removeImportRow(i)"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></td>
+                      <td><button class="btn btn-danger btn-sm btn-icon" @click="removeImportRow(i)" title="Padam" aria-label="Padam"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></td>
                     </tr>
                   </tbody>
                 </table>
@@ -9517,7 +9611,7 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
       <div v-if="virRoomPickerModal.show" class="modal-bg" @click.self="virRoomPickerModal.show=false">
         <div class="modal">
           <button type="button" class="modal-x" @click="virRoomPickerModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
-          <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-logout"/></svg> Urus Peralatan — Bilik Mana? <span class="text-muted text-sm">({{virRoomPickerModal.site?.name}} — {{virRoomPickerModal.system}})</span></h3>
+          <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-door"/></svg> Urus Peralatan — Bilik Mana? <span class="text-muted text-sm">({{virRoomPickerModal.site?.name}} — {{virRoomPickerModal.system}})</span></h3>
           <p v-if="!roomChoicesForModal(virRoomPickerModal.site?.id||'').length" class="text-sm text-muted" style="margin-bottom:14px">
             Tiada bilik bertag "{{virRoomPickerModal.system}}" didaftarkan untuk site ini lagi. Sila daftar dahulu di "🚪 Bilik &amp; Sistem" sebelum urus peralatan.
           </p>
@@ -9836,28 +9930,28 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
       </div>
       <div v-if="page==='laporan-lanjutan' && canViewCredentials && !initialLoading" class="page-view">
         <div class="tabs no-print">
-          <div class="tab" :class="{active:reportTab==='inventori'}" @click="reportTab='inventori'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-package"/></svg> Inventori Peralatan</div>
-          <div class="tab" :class="{active:reportTab==='sla'}" @click="reportTab='sla'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-timer"/></svg> Trend Keterlambatan</div>
-          <div class="tab" :class="{active:reportTab==='kegagalan'}" @click="reportTab='kegagalan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-wrench"/></svg> Analisis Kegagalan</div>
-          <div class="tab" :class="{active:reportTab==='isu'}" @click="reportTab='isu'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Isu Berulang</div>
-          <div class="tab" :class="{active:reportTab==='team'}" @click="reportTab='team'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-hardhat"/></svg> Prestasi Team</div>
-          <div class="tab" :class="{active:reportTab==='beban'}" @click="reportTab='beban'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-user"/></svg> Beban Kerja Staff</div>
-          <div class="tab" :class="{active:reportTab==='trend'}" @click="reportTab='trend'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-trending-up"/></svg> Trend Tahunan</div>
-          <div class="tab" :class="{active:reportTab==='tindakan'}" @click="reportTab='tindakan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-wrench"/></svg> Jenis Tindakan</div>
-          <div class="tab" :class="{active:reportTab==='resolusi'}" @click="reportTab='resolusi'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-hourglass"/></svg> Masa Selesai</div>
-          <div class="tab" :class="{active:reportTab==='punca'}" @click="reportTab='punca'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-target"/></svg> Punca Kerosakan</div>
-          <div class="tab" :class="{active:reportTab==='jangkahayat'}" @click="reportTab='jangkahayat'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-calendar"/></svg> Jangka Hayat</div>
-          <div class="tab" :class="{active:reportTab==='gantirosak'}" @click="reportTab='gantirosak'; loadEquipmentRemovalLogs()"><svg class="ic ic-t" aria-hidden="true"><use href="#i-undo"/></svg> Sejarah Ganti/Rosak</div>
-          <div class="tab" :class="{active:reportTab==='sementara'}" @click="reportTab='sementara'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Peralatan Sementara</div>
-          <div class="tab" :class="{active:reportTab==='lesen'}" @click="reportTab='lesen'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-video"/></svg> Kapasiti Lesen Kamera</div>
-          <div class="tab" :class="{active:reportTab==='perbandingan'}" @click="reportTab='perbandingan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-scale"/></svg> Perbandingan Site</div>
-          <div class="tab" :class="{active:reportTab==='musim'}" @click="reportTab='musim'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-cloud-sun"/></svg> Corak Musim</div>
-          <div class="tab" :class="{active:reportTab==='heatmap'}" @click="reportTab='heatmap'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-calendar"/></svg> Heatmap Pematuhan</div>
-          <div class="tab" :class="{active:reportTab==='tempohcustom'}" @click="reportTab='tempohcustom'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-calendar"/></svg> Tempoh Custom</div>
-          <div class="tab" :class="{active:reportTab==='vendor'}" @click="reportTab='vendor'; loadRmaRecords()"><svg class="ic ic-t" aria-hidden="true"><use href="#i-factory"/></svg> Prestasi Vendor</div>
-          <div class="tab" :class="{active:reportTab==='berulang'}" @click="reportTab='berulang'; loadRmaRecords(); loadEquipmentRemovalLogs()"><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Unit Bermasalah</div>
-          <div class="tab" :class="{active:reportTab==='unjuranwaranti'}" @click="reportTab='unjuranwaranti'; loadWarranty(); loadVirWarranty()"><svg class="ic ic-t" aria-hidden="true"><use href="#i-shield"/></svg> Unjuran Waranti</div>
-          <div class="tab" :class="{active:reportTab==='kelengkapan'}" @click="reportTab='kelengkapan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-receipt"/></svg> Kelengkapan Data</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='inventori'}" @click="reportTab='inventori'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-package"/></svg> Inventori Peralatan</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='sla'}" @click="reportTab='sla'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-timer"/></svg> Trend Keterlambatan</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='kegagalan'}" @click="reportTab='kegagalan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-wrench"/></svg> Analisis Kegagalan</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='isu'}" @click="reportTab='isu'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Isu Berulang</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='team'}" @click="reportTab='team'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-hardhat"/></svg> Prestasi Team</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='beban'}" @click="reportTab='beban'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-user"/></svg> Beban Kerja Staff</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='trend'}" @click="reportTab='trend'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-trending-up"/></svg> Trend Tahunan</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='tindakan'}" @click="reportTab='tindakan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-wrench"/></svg> Jenis Tindakan</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='resolusi'}" @click="reportTab='resolusi'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-hourglass"/></svg> Masa Selesai</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='punca'}" @click="reportTab='punca'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-target"/></svg> Punca Kerosakan</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='jangkahayat'}" @click="reportTab='jangkahayat'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-calendar"/></svg> Jangka Hayat</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='gantirosak'}" @click="reportTab='gantirosak'; loadEquipmentRemovalLogs()"><svg class="ic ic-t" aria-hidden="true"><use href="#i-undo"/></svg> Sejarah Ganti/Rosak</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='sementara'}" @click="reportTab='sementara'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Peralatan Sementara</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='lesen'}" @click="reportTab='lesen'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-video"/></svg> Kapasiti Lesen Kamera</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='perbandingan'}" @click="reportTab='perbandingan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-scale"/></svg> Perbandingan Site</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='musim'}" @click="reportTab='musim'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-cloud-sun"/></svg> Corak Musim</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='heatmap'}" @click="reportTab='heatmap'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-calendar"/></svg> Heatmap Pematuhan</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='tempohcustom'}" @click="reportTab='tempohcustom'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-calendar"/></svg> Tempoh Custom</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='vendor'}" @click="reportTab='vendor'; loadRmaRecords()"><svg class="ic ic-t" aria-hidden="true"><use href="#i-factory"/></svg> Prestasi Vendor</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='berulang'}" @click="reportTab='berulang'; loadRmaRecords(); loadEquipmentRemovalLogs()"><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Unit Bermasalah</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='unjuranwaranti'}" @click="reportTab='unjuranwaranti'; loadWarranty(); loadVirWarranty()"><svg class="ic ic-t" aria-hidden="true"><use href="#i-shield"/></svg> Unjuran Waranti</div>
+          <div class="tab" tabindex="0" role="tab" :class="{active:reportTab==='kelengkapan'}" @click="reportTab='kelengkapan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-receipt"/></svg> Kelengkapan Data</div>
         </div>
 
         <!-- Executive summary — always visible action -->
@@ -9888,8 +9982,8 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
         <!-- TAB: INVENTORI PERALATAN -->
         <div v-if="reportTab==='inventori'" class="tab-content-fade">
           <div class="tabs no-print" style="margin-bottom:14px">
-            <div class="tab" :class="{active:inventorySubView==='list'}" @click="inventorySubView='list'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-clipboard"/></svg> Senarai Item</div>
-            <div class="tab" :class="{active:inventorySubView==='ringkasan'}" @click="inventorySubView='ringkasan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-sheet"/></svg> Ringkasan Jumlah (CCTV)</div>
+            <div class="tab" tabindex="0" role="tab" :class="{active:inventorySubView==='list'}" @click="inventorySubView='list'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-clipboard"/></svg> Senarai Item</div>
+            <div class="tab" tabindex="0" role="tab" :class="{active:inventorySubView==='ringkasan'}" @click="inventorySubView='ringkasan'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-chart"/></svg> Ringkasan Jumlah (CCTV)</div>
           </div>
 
           <div v-if="inventorySubView==='list'" class="card">
@@ -10310,8 +10404,8 @@ select.form-control:not([multiple]):not([size]){-webkit-appearance:none;appearan
               </div>
             </div>
             <div class="tabs no-print" style="margin-bottom:14px">
-              <div class="tab" :class="{active:tempEquipView==='aktif'}" @click="tempEquipView='aktif'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Sedang Aktif ({{tempEquipmentReport.length}})</div>
-              <div class="tab" :class="{active:tempEquipView==='sejarah'}" @click="openTempHistory"><svg class="ic ic-t" aria-hidden="true"><use href="#i-file-check"/></svg> Sejarah</div>
+              <div class="tab" tabindex="0" role="tab" :class="{active:tempEquipView==='aktif'}" @click="tempEquipView='aktif'"><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Sedang Aktif ({{tempEquipmentReport.length}})</div>
+              <div class="tab" tabindex="0" role="tab" :class="{active:tempEquipView==='sejarah'}" @click="openTempHistory"><svg class="ic ic-t" aria-hidden="true"><use href="#i-file-check"/></svg> Sejarah</div>
             </div>
             <template v-if="tempEquipView==='aktif'">
             <p class="text-sm text-muted mb-12">Peralatan yang sedang menggunakan unit gantian sementara (🔁 di Urus Peralatan Site), bersama rekod unit asal. <b>{{tempEquipmentReport.length}}</b> unit di <b>{{tempEquipSiteCount}}</b> site. Sebab/catatan dalaman tidak dipaparkan di sini atau dalam export — lihat butang 🔁 pada baris peralatan.</p>
@@ -15928,7 +16022,7 @@ createApp({
             <h2>Jadual Penyelenggaraan Bulanan</h2>
             <p class="sub">${monthName} ${year}${jadualFilterLabel.value ? ' &nbsp;|&nbsp; Tapisan: ' + esc(jadualFilterLabel.value) : ''} &nbsp;|&nbsp; Daya One Resources Sdn Bhd &nbsp;|&nbsp; Dijana: ${new Date().toLocaleDateString('ms-MY')}</p>
           </div>
-          <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+          <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
         </div>
         ${calGrid}
         <div class="section">Senarai Penugasan Team</div>
@@ -16219,11 +16313,38 @@ Teruskan tukar emel?`)) return;
         const st = doc.createElement('style');
         st.textContent = '@page{@bottom-left{content:"Sistem Pengurusan Borang Penyelenggaraan \00b7  Daya One Resources Sdn. Bhd.";font:7.5pt Inter,Arial,sans-serif;color:#8a94a6}'
           + '@bottom-right{content:"Muka surat " counter(page) " / " counter(pages);font:7.5pt Inter,Arial,sans-serif;color:#8a94a6}}'
-          + '.rpt-brand-strip{height:4px;margin:0 0 12px;border-radius:2px;background:linear-gradient(90deg,#003366,#0056b3 45%,#00a35c);-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+          + '.rpt-brand-strip{height:4px;margin:0 0 12px;border-radius:2px;background:linear-gradient(90deg,#003366,#0056b3 45%,#00a35c);-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+          // tidier tables: softly striped rows (cells with their own colour keep it), aligned figures
+          + 'tbody tr:nth-child(even)>td:not([style*="background"]){background-color:#f6f8fb;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+          + 'td,th{font-variant-numeric:tabular-nums}thead th{letter-spacing:.02em}';
         doc.head.appendChild(st);
-        const bar = doc.createElement('div'); bar.className = 'rpt-brand-strip';
-        doc.body.insertBefore(bar, doc.body.firstChild);
+        if(!doc.querySelector('.rc-cover,.cover-page')) { // a full cover page already carries the brand
+          const bar = doc.createElement('div'); bar.className = 'rpt-brand-strip';
+          doc.body.insertBefore(bar, doc.body.firstChild);
+        }
       } catch(e) { /* report prints as before */ }
+    }
+
+    // Cover page in the Laporan Tahunan style for the other big reports.
+    const _RC_CSS = '.rc-cover{position:relative;overflow:hidden;min-height:960px;margin:0 0 26px;padding:52px 52px 44px;border-radius:14px;color:#fff;display:flex;flex-direction:column;'
+      + 'background:radial-gradient(900px 500px at 85% -10%,rgba(0,163,92,.45),transparent 60%),radial-gradient(700px 500px at -10% 110%,rgba(0,86,179,.55),transparent 60%),linear-gradient(150deg,#001226 0%,#002147 55%,#00301f 100%);'
+      + '-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-after:always;break-after:page;font-family:Segoe UI,Arial,sans-serif}'
+      + '.rc-cover .rc-grid{position:absolute;inset:0;opacity:.07;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);background-size:36px 36px}'
+      + '.rc-cover .rc-logos{position:relative;display:flex;gap:14px}.rc-cover .rc-logos img{height:44px;background:#fff;border-radius:10px;padding:6px 12px}'
+      + '.rc-cover .rc-body{position:relative;margin-top:auto}.rc-cover .rc-kicker{font-size:12px;font-weight:700;letter-spacing:.3em;color:#7fe0b0;text-transform:uppercase}'
+      + '.rc-cover .rc-big{font-size:118px;line-height:.95;font-weight:900;letter-spacing:-.03em;margin:10px 0 8px;background:linear-gradient(90deg,#fff,#9fd8ff);-webkit-background-clip:text;background-clip:text;color:transparent}'
+      + '.rc-cover .rc-title{font-size:24px;font-weight:800}.rc-cover .rc-sub{font-size:12.5px;color:#b9cbe0;margin-top:8px}'
+      + '.rc-cover .rc-foot{position:relative;margin-top:40px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16);display:flex;justify-content:space-between;font-size:10px;color:#a8bbd2}'
+      + '@media print{.rc-cover{min-height:265mm;border-radius:0}}';
+    function _withReportCover(html, { kicker, big, title, sub, genDate }) {
+      const cover = `<section class="rc-cover"><div class="rc-grid"></div><div class="rc-logos"><img src="LogoD1.svg" alt="Daya One"><img src="Logo-SPRM.webp" alt="SPRM"></div>`
+        + `<div class="rc-body"><div class="rc-kicker">${esc(kicker)}</div><div class="rc-big">${esc(big)}</div><div class="rc-title">${esc(title)}</div><div class="rc-sub">${esc(sub)}</div></div>`
+        + `<div class="rc-foot"><span>DAYA ONE RESOURCES SDN. BHD.</span><span>${esc(genDate || '')}</span></div></section>`;
+      let out = html.replace('</style>', _RC_CSS + '</style>');
+      const b = out.search(/<body[^>]*>/);
+      if(b < 0) return out;
+      const e = out.indexOf('>', b) + 1;
+      return out.slice(0, e) + cover + out.slice(e);
     }
 
     // Excel/CSV formula injection guard — free-text fields (equipment name/
@@ -16290,7 +16411,7 @@ Teruskan tukar emel?`)) return;
             <h2>Kontrak &amp; SLA — ${currentProject.value==='vir'?'VIR':'CCTV'} SPRM</h2>
             <p>Dijana pada ${new Date().toLocaleString('ms-MY')} &nbsp;|&nbsp; ${list.length} rekod</p>
           </div>
-          <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+          <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
         </div>
         <table><thead><tr><th>#</th><th>Tajuk Kontrak</th><th>No. Kontrak</th><th>Tarikh Mula</th><th>Tarikh Tamat</th><th>Status</th><th>Nota</th></tr></thead>
         <tbody>${tableRows}</tbody></table>
@@ -17201,7 +17322,7 @@ Teruskan tukar emel?`)) return;
             <p style="font-weight:600;color:#333">Daya One Resources Sdn. Bhd. &nbsp;|&nbsp; Suruhanjaya Pencegahan Rasuah Malaysia</p>
           </div>
           <div class="header-side">
-            <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+            <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
             <p class="header-generated">Dijana pada ${new Date().toLocaleString('ms-MY')}<br>${list.length} prinsipal</p>
           </div>
         </div>
@@ -17788,7 +17909,7 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
 .footer{margin-top:18px;padding-top:8px;border-top:1px solid #ddd;font-size:8.5px;color:#aaa;text-align:center}
 @media print{@page{margin:12mm;size:A4}}
 </style></head><body>
-<div class="hdr"><div class="hdr-logos"><img src="LogoD1.svg" alt="Daya One" class="hdr-logo"><img src="Logo-SPRM.svg" alt="SPRM" class="hdr-logo"></div><div class="co">DAYA ONE RESOURCES SDN BHD</div><h1>LOG KES CM</h1><div class="sub">SPRM — ${esc((k.project||'cctv').toUpperCase())} &nbsp;|&nbsp; Dijana: ${genDate}</div></div>
+<div class="hdr"><div class="hdr-logos"><img src="LogoD1.svg" alt="Daya One" class="hdr-logo"><img src="Logo-SPRM.webp" alt="SPRM" class="hdr-logo"></div><div class="co">DAYA ONE RESOURCES SDN BHD</div><h1>LOG KES CM</h1><div class="sub">SPRM — ${esc((k.project||'cctv').toUpperCase())} &nbsp;|&nbsp; Dijana: ${genDate}</div></div>
 <div class="info-grid">
   <div><b>Tajuk Kes:</b> ${esc(k.title)}</div>
   <div><b>Status:</b> ${statusLabel}</div>
@@ -18536,7 +18657,7 @@ tr.late td{background:#fff3e0}
 .footer{margin-top:14px;padding-top:6px;border-top:1px solid #ddd;font-size:8px;color:#aaa;text-align:center}
 @media print{@page{margin:10mm;size:A4 landscape}}
 </style></head><body>
-<div class="hdr"><div class="hdr-logos"><img src="LogoD1.svg" alt="Daya One" class="hdr-logo"><img src="Logo-SPRM.svg" alt="SPRM" class="hdr-logo"></div><div class="co">DAYA ONE RESOURCES SDN BHD</div><h1>REKOD SERVIS &amp; RMA PERALATAN — PROJEK ${projLabel}</h1><div class="sub">Tapisan: ${esc(filterLabel)} · ${list.length} rekod · Dijana ${esc(genDate)}</div></div>
+<div class="hdr"><div class="hdr-logos"><img src="LogoD1.svg" alt="Daya One" class="hdr-logo"><img src="Logo-SPRM.webp" alt="SPRM" class="hdr-logo"></div><div class="co">DAYA ONE RESOURCES SDN BHD</div><h1>REKOD SERVIS &amp; RMA PERALATAN — PROJEK ${projLabel}</h1><div class="sub">Tapisan: ${esc(filterLabel)} · ${list.length} rekod · Dijana ${esc(genDate)}</div></div>
 <table><thead><tr><th>#</th><th>Jenis</th><th>Peralatan</th><th>Site</th><th>Vendor / No. Rujukan</th><th>Masalah / Kerosakan</th><th>Tarikh Hantar / Servis</th><th>Tarikh Pulang</th><th>Hari</th><th>Status / Keputusan</th></tr></thead>
 <tbody>${rows}</tbody></table>
 <div class="footer">Baris berwarna = belum pulang lebih ${RMA_ALERT_DAYS} hari · Dijana automatik oleh Sistem PM-CCTV-SPRM pada ${new Date().toLocaleString('ms-MY')}</div>
@@ -19096,7 +19217,7 @@ tr.late td{background:#fff3e0}
             <p style="font-weight:600;color:#333">Daya One Resources Sdn. Bhd. &nbsp;|&nbsp; Suruhanjaya Pencegahan Rasuah Malaysia</p>
           </div>
           <div class="header-side">
-            <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+            <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
             <p class="header-generated">Dijana pada ${new Date().toLocaleString('ms-MY')}<br>${list.length} rekod</p>
           </div>
         </div>
@@ -21263,6 +21384,11 @@ tr.late td{background:#fff3e0}
     // cursor — a normal bubble-phase document listener is enough and one
     // fewer thing to reason about.
     document.addEventListener('keydown', (e) => {
+      // Menu items, tabs and clickable cards are <div>s: Enter/Space opens
+      // them from the keyboard, the same as a click.
+      if((e.key === 'Enter' || e.key === ' ') && e.target?.matches?.('.nav-item[tabindex],.tab[tabindex],.stat-card-clickable[tabindex],.overdue-item[tabindex]')) {
+        e.preventDefault(); e.target.click(); return;
+      }
       // "?" (not while typing) — the shortcuts panel; Esc closes it.
       if(e.key === 'Escape' && shortcutsOpen.value) { shortcutsOpen.value = false; return; }
       if(e.key === 'Escape' && focusMode.value && !document.querySelector('.modal-bg')) { focusMode.value = false; return; }
@@ -22663,7 +22789,7 @@ tr.late td{background:#fff3e0}
             <h2>Log Audit — Sistem PM CCTV/VIR SPRM</h2>
             <p>Dijana pada ${new Date().toLocaleString('ms-MY')} &nbsp;|&nbsp; ${rows.length} rekod</p>
           </div>
-          <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+          <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
         </div>
         <table><thead><tr><th>Tarikh/Masa</th><th>Pengguna</th><th>Tindakan</th><th>Butiran</th></tr></thead>
         <tbody>${tableRows}</tbody></table>
@@ -23199,7 +23325,11 @@ tr.late td{background:#fff3e0}
       if(on) { clearTimeout(k.h); k.left -= Date.now() - k.t0; }
       else { k.t0 = Date.now(); k.h = setTimeout(() => _toastDrop(t.id), Math.max(500, k.left)); }
     }
+    const _canBuzz = typeof navigator !== 'undefined' && 'vibrate' in navigator && window.matchMedia?.('(pointer:coarse)').matches;
     function showToast(msg, type='success') {
+      // Phones only: a tap for done, a double for an error.
+      // (Not before the first tap: the browser blocks it then and logs a warning.)
+      if(_canBuzz && navigator.userActivation?.hasBeenActive !== false) { try { navigator.vibrate(type === 'error' ? [30, 50, 30] : 12); } catch(e) {} }
       const id = ++_toastIdSeq;
       toasts.push({ id, msg, type });
       _toastArm(id, 3000);
@@ -25119,6 +25249,7 @@ tr.late td{background:#fff3e0}
           // first sync stay quiet).
           const me = authUser.value?.email || '';
           const added = snap.docChanges().filter(c => c.type === 'added' && !c.doc.metadata.hasPendingWrites && (c.doc.data().createdBy || '') !== me);
+          added.forEach(c => { freshIds.add(c.doc.id); setTimeout(() => freshIds.delete(c.doc.id), 4500); });
           if(added.length === 1) {
             const r = added[0].doc.data();
             showToast(`📄 Borang baru diterima: ${r.maintType || 'PM'} — ${r.siteName || '-'}${r.refNo ? ' (' + r.refNo + ')' : ''}`);
@@ -25836,8 +25967,10 @@ Teruskan tukar emel?`)) return;
       const doc = await db.collection('contactPersons').doc(proj).get();
       return _normalizeContactData(doc.exists ? { ...doc.data() } : {});
     }
-    async function loadContactPersons() {
+    async function loadContactPersons(force) {
       const proj = currentProject.value;
+      // Its live listener already keeps the list current (as the other lists).
+      if(!force && _collFresh('contactPersons:' + proj)) return;
       try {
         contactPersons.value = await _fetchContactPersons(proj);
         // Live for the project on screen only (one doc per project) — the
@@ -25845,7 +25978,10 @@ Teruskan tukar emel?`)) return;
         // replace this project's list.
         _stopLive('contactPersons:' + (proj === 'vir' ? 'cctv' : 'vir'));
         _startLive('contactPersons:' + proj, db.collection('contactPersons').doc(proj), d => {
-          if(currentProject.value !== proj) return;
+          // Project switched away: this update is skipped, so the listener
+          // can't count as "live" any more — stop it, and the next load
+          // for this project fetches fresh instead of keeping a stale list.
+          if(currentProject.value !== proj) { _stopLive('contactPersons:' + proj); return; }
           contactPersons.value = _normalizeContactData(d.exists ? { ...d.data() } : {});
         });
       } catch(e) { console.warn('loadContactPersons:', e); }
@@ -26143,7 +26279,7 @@ Teruskan tukar emel?`)) return;
             <h2>Contact Person Pegawai SPRM — ${projLabel}</h2>
             <p class="sub">Daya One Resources Sdn Bhd &nbsp;|&nbsp; Suruhanjaya Pencegahan Rasuah Malaysia</p>
           </div>
-          <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+          <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
         </div>
         ${zoneBlocks}
         <div class="footer"><span>Sistem Pengurusan Borang PM — SPRM</span><span>Contact Person ${projLabel}</span></div>
@@ -26437,7 +26573,8 @@ Teruskan tukar emel?`)) return;
     watch(() => kModal.negeri, () => { if(_kModalLoading) return; kModal.kawasan = ''; kModal.subKawasan = ''; });
     watch(() => kModal.kawasan, () => { if(_kModalLoading) return; kModal.subKawasan = ''; });
 
-    async function loadKontraktorLuar() {
+    async function loadKontraktorLuar(force) {
+      if(!force && _collFresh('kontraktorLuar:cctv') && _collFresh('kontraktorLuar:vir')) return; // live already
       kontraktorLuarLoading.value = true;
       try {
         const [cctvDoc, virDoc] = await Promise.all([
@@ -26605,7 +26742,7 @@ Teruskan tukar emel?`)) return;
             <h2>Senarai Kontraktor/Supplier Luar — ${projLabel}</h2>
             <p class="sub">${kontraktorFilterLabel.value ? 'Tapisan: ' + esc(kontraktorFilterLabel.value) + ' &nbsp;|&nbsp; ' : ''}Daya One Resources Sdn Bhd &nbsp;|&nbsp; Dijana: ${new Date().toLocaleDateString('ms-MY')}</p>
           </div>
-          <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+          <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
         </div>
         <table><thead><tr>
           <th style="width:6%">#</th>${sysCol}<th style="width:${proj==='all'?24:26}%">Nama Kontraktor/Kedai</th><th style="width:${proj==='all'?24:26}%">Skop Kerja/Barang Dijual</th><th style="width:${proj==='all'?22:26}%">Area Service</th><th style="width:14%">No. Telefon</th>
@@ -30109,7 +30246,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       });
       return sorted;
     }
-    function viewRecord(r) { viewPM.value=_sortedRecordCopy(r); currentProject.value=r.project||'cctv'; page.value='pm-view'; }
+    function viewRecord(r) { morphRefId.value = r.id; viewPM.value=_sortedRecordCopy(r); currentProject.value=r.project||'cctv'; page.value='pm-view'; }
     // Nota box on the printed/view page grows with actual content instead
     // of a fixed 15 rows. Exception: when nothing was actually filled in
     // (notaCatatan is empty, or — after _buildNotaCatatan's STATUS section
@@ -31790,7 +31927,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Laporan Penyelenggaraan</title>
 <style>body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:20px}h1{font-size:14px;color:#003366;text-align:center;margin:0}h2{font-size:11px;color:#003366;margin:14px 0 4px;border-left:3px solid #003366;padding-left:6px}.header{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:center;margin-bottom:16px;border-bottom:2px solid #003366;padding-bottom:10px}.header-logo{height:44px;max-width:140px;object-fit:contain;flex-shrink:0}.header-mid{flex:1}.co{font-size:13px;font-weight:800;color:#7A841A}.sub{font-size:10px;color:#555}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.stat{border:1px solid #ccc;border-radius:6px;padding:8px;text-align:center}.stat .n{font-size:18px;font-weight:700}.stat .l{font-size:9px;color:#666}.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.chart-box{border:1px solid #ddd;border-radius:6px;padding:8px}.chart-box img{width:100%}table{width:100%;border-collapse:collapse;margin-top:6px}th{background:#003366;color:#fff;padding:5px;font-size:10px;text-align:left}td{padding:4px 5px;border-bottom:1px solid #eee;font-size:10px}tr:nth-child(even){background:#f9f9f9}.footer{margin-top:14px;font-size:9px;color:#aaa;text-align:center;border-top:1px solid #ddd;padding-top:8px}.nota-hint{font-size:8.5px;color:#999;margin-top:4px}@media print{body{margin:10px}}</style>
 </head><body>
-<div class="header"><img src="LogoD1.svg" alt="Daya One" class="header-logo"><div class="header-mid"><div class="co">DAYA ONE RESOURCES SDN BHD</div><div class="sub">No 29-1 Jalan Equine 9A, Seri Kembangan 43300 Selangor</div><h1 style="margin-top:8px">LAPORAN PENYELENGGARAAN — ${months[0]?months[0].label:''} hingga ${months[months.length-1]?months[months.length-1].label:''}</h1><div class="sub">Projek: ${laporanProject.value==='all'?'Semua':laporanProject.value.toUpperCase()} &nbsp;|&nbsp; Site: ${laporanSite.value==='all'?'Semua':laporanSite.value} &nbsp;|&nbsp; Jana: ${new Date().toLocaleDateString('ms-MY')}</div></div><img src="Logo-SPRM.svg" alt="SPRM" class="header-logo"></div>
+<div class="header"><img src="LogoD1.svg" alt="Daya One" class="header-logo"><div class="header-mid"><div class="co">DAYA ONE RESOURCES SDN BHD</div><div class="sub">No 29-1 Jalan Equine 9A, Seri Kembangan 43300 Selangor</div><h1 style="margin-top:8px">LAPORAN PENYELENGGARAAN — ${months[0]?months[0].label:''} hingga ${months[months.length-1]?months[months.length-1].label:''}</h1><div class="sub">Projek: ${laporanProject.value==='all'?'Semua':laporanProject.value.toUpperCase()} &nbsp;|&nbsp; Site: ${laporanSite.value==='all'?'Semua':laporanSite.value} &nbsp;|&nbsp; Jana: ${new Date().toLocaleDateString('ms-MY')}</div></div><img src="Logo-SPRM.webp" alt="SPRM" class="header-logo"></div>
 <div class="stats"><div class="stat"><div class="n" style="color:#003366">${recs.length}</div><div class="l">Jumlah Rekod</div></div><div class="stat"><div class="n" style="color:#7A841A">${pmCount}</div><div class="l">Rekod PM</div></div><div class="stat"><div class="n" style="color:#b71c1c">${cmCount}</div><div class="l">Rekod CM</div></div><div class="stat"><div class="n" style="color:#4a148c">${siteCount}</div><div class="l">Site Diliputi</div></div></div>
 <div class="charts"><div class="chart-box"><h2>Trend PM vs CM per Bulan</h2>${img1?`<img src="${img1}">`:''}</div><div class="chart-box"><h2>Nisbah PM : CM</h2>${img2?`<img src="${img2}">`:''}</div></div>
 <div class="charts"><div class="chart-box"><h2>Top Site — CM Tertinggi</h2>${img3?`<img src="${img3}">`:''}</div><div class="chart-box"><h2>Peralatan Kerap Gagal</h2>${img4?`<img src="${img4}">`:''}</div></div>
@@ -32158,7 +32295,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     <div class="sub">${monthName.toUpperCase()} ${yr} &nbsp;|&nbsp; ${projLabel.toUpperCase()}</div>
     <div class="sub" style="margin-top:2px">Tarikh Jana: ${genDate}</div>
   </div>
-  <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+  <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
 </div>
 
 <div class="stats-row">
@@ -32221,7 +32358,7 @@ ${allIssues.length > 0 ? `
 
       const w = window.open('', '_blank', 'width=1000,height=750');
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
-      w.document.write(html);
+      w.document.write(_withReportCover(html, { kicker:'Laporan Bulanan', big:monthName, title:'Penyelenggaraan ' + projLabel, sub:monthName + ' ' + yr + ' · Disediakan untuk SPRM', genDate }));
       _brandReportDoc(w.document); w.document.close();
       w.focus();
       const imgs = [...w.document.images];
@@ -32381,7 +32518,7 @@ tr:nth-child(even) td{background:#f9fafc}
 
 <section class="cover-page">
   <div class="cp-grid"></div>
-  <div class="cp-logos"><img src="LogoD1.svg" alt="Daya One"><img src="Logo-SPRM.svg" alt="SPRM"></div>
+  <div class="cp-logos"><img src="LogoD1.svg" alt="Daya One"><img src="Logo-SPRM.webp" alt="SPRM"></div>
   <div class="cp-body">
     <div class="cp-kicker">Laporan Tahunan · Annual Report</div>
     <div class="cp-year">${yr}</div>
@@ -32400,7 +32537,7 @@ tr:nth-child(even) td{background:#f9fafc}
 <div class="cover">
   <div class="cover-logos">
     <img src="LogoD1.svg" alt="Daya One" class="cover-logo">
-    <img src="Logo-SPRM.svg" alt="SPRM" class="cover-logo">
+    <img src="Logo-SPRM.webp" alt="SPRM" class="cover-logo">
   </div>
   <div class="co">DAYA ONE RESOURCES SDN BHD</div>
   <div class="addr">No 29-1 Jalan Equine 9A, Seri Kembangan 43300 Selangor</div>
@@ -32773,7 +32910,7 @@ ${issueHighlights.length?`<div class="section-title">SOROTAN ISU &amp; TINDAKAN 
             <p style="font-weight:600;color:#333">${bySite ? bySiteSubtitle : totalSubtitle} — Daya One Resources Sdn. Bhd. | Suruhanjaya Pencegahan Rasuah Malaysia</p>
           </div>
           <div class="header-side">
-            <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+            <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
             <p class="header-generated">Dijana pada ${new Date().toLocaleString('ms-MY')}<br>${exportTotal} unit ${bySite && inventorySiteFilter.value.length ? 'dipilih' : 'keseluruhan'}</p>
           </div>
         </div>
@@ -33004,7 +33141,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
 .footer{margin-top:18px;padding-top:8px;border-top:1px solid #ddd;font-size:8.5px;color:#aaa;text-align:center}
 @media print{@page{margin:12mm;size:A4}}
 </style></head><body>
-<div class="hdr"><div class="hdr-logos"><img src="LogoD1.svg" alt="Daya One" class="hdr-logo"><img src="Logo-SPRM.svg" alt="SPRM" class="hdr-logo"></div><div class="co">DAYA ONE RESOURCES SDN BHD</div><h1>RINGKASAN EKSEKUTIF PENYELENGGARAAN</h1><div class="sub">SPRM — CCTV &amp; VIR &nbsp;|&nbsp; ${genDate}</div></div>
+<div class="hdr"><div class="hdr-logos"><img src="LogoD1.svg" alt="Daya One" class="hdr-logo"><img src="Logo-SPRM.webp" alt="SPRM" class="hdr-logo"></div><div class="co">DAYA ONE RESOURCES SDN BHD</div><h1>RINGKASAN EKSEKUTIF PENYELENGGARAAN</h1><div class="sub">SPRM — CCTV &amp; VIR &nbsp;|&nbsp; ${genDate}</div></div>
 <div class="narrative">${narrative}</div>
 <div class="kpi-grid">
   <div class="kpi"><div class="n" style="color:${cctvCompliance>=75?'#7A841A':cctvCompliance>=45?'#e65100':'#b71c1c'}">${cctvCompliance}</div><div class="l">Skor CCTV</div></div>
@@ -33022,7 +33159,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
 </body></html>`;
       const w = window.open('','_blank','width=850,height=900');
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
-      w.document.write(html); _brandReportDoc(w.document); w.document.close(); w.focus();
+      w.document.write(_withReportCover(html, { kicker:'Ringkasan Eksekutif', big:String(yr), title:'Status Penyelenggaraan CCTV & VIR', sub:'Sehingga ' + genDate + ' · Disediakan untuk SPRM', genDate })); _brandReportDoc(w.document); w.document.close(); w.focus();
       const imgs = [...w.document.images];
       const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
       await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
@@ -33093,7 +33230,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
 .footer{margin-top:18px;padding-top:8px;border-top:1px solid #ddd;font-size:8.5px;color:#aaa;text-align:center}
 @media print{@page{margin:12mm;size:A4}}
 </style></head><body>
-<div class="hdr"><div class="hdr-logos"><img src="LogoD1.svg" alt="Daya One" class="hdr-logo"><img src="Logo-SPRM.svg" alt="SPRM" class="hdr-logo"></div><div class="co">DAYA ONE RESOURCES SDN BHD</div><h1>LAPORAN SUKU TAHUN</h1><div class="sub">SPRM — CCTV &amp; VIR &nbsp;|&nbsp; ${qLabel} &nbsp;|&nbsp; Dijana: ${genDate}</div></div>
+<div class="hdr"><div class="hdr-logos"><img src="LogoD1.svg" alt="Daya One" class="hdr-logo"><img src="Logo-SPRM.webp" alt="SPRM" class="hdr-logo"></div><div class="co">DAYA ONE RESOURCES SDN BHD</div><h1>LAPORAN SUKU TAHUN</h1><div class="sub">SPRM — CCTV &amp; VIR &nbsp;|&nbsp; ${qLabel} &nbsp;|&nbsp; Dijana: ${genDate}</div></div>
 <div class="kpi-grid">
   <div class="kpi"><div class="n" style="color:#1b5e20">${pmCount}</div><div class="l">Rekod PM</div></div>
   <div class="kpi"><div class="n" style="color:#b71c1c">${cmCount}</div><div class="l">Rekod CM</div></div>
@@ -33110,7 +33247,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
 </body></html>`;
       const w = window.open('','_blank','width=850,height=900');
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
-      w.document.write(html); _brandReportDoc(w.document); w.document.close(); w.focus();
+      w.document.write(_withReportCover(html, { kicker:'Laporan Suku Tahun', big:'S' + (q+1), title:'Penyelenggaraan Sistem CCTV & VIR', sub:qLabel + ' · Disediakan untuk SPRM', genDate })); _brandReportDoc(w.document); w.document.close(); w.focus();
       const imgs = [...w.document.images];
       const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
       await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
@@ -33816,7 +33953,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
             ${tempEquipFilterSite.value ? `<p>Site: ${esc(tempEquipSiteOptions.value.find(o => o.id === tempEquipFilterSite.value)?.label || '')}</p>` : ''}
           </div>
           <div class="header-side">
-            <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+            <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
             <p class="header-generated">Dijana pada ${new Date().toLocaleString('ms-MY')}<br>${list.length} unit · ${tempEquipSiteCount.value} site</p>
           </div>
         </div>
@@ -34171,7 +34308,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
             ${subtitle ? `<p>${esc(subtitle)}</p>` : ''}
           </div>
           <div class="header-side">
-            <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+            <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
             <p class="header-generated">Dijana pada ${new Date().toLocaleString('ms-MY')}${countLabel ? '<br>' + esc(countLabel) : ''}</p>
           </div>
         </div>
@@ -34227,7 +34364,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
             <p>${tempHistStats.value.aktif} aktif · ${tempHistStats.value.dipulihkan} dipulihkan · ${tempHistStats.value.kekal} dijadikan kekal${tempHistStats.value.avgDays !== null ? ` · purata tempoh ${tempHistStats.value.avgDays} hari` : ''}</p>
           </div>
           <div class="header-side">
-            <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+            <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
             <p class="header-generated">Dijana pada ${new Date().toLocaleString('ms-MY')}<br>${list.length} rekod</p>
           </div>
         </div>
@@ -34351,7 +34488,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
             <p style="font-weight:600;color:#333">Daya One Resources Sdn. Bhd. &nbsp;|&nbsp; Suruhanjaya Pencegahan Rasuah Malaysia</p>
           </div>
           <div class="header-side">
-            <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+            <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
             <p class="header-generated">Dijana pada ${new Date().toLocaleString('ms-MY')}<br>${t.nvrs} NVR · ${t.sites} site · baki ${t.left} lesen</p>
           </div>
         </div>
@@ -34520,7 +34657,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
             <p style="font-weight:600;color:#333">Daya One Resources Sdn. Bhd. &nbsp;|&nbsp; Suruhanjaya Pencegahan Rasuah Malaysia</p>
           </div>
           <div class="header-side">
-            <img src="Logo-SPRM.svg" alt="SPRM" class="header-logo">
+            <img src="Logo-SPRM.webp" alt="SPRM" class="header-logo">
             <p class="header-generated">Dijana pada ${new Date().toLocaleString('ms-MY')}<br>${list.length} baris</p>
           </div>
         </div>
@@ -34840,6 +34977,19 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       frame();
     }
     watch([authUser, authChecking], () => nextTick(() => setTimeout(_startLoginParticles, 60)), { immediate:true });
+
+    // Ref no. that "flies" between Rekod Borang and the record page (same idea
+    // as morphSiteId): only that one row carries the transition name.
+    const morphRefId = ref(null);
+    watch(page, v => { if(v !== 'pm-list' && v !== 'pm-view') morphRefId.value = null; });
+    // Borang that just arrived from someone else — their row glows once.
+    const freshIds = reactive(new Set());
+    // Login backdrop by time of day (subuh / pagi / petang / malam).
+    const loginTod = computed(() => {
+      void syncNow.value;
+      const h = new Date().getHours();
+      return h >= 5 && h < 8 ? 'subuh' : h < 12 && h >= 8 ? 'pagi' : h >= 12 && h < 19 ? 'petang' : 'malam';
+    });
 
     // Dashboard greeting — time of day and how much needs attention today.
     const dashGreeting = computed(() => {
@@ -35604,7 +35754,9 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         el.classList.toggle('sf-r', max > 2 && el.scrollLeft < max - 2);
       };
       let _sfRaf = 0;
-      const _scanScrollFades = () => { cancelAnimationFrame(_sfRaf); _sfRaf = requestAnimationFrame(() => document.querySelectorAll('.tbl-wrap').forEach(_updateScrollFade)); };
+      // Debounced: the observer below fires on every DOM change, and each scan
+      // reads layout (scrollWidth) — once things settle is enough.
+      const _scanScrollFades = () => { clearTimeout(_sfRaf); _sfRaf = setTimeout(() => document.querySelectorAll('.tbl-wrap').forEach(_updateScrollFade), 150); };
       document.addEventListener('scroll', e => { if(e.target?.classList?.contains('tbl-wrap')) _updateScrollFade(e.target); }, true);
       window.addEventListener('resize', _scanScrollFades, { passive:true });
       const _appEl = document.getElementById('app');
@@ -35869,6 +36021,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       pageCrumb, calSchoolLabel, dashSpark, sparkPoints,
       sidebarCollapsed, toggleSidebarCollapsed, avatarStyle, avatarInitials, SEARCH_GROUP_LABEL, listLoading,
       dashGreeting, siteHover, siteHoverInfo, shortcutsOpen, ACCENTS, accent, setAccent,
+      morphRefId, freshIds, loginTod,
       sitePassport, activityHeat, activityTicker, festiveTheme, festivePreview, APP_VERSION, sysStatusText, focusMode, themePref, setThemePref, toastHold,
       navProject, navAlertCount, mobileSearchOpen, mobileMoreOpen, toggleMobileSearch, pmAdvFilterOpen, pmAdvFilterCount,
       pmSignerOptions, pickPmSigner, cpSuggest, cpSuggestPicked, openCpSuggestions, applyCpSuggestions,
