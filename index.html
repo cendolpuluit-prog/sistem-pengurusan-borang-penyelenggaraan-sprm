@@ -2770,6 +2770,15 @@ html[data-festive="merdeka"] .topbar{box-shadow:inset 0 -3px 0 #1e3a8a}
 @keyframes btnSheen{from{background-position:120% 0}to{background-position:-120% 0}}
 .btn-glow:disabled::before{display:none}
 @media(prefers-reduced-motion:reduce){.btn-glow::before{animation:none;display:none}}
+/* Dashboard cards below the fold aren't laid out or painted until they near
+   the screen. (Not "Perlu Perhatian": its gradient border sits outside the
+   box and this would clip it. None of these cards hold popups or fixed
+   elements, which the containment would also clip.) */
+.content[data-page="dashboard"] .page-view>.card:not(.card-featured){content-visibility:auto;contain-intrinsic-size:auto 420px}
+@media print{.content[data-page="dashboard"] .page-view>.card{content-visibility:visible}}
+/* Scrolling to the end of a modal, menu or the sidebar no longer carries on
+   into the page behind it. */
+.modal,.modal [style*="overflow-y"],.modal [style*="overflow:auto"],.dropdown-panel,.sidebar-nav,.welcome-popup-card,.welcome-popup-bg,.warr-bulk-list{overscroll-behavior:contain}
 /* Focus mode */
 .focus-bar{display:flex;justify-content:flex-end;margin-bottom:8px}
 .focus-bar .ic{width:14px;height:14px}
@@ -21387,7 +21396,12 @@ tr.late td{background:#fff3e0}
       // Menu items, tabs and clickable cards are <div>s: Enter/Space opens
       // them from the keyboard, the same as a click.
       if((e.key === 'Enter' || e.key === ' ') && e.target?.matches?.('.nav-item[tabindex],.tab[tabindex],.stat-card-clickable[tabindex],.overdue-item[tabindex]')) {
-        e.preventDefault(); e.target.click(); return;
+        e.preventDefault();
+        // Tab can still reach the menu behind an open modal/popup — opening a
+        // page from there would leave the modal sitting over the wrong page.
+        const overlayOpen = [...document.querySelectorAll('.modal-bg,.welcome-popup-bg')].some(el => el.getClientRects().length);
+        if(overlayOpen && !e.target.closest('.modal-bg,.welcome-popup-bg')) return;
+        e.target.click(); return;
       }
       // "?" (not while typing) — the shortcuts panel; Esc closes it.
       if(e.key === 'Escape' && shortcutsOpen.value) { shortcutsOpen.value = false; return; }
@@ -35766,7 +35780,10 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       let _spRaf = 0;
       const _setScrollProgress = () => { cancelAnimationFrame(_spRaf); _spRaf = requestAnimationFrame(() => {
         const max = document.documentElement.scrollHeight - window.innerHeight;
-        document.documentElement.style.setProperty('--scroll-p', max > 40 ? Math.min(1, window.scrollY / max).toFixed(4) : '0');
+        // On the bar itself, not <html>: a custom property on the root is
+        // inherited by every element, so each scroll frame restyled the
+        // whole page (~6–10ms on desktop, far more on phones).
+        document.querySelector('.scroll-progress')?.style.setProperty('--scroll-p', max > 40 ? Math.min(1, window.scrollY / max).toFixed(4) : '0');
       }); };
       window.addEventListener('scroll', _setScrollProgress, { passive:true });
       window.addEventListener('resize', _setScrollProgress, { passive:true });
