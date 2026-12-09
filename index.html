@@ -3068,6 +3068,34 @@ tr:has(.st-pill .bad.on) > td:first-child{box-shadow:inset 3px 0 0 #e53935}
 .dark-mode .cal-cell.drop-over{background:#13233a!important}
 /* headings break into balanced lines */
 .card-title,.empty,.warranty-site-header,.warranty-vendor-header,h2,h3,h4{text-wrap:balance}
+
+/* ── Laporan › Analisis Masalah & Tindakan ─────────────────────────────── */
+.nota-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.nota-tools .form-control{font-size:.82rem}
+.nota-site-pick{position:relative}
+.nota-site-btn{width:auto;min-width:180px;max-width:280px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nota-site-btn.active{border-color:#003366;color:#003366;font-weight:600}
+.nota-site-panel{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:310px;max-width:86vw;background:#fff;border:1px solid #d6dde8;border-radius:12px;box-shadow:0 12px 32px rgba(0,30,70,.18);padding:10px;animation:dropdownPanelIn .16s cubic-bezier(.22,1,.36,1) both}
+.nota-site-actions{display:flex;justify-content:space-between;align-items:center;font-size:.76rem;margin:8px 2px 2px}
+.nota-site-list{max-height:260px;overflow:auto;margin-top:4px;overscroll-behavior:contain}
+.nota-site-list label{display:flex;align-items:center;gap:8px;padding:6px;border-radius:7px;font-size:.82rem;cursor:pointer;margin:0}
+.nota-site-list label:hover{background:#f3f6fa}
+.nota-site-list input{width:auto;margin:0}
+.nota-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.nota-rate{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:700;color:#1b5e20}
+.nota-rate-bar{width:110px;height:7px;border-radius:5px;background:#e9edf2;overflow:hidden}
+.nota-rate-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#66bb6a,#1b5e20);transition:width .45s cubic-bezier(.22,1,.36,1)}
+.ns-pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.72rem;font-weight:700;white-space:nowrap}
+.ns-ok{background:#e8f5e9;color:#1b5e20}.ns-bad{background:#ffebee;color:#b71c1c}.ns-pend{background:#fff8e1;color:#e65100}.ns-other{background:#e3f2fd;color:#0d47a1}.ns-none{background:#f1f3f5;color:#777}
+.nota-row{cursor:pointer}
+.nota-row:hover > td,.nota-row:focus-visible > td{background:#f5f9ff}
+.nota-row:focus-visible{outline:2px solid #1f6feb;outline-offset:-2px}
+.dark-mode .nota-site-btn.active{border-color:#58a6ff;color:#9cc7ff}
+.dark-mode .nota-site-panel{background:#161b22;border-color:#30363d;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.dark-mode .nota-site-list label:hover{background:#1c232d}
+.dark-mode .nota-rate{color:#7ee2a8}.dark-mode .nota-rate-bar{background:#21262d}
+.dark-mode .ns-ok{background:rgba(46,160,67,.18);color:#7ee2a8}.dark-mode .ns-bad{background:rgba(248,81,73,.18);color:#ff8a80}.dark-mode .ns-pend{background:rgba(210,153,34,.18);color:#e3b341}.dark-mode .ns-other{background:rgba(88,166,255,.15);color:#9cc7ff}.dark-mode .ns-none{background:#21262d;color:#8b949e}
+.dark-mode .nota-row:hover > td,.dark-mode .nota-row:focus-visible > td{background:#1c232d}
 </style>
 </head>
 <body>
@@ -9879,17 +9907,44 @@ tr:has(.st-pill .bad.on) > td:first-child{box-shadow:inset 3px 0 0 #e53935}
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
             <div>
               <div style="font-weight:700;font-size:.95rem;color:#003366">🔍 Analisis Masalah &amp; Tindakan</div>
-              <div style="font-size:.75rem;color:#888;margin-top:2px">Data diekstrak daripada medan <em>Nota/Catatan Tambahan</em> dalam setiap borang</div>
+              <div style="font-size:.75rem;color:#888;margin-top:2px">Data diekstrak daripada medan <em>Nota/Catatan Tambahan</em> (PM &amp; CM) — klik baris untuk buka borang</div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <input class="form-control" style="width:220px;font-size:.82rem" placeholder="🔎 Cari masalah, tindakan, site..." v-model="laporanNotaSearch">
-              <select class="form-control" style="width:auto;min-width:160px;font-size:.82rem" v-model="laporanNotaStatus">
-                <option value="all">Semua Status</option>
-                <option value="selesai">Selesai</option>
-                <option value="pending">Pending</option>
-                <option value="dalam">Dalam Proses</option>
-              </select>
+            <div v-if="['superadmin','admin'].includes(authProfile?.role) && laporanNotaItems.length" class="flex gap-8 no-print">
+              <button :disabled="loading" class="btn btn-outline btn-sm" @click="exportNotaExcel"><svg class="ic ic-t" aria-hidden="true"><use href="#i-download"/></svg> Excel</button>
+              <button :disabled="loading" class="btn btn-sm" style="background:#003366;color:#fff" @click="exportNotaPdf"><svg class="ic ic-t" aria-hidden="true"><use href="#i-printer"/></svg> PDF</button>
             </div>
+          </div>
+          <div class="nota-tools no-print">
+            <input class="form-control" style="width:240px" placeholder="🔎 Cari masalah, tindakan, site, no. rujukan..." v-model="laporanNotaSearch" aria-label="Cari dalam analisis masalah">
+            <select class="form-control" style="width:auto;min-width:130px" v-model="laporanNotaJenis" aria-label="Tapis ikut jenis">
+              <option value="all">Jenis: Semua</option>
+              <option value="PM">Jenis: PM</option>
+              <option value="CM">Jenis: CM</option>
+            </select>
+            <div class="nota-site-pick">
+              <button type="button" class="form-control nota-site-btn" :class="{active: laporanNotaSites.length}" @click="laporanNotaSitePickOpen=!laporanNotaSitePickOpen" :aria-expanded="laporanNotaSitePickOpen" aria-haspopup="true">📍 {{laporanNotaSiteLabel}} <span style="opacity:.6">▾</span></button>
+              <div v-if="laporanNotaSitePickOpen" class="nota-site-panel">
+                <input class="form-control" v-model="laporanNotaSiteQ" placeholder="Cari site..." aria-label="Cari site">
+                <div class="nota-site-actions">
+                  <span class="text-muted">{{laporanNotaSites.length ? laporanNotaSites.length + ' site dipilih' : 'Semua site'}}</span>
+                  <a v-if="laporanNotaSites.length" href="#" @click.prevent="laporanNotaSites=[]">✕ Kosongkan</a>
+                </div>
+                <div class="nota-site-list">
+                  <label v-for="o in laporanNotaSiteOptionsShown" :key="o.id">
+                    <input type="checkbox" :value="o.id" v-model="laporanNotaSites">
+                    <span :class="['proj-badge', o.project==='vir'?'proj-vir':'proj-cctv']" style="font-size:.62rem;padding:1px 6px">{{o.project==='vir'?'VIR':'CCTV'}}</span>
+                    <span style="flex:1">{{o.name}}</span>
+                    <span class="text-muted">{{o.n}}</span>
+                  </label>
+                  <div v-if="!laporanNotaSiteOptionsShown.length" class="text-sm text-muted" style="padding:8px">Tiada site sepadan.</div>
+                </div>
+              </div>
+            </div>
+            <span v-for="id in laporanNotaSites" :key="'ns'+id" class="filter-chip">{{laporanNotaSiteName(id)}} <button type="button" @click="laporanNotaSites=laporanNotaSites.filter(x=>x!==id)" :aria-label="'Buang ' + laporanNotaSiteName(id)">✕</button></span>
+          </div>
+          <div v-if="laporanNotaCounts.all" class="nota-chips no-print" role="group" aria-label="Tapis ikut status">
+            <button v-for="k in laporanNotaStatusChips" :key="k" type="button" class="vendor-chip" :class="{active: laporanNotaStatus===k}" :aria-pressed="laporanNotaStatus===k" @click="laporanNotaStatus=k">{{k==='all' ? 'Semua' : NOTA_STATUS_META[k].label}} <span class="vendor-chip-n">{{laporanNotaCounts[k]}}</span></button>
+            <span v-if="laporanNotaDonePct!==null" class="nota-rate" :title="'Selesai ÷ (Selesai + Tidak Selesai) — '+laporanNotaCounts.selesai+' daripada '+(laporanNotaCounts.selesai+laporanNotaCounts.tidak)"><span class="nota-rate-bar"><i :style="{width: laporanNotaDonePct + '%'}"></i></span>{{laporanNotaDonePct}}% selesai</span>
           </div>
 
           <div v-if="laporanNotaItems.length" class="tbl-wrap">
@@ -9897,6 +9952,7 @@ tr:has(.st-pill .bad.on) > td:first-child{box-shadow:inset 3px 0 0 #e53935}
               <thead>
                 <tr>
                   <th>#</th>
+                  <th>No. Rujukan</th>
                   <th>Site</th>
                   <th>Bilik</th>
                   <th style="width:60px;text-align:center">Projek</th>
@@ -9908,17 +9964,18 @@ tr:has(.st-pill .bad.on) > td:first-child{box-shadow:inset 3px 0 0 #e53935}
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(row,i) in laporanNotaItemsPaged" :key="i">
+                <tr v-for="(row,i) in laporanNotaItemsPaged" :key="row.key" class="nota-row" tabindex="0" @click="openNotaRow(row)" @keydown.enter="openNotaRow(row)" :title="'Buka borang ' + (row.refNo||'')">
                   <td style="color:#999;font-size:.8rem">{{(laporanNotaPage-1)*LAPORAN_PAGE_SIZE + i + 1}}</td>
+                  <td class="mono-data" style="font-size:.78rem;white-space:nowrap">{{row.refNo}}</td>
                   <td style="font-size:.82rem">{{row.siteName}}</td>
                   <td style="font-size:.82rem">{{row.virRoomNo||'—'}}</td>
                   <td style="text-align:center"><span :class="['proj-badge', row.project==='vir'?'proj-vir':'proj-cctv']" style="font-size:.68rem;padding:2px 7px">{{row.project==='vir'?'VIR':'CCTV'}}</span></td>
                   <td style="font-size:.82rem;white-space:nowrap">{{fmtDateLoose(row.visitDate)}}</td>
                   <td><span :style="'padding:2px 7px;border-radius:4px;font-size:.72rem;font-weight:700;background:'+(row.maintType==='CM'?'#ffebee':'#e8f5e9')+';color:'+(row.maintType==='CM'?'#b71c1c':'#1b5e20')">{{row.maintType}}</span></td>
-                  <td style="font-size:.82rem;color:#333">{{row.masalah||'—'}}</td>
+                  <td style="font-size:.82rem;color:#333"><span v-if="row.isPending" class="ns-pill ns-pend" style="margin-right:4px">Perkara Pending</span>{{row.masalah||'—'}}</td>
                   <td style="font-size:.82rem;color:#333">{{row.tindakan||'—'}}</td>
                   <td>
-                    <span v-if="row.status" :style="'padding:2px 8px;border-radius:10px;font-size:.72rem;font-weight:700;background:'+(/selesai/i.test(row.status)?'#e8f5e9':/pending/i.test(row.status)?'#fff8e1':'#e3f2fd')+';color:'+(/selesai/i.test(row.status)?'#1b5e20':/pending/i.test(row.status)?'#e65100':'#0d47a1')">{{row.status}}</span>
+                    <span v-if="row.status" :class="['ns-pill', NOTA_STATUS_META[row.kind].cls]">{{row.status}}</span>
                     <span v-else style="color:#ccc;font-size:.8rem">—</span>
                   </td>
                 </tr>
@@ -9933,12 +9990,14 @@ tr:has(.st-pill .bad.on) > td:first-child{box-shadow:inset 3px 0 0 #e53935}
               <button class="btn btn-outline btn-sm" :disabled="laporanNotaPage===laporanNotaPageCount" @click="laporanNotaGoToPage(laporanNotaPage+1)">Seterus ›</button>
             </div>
           </div>
-          <div v-else style="padding:24px;text-align:center;color:#aaa;font-size:.85rem">
+          <!-- v-if, not v-else: the v-else hung off the pagination row above, so
+               "no data" showed under a full one-page table too -->
+          <div v-if="!laporanNotaItems.length" style="padding:24px;text-align:center;color:#aaa;font-size:.85rem">
             <div style="font-size:2rem;margin-bottom:8px">📭</div>
             <div v-if="!laporanFiltered.length">Tiada rekod dalam tempoh/filter ini.</div>
-            <div v-else-if="laporanNotaSearch||laporanNotaStatus!=='all'">Tiada hasil carian. Cuba ubah kata kunci atau filter status.</div>
+            <div v-else-if="laporanNotaFiltering">Tiada hasil untuk carian/penapis ini. <a href="#" @click.prevent="resetNotaFilters">Kosongkan penapis</a></div>
             <div v-else>Tiada rekod dalam tempoh ini yang mengandungi format MASALAH / TINDAKAN / STATUS dalam nota.</div>
-            <div style="margin-top:8px;font-size:.78rem;color:#bbb">Format dalam Nota Catatan: <code>MASALAH: [hurai] TINDAKAN: [tindakan] STATUS: [selesai/pending]</code></div>
+            <div style="margin-top:8px;font-size:.78rem;color:#bbb">Format dalam Nota Catatan: <code>MASALAH: [hurai] TINDAKAN: [tindakan] STATUS: [SELESAI/TIDAK SELESAI]</code></div>
           </div>
         </div>
 
@@ -32516,9 +32575,8 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const rowsHtml = recs.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.refNo||'—')}</td><td>${esc(r.siteName||'—')}</td><td>${esc(r.virRoomNo||'—')}</td><td>${esc(r.visitDate?fmtDateDash(r.visitDate):(r.month?MONTHS[r.month-1]+' '+r.year:'—'))}</td><td>${esc(r.maintType||'PM')}</td><td>${esc((r.project||'cctv').toUpperCase())}</td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:#aaa">Tiada rekod</td></tr>';
       const notaRows = laporanNotaItems.value;
       const notaHtml = notaRows.length ? notaRows.map((row,i)=>{
-        const stBg = /selesai/i.test(row.status)?'#F4F7DC':/pending/i.test(row.status)?'#fff8e1':'#e3f2fd';
-        const stColor = /selesai/i.test(row.status)?'#7A841A':/pending/i.test(row.status)?'#e65100':'#0d47a1';
-        return `<tr><td>${i+1}</td><td>${esc(row.siteName)}</td><td>${esc(row.virRoomNo||'—')}</td><td>${esc(fmtDateLoose(row.visitDate))}</td><td style="color:${row.maintType==='CM'?'#b71c1c':'#7A841A'};font-weight:700">${esc(row.maintType)}</td><td>${esc(row.masalah||'—')}</td><td>${esc(row.tindakan||'—')}</td><td><span style="background:${stBg};color:${stColor};padding:1px 6px;border-radius:8px;font-size:9px;font-weight:700">${esc(row.status||'—')}</span></td></tr>`;
+        const { bg: stBg, fg: stColor } = _notaPrintColors(row.status, '#e3f2fd', '#0d47a1');
+        return `<tr><td>${i+1}</td><td>${esc(row.siteName)}</td><td>${esc(row.virRoomNo||'—')}</td><td>${esc(fmtDateLoose(row.visitDate))}</td><td style="color:${row.maintType==='CM'?'#b71c1c':'#7A841A'};font-weight:700">${esc(row.maintType)}</td><td>${row.isPending ? '<b style="color:#e65100">[Perkara Pending]</b> ' : ''}${esc(row.masalah||'—')}</td><td>${esc(row.tindakan||'—')}</td><td><span style="background:${stBg};color:${stColor};padding:1px 6px;border-radius:8px;font-size:9px;font-weight:700">${esc(row.status||'—')}</span></td></tr>`;
       }).join('') : '<tr><td colspan="8" style="text-align:center;color:#aaa;padding:12px">Tiada data nota yang mengandungi format MASALAH/TINDAKAN/STATUS</td></tr>';
       const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Laporan Penyelenggaraan</title>
 <style>body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:20px}h1{font-size:14px;color:#003366;text-align:center;margin:0}h2{font-size:11px;color:#003366;margin:14px 0 4px;border-left:3px solid #003366;padding-left:6px}.header{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:center;margin-bottom:16px;border-bottom:2px solid #003366;padding-bottom:10px}.header-logo{height:44px;max-width:140px;object-fit:contain;flex-shrink:0}.header-mid{flex:1}.co{font-size:13px;font-weight:800;color:#7A841A}.sub{font-size:10px;color:#555}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.stat{border:1px solid #ccc;border-radius:6px;padding:8px;text-align:center}.stat .n{font-size:18px;font-weight:700}.stat .l{font-size:9px;color:#666}.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.chart-box{border:1px solid #ddd;border-radius:6px;padding:8px}.chart-box img{width:100%}table{width:100%;border-collapse:collapse;margin-top:6px}th{background:#003366;color:#fff;padding:5px;font-size:10px;text-align:left}td{padding:4px 5px;border-bottom:1px solid #eee;font-size:10px}tr:nth-child(even){background:#f9f9f9}.footer{margin-top:14px;font-size:9px;color:#aaa;text-align:center;border-top:1px solid #ddd;padding-top:8px}.nota-hint{font-size:8.5px;color:#999;margin-top:4px}@media print{body{margin:10px}}</style>
@@ -32542,7 +32600,37 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
 
     // ── Laporan: Nota Parser ──
     const laporanNotaSearch = ref('');
-    const laporanNotaStatus = ref('all');
+    const laporanNotaStatus = ref('all'); // all | selesai | tidak | pending | lain | none
+    const laporanNotaJenis = ref('all');  // all | PM | CM
+    const laporanNotaSites = ref([]);     // [] = every site (on top of the page's own Site filter)
+    const laporanNotaSitePickOpen = ref(false);
+    const laporanNotaSiteQ = ref('');
+    // An issue's status as a bucket. The borang offers SELESAI / TIDAK SELESAI
+    // only — and "TIDAK SELESAI" contains "selesai", so the old /selesai/
+    // test filed every unresolved issue as resolved (green on screen and in
+    // the PDF, and under the "Selesai" filter). Older free-typed notes may
+    // say anything; those keep their own text, bucketed as best we can.
+    function notaStatusKind(st) {
+      const t = String(st || '').trim().toLowerCase();
+      if(!t) return 'none';
+      if(/\b(tidak|belum)\s*selesai\b/.test(t)) return 'tidak';
+      if(/pending|tertunggak|menunggu|tunggu/.test(t)) return 'pending';
+      if(/\bselesai\b|\bsiap\b|\bdone\b/.test(t)) return 'selesai';
+      return 'lain';
+    }
+    // Printed reports' status colours (their own lime for "done").
+    function _notaPrintColors(st, otherBg, otherFg) {
+      const k = notaStatusKind(st);
+      return k === 'selesai' ? { bg:'#F4F7DC', fg:'#7A841A' } : k === 'tidak' ? { bg:'#ffebee', fg:'#b71c1c' }
+        : k === 'pending' ? { bg:'#fff8e1', fg:'#e65100' } : { bg:otherBg, fg:otherFg };
+    }
+    const NOTA_STATUS_META = {
+      selesai:{ label:'✅ Selesai', cls:'ns-ok', bg:'#e8f5e9', fg:'#1b5e20' },
+      tidak:{ label:'❌ Tidak Selesai', cls:'ns-bad', bg:'#ffebee', fg:'#b71c1c' },
+      pending:{ label:'⏳ Pending', cls:'ns-pend', bg:'#fff8e1', fg:'#e65100' },
+      lain:{ label:'Lain-lain', cls:'ns-other', bg:'#e3f2fd', fg:'#0d47a1' },
+      none:{ label:'Tiada status', cls:'ns-none', bg:'#f1f3f5', fg:'#777' },
+    };
 
     function _parseNota(nota) {
       if(!nota || !nota.trim()) return [];
@@ -32712,25 +32800,129 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     const laporanNotaItemsRaw = computed(() => {
       const rows = [];
       laporanFiltered.value.forEach(r => {
-        const parsed = _getNotaItems(r);
-        parsed.forEach(p => {
-          rows.push({ siteId:r.siteId, siteName:r.siteName||'—', virRoomNo:r.virRoomNo||'', visitDate:r.visitDate?fmtDateDash(r.visitDate):(r.month?MONTHS[r.month-1]+' '+r.year:'—'), maintType:r.maintType||'PM', refNo:r.refNo||'—', project:r.project||'cctv', masalah:p.masalah, tindakan:p.tindakan, status:p.status });
+        const base = { recId:r.id, siteId:r.siteId, siteName:r.siteName||'—', virRoomNo:r.virRoomNo||'', visitDate:r.visitDate?fmtDateDash(r.visitDate):(r.month?MONTHS[r.month-1]+' '+r.year:'—'), maintType:r.maintType||'PM', refNo:r.refNo||'—', project:r.project||'cctv' };
+        _getNotaItems(r).forEach((p, j) => {
+          rows.push({ ...base, key:r.id+'|'+j, masalah:p.masalah, tindakan:p.tindakan, status:p.status, kind:notaStatusKind(p.status) });
+        });
+        // The borang's "Perkara Pending" list — outstanding work that was
+        // never shown here before.
+        (r.notaStruct ? (r.notaStruct.pending || []) : _parsePending(r.notaCatatan)).forEach((t, j) => {
+          if(String(t || '').trim()) rows.push({ ...base, key:r.id+'|p'+j, masalah:String(t).trim(), tindakan:'', status:'PENDING', kind:'pending', isPending:true });
         });
       });
       return rows;
     });
-    const laporanNotaItems = computed(() => {
+    // Everything but the status — the status chips count from this.
+    const _laporanNotaBase = computed(() => {
       const kw = laporanNotaSearch.value.toLowerCase().trim();
-      const stFil = laporanNotaStatus.value.toLowerCase();
+      const jenis = laporanNotaJenis.value, sites = new Set(laporanNotaSites.value);
       return laporanNotaItemsRaw.value.filter(row => {
-        if(stFil !== 'all' && !row.status.toLowerCase().includes(stFil)) return false;
-        if(kw) {
-          const hay = (row.masalah+' '+row.tindakan+' '+row.status+' '+row.siteName).toLowerCase();
-          if(!hay.includes(kw)) return false;
-        }
+        if(jenis !== 'all' && row.maintType !== jenis) return false;
+        if(sites.size && !sites.has(row.siteId)) return false;
+        if(kw && ![row.masalah, row.tindakan, row.status, row.siteName, row.refNo, row.virRoomNo].join(' ').toLowerCase().includes(kw)) return false;
         return true;
       });
     });
+    const laporanNotaCounts = computed(() => {
+      const c = { all:0, selesai:0, tidak:0, pending:0, lain:0, none:0 };
+      _laporanNotaBase.value.forEach(r => { c.all++; c[r.kind]++; });
+      return c;
+    });
+    // Semua, Selesai and Tidak Selesai always; the rest only when present.
+    const laporanNotaStatusChips = computed(() => ['all','selesai','tidak','pending','lain','none'].filter(k => k === 'all' || k === 'selesai' || k === 'tidak' || laporanNotaCounts.value[k] || laporanNotaStatus.value === k));
+    // Of the issues with a verdict (Selesai / Tidak Selesai) — pending work isn't one.
+    const laporanNotaDonePct = computed(() => {
+      const c = laporanNotaCounts.value, judged = c.selesai + c.tidak;
+      return judged ? Math.round(c.selesai / judged * 100) : null;
+    });
+    const laporanNotaItems = computed(() => {
+      const st = laporanNotaStatus.value;
+      return st === 'all' ? _laporanNotaBase.value : _laporanNotaBase.value.filter(r => r.kind === st);
+    });
+    const laporanNotaFiltering = computed(() => !!laporanNotaSearch.value.trim() || laporanNotaStatus.value !== 'all' || laporanNotaJenis.value !== 'all' || laporanNotaSites.value.length > 0);
+    function resetNotaFilters() { laporanNotaSearch.value = ''; laporanNotaStatus.value = 'all'; laporanNotaJenis.value = 'all'; laporanNotaSites.value = []; }
+    // Site picker: the sites that have issues in the current period/project.
+    const laporanNotaSiteOptions = computed(() => {
+      const m = new Map();
+      laporanNotaItemsRaw.value.forEach(r => {
+        const o = m.get(r.siteId) || { id:r.siteId, name:r.siteName, project:r.project, n:0 };
+        o.n++; m.set(r.siteId, o);
+      });
+      return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+    });
+    const laporanNotaSiteOptionsShown = computed(() => {
+      const q = laporanNotaSiteQ.value.trim().toLowerCase();
+      return q ? laporanNotaSiteOptions.value.filter(o => o.name.toLowerCase().includes(q)) : laporanNotaSiteOptions.value;
+    });
+    function laporanNotaSiteName(id) { return laporanNotaSiteOptions.value.find(o => o.id === id)?.name || [...SITES, ...VIR_SITES].find(s => s.id === id)?.name || id; }
+    const laporanNotaSiteLabel = computed(() => {
+      const n = laporanNotaSites.value.length;
+      return !n ? 'Site: Semua' : n === 1 ? laporanNotaSiteName(laporanNotaSites.value[0]) : n + ' site dipilih';
+    });
+    // A picked site with no issues left in a new period/project would hide
+    // everything with no visible reason — drop it.
+    watch(laporanNotaSiteOptions, opts => {
+      const have = new Set(opts.map(o => o.id));
+      if(laporanNotaSites.value.some(id => !have.has(id))) laporanNotaSites.value = laporanNotaSites.value.filter(id => have.has(id));
+    });
+    document.addEventListener('click', e => { if(laporanNotaSitePickOpen.value && !e.composedPath().some(el => el.classList?.contains('nota-site-pick'))) laporanNotaSitePickOpen.value = false; });
+    document.addEventListener('keydown', e => { if(e.key === 'Escape' && laporanNotaSitePickOpen.value) laporanNotaSitePickOpen.value = false; });
+    function openNotaRow(row) {
+      const rec = pmRecords.value.find(x => x.id === row.recId);
+      if(rec) viewRecord(rec); else showToast('Borang ini tidak dijumpai — mungkin telah dipadam.', 'error');
+    }
+    // Exports: exactly what the table shows (every page, every filter).
+    function _notaFilterText() {
+      const site = laporanSite.value !== 'all' ? laporanNotaSiteName(laporanSite.value) : '';
+      return [`Tempoh: ${laporanTempoh.value} bulan terakhir`,
+        laporanProject.value !== 'all' && ('Projek: ' + laporanProject.value.toUpperCase()),
+        site && ('Site: ' + site),
+        laporanNotaSites.value.length && ('Site: ' + laporanNotaSites.value.map(laporanNotaSiteName).join(', ')),
+        laporanNotaJenis.value !== 'all' && ('Jenis: ' + laporanNotaJenis.value),
+        laporanNotaStatus.value !== 'all' && ('Status: ' + NOTA_STATUS_META[laporanNotaStatus.value].label.replace(/^\S+\s/, '')),
+        laporanNotaSearch.value.trim() && ('Carian: "' + laporanNotaSearch.value.trim() + '"')].filter(Boolean).join(' | ');
+    }
+    function _notaSummaryText() {
+      const c = laporanNotaCounts.value, pct = laporanNotaDonePct.value;
+      return [`${laporanNotaItems.value.length} baris`, `Selesai ${c.selesai}`, `Tidak Selesai ${c.tidak}`, c.pending && `Pending ${c.pending}`, pct !== null && `${pct}% selesai`].filter(Boolean).join(' · ');
+    }
+    const _NOTA_COLS = ['#','No. Rujukan','Site','Bilik','Projek','Tarikh','Jenis','Masalah','Tindakan','Status'];
+    function _notaExportRows() {
+      return laporanNotaItems.value.map((r, i) => ({
+        '#': i + 1, 'No. Rujukan': r.refNo, Site: r.siteName, Bilik: r.virRoomNo || '-', Projek: r.project === 'vir' ? 'VIR' : 'CCTV',
+        Tarikh: fmtDateLoose(r.visitDate), Jenis: r.maintType, Masalah: (r.isPending ? '[Perkara Pending] ' : '') + (r.masalah || '-'),
+        Tindakan: r.tindakan || '-', Status: r.status || '-',
+      }));
+    }
+    async function exportNotaExcel() {
+      if(!['superadmin','admin'].includes(authProfile.value?.role)){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const rows = _notaExportRows();
+      if(!rows.length) return;
+      await _ensureXLSX();
+      const ws = XLSX.utils.json_to_sheet(_xlsxSafeRows(rows));
+      _autoFitExcelCols(ws, rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Analisis Masalah');
+      XLSX.writeFile(wb, `analisis_masalah_tindakan_${_localDateStr()}.xlsx`);
+      await logAudit('LAPORAN_NOTA_EXPORT_EXCEL', `${rows.length} baris${laporanNotaFiltering.value ? ' (ditapis)' : ''}`);
+    }
+    async function exportNotaPdf() {
+      if(!['superadmin','admin'].includes(authProfile.value?.role)){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const items = laporanNotaItems.value;
+      if(!items.length) return;
+      const rows = _notaExportRows();
+      const pill = (txt, k) => { const m = NOTA_STATUS_META[k]; return `<span style="display:inline-block;padding:1px 7px;border-radius:8px;font-weight:700;font-size:7.5pt;white-space:nowrap;background:${m.bg};color:${m.fg}">${esc(txt)}</span>`; };
+      await _printSimpleTable({ title:'Analisis Masalah & Tindakan', fileTitle:`Analisis_Masalah_Tindakan_${_localDateStr()}`,
+        subtitle: _notaFilterText() + '\n' + _notaSummaryText(), cols:_NOTA_COLS, rows: rows.map(r => _NOTA_COLS.map(c => r[c])),
+        countLabel: `${rows.length} baris`, audit:['LAPORAN_NOTA_EXPORT_PDF', `${rows.length} baris${laporanNotaFiltering.value ? ' (ditapis)' : ''}`],
+        cellHtml: (ci, v, ri) => {
+          const col = _NOTA_COLS[ci], it = items[ri];
+          if(col === 'Status') return v && v !== '-' ? pill(v, it.kind) : null;
+          if(col === 'Jenis') return `<b style="color:${v === 'CM' ? '#b71c1c' : '#1b5e20'}">${esc(v)}</b>`;
+          if(col === 'Masalah' && it.isPending) return pill('Perkara Pending', 'pending') + ' ' + esc(it.masalah || '-');
+          return null;
+        } });
+    }
     // Display-only pagination — same reasoning/pattern as laporanFilteredPaged
     // above (Senarai Rekod): laporanNotaItems itself stays the full matching
     // set, unchanged, still used as-is by printLaporan()'s PDF export.
@@ -32748,7 +32940,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const nums = []; for(let i = from; i <= to; i++) nums.push(i);
       return nums;
     });
-    watch([laporanNotaSearch, laporanNotaStatus, laporanTempoh, laporanProject, laporanSite], () => { laporanNotaPage.value = 1; });
+    watch([laporanNotaSearch, laporanNotaStatus, laporanNotaJenis, laporanNotaSites, laporanTempoh, laporanProject, laporanSite], () => { laporanNotaPage.value = 1; });
 
     // ── Laporan Bulanan ──
     const lbMonth = ref(new Date().getMonth() + 1);
@@ -32802,7 +32994,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         const notaHtml = notaItems.length ? notaItems.map(n =>
           `<div style="margin:2px 0;font-size:9px;color:#333;padding:3px 6px;background:#fffde7;border-left:2px solid #f9a825;border-radius:2px">` +
           `${n.masalah ? '<b>M:</b> '+esc(n.masalah) : ''}${n.tindakan ? ' &nbsp;<b>T:</b> '+esc(n.tindakan) : ''}` +
-          `${n.status ? ' &nbsp;<span style="color:'+(/selesai/i.test(n.status)?'#7A841A':'#e65100')+'"><b>['+esc(n.status)+']</b></span>' : ''}</div>`
+          `${n.status ? ' &nbsp;<span style="color:'+_notaPrintColors(n.status, '', '#e65100').fg+'"><b>['+esc(n.status)+']</b></span>' : ''}</div>`
         ).join('') : '<div style="font-size:9px;color:#bbb;padding:2px 6px">—</div>';
         return `<tr>
           <td style="text-align:center">${i+1}</td>
@@ -32830,8 +33022,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         return parsed.map(p => ({ ...p, siteName: r.siteName, visitDate: r.visitDate }));
       });
       const issueTableRows = allIssues.length ? allIssues.map((row, idx) => {
-        const stBg = /selesai/i.test(row.status) ? '#F4F7DC' : /pending/i.test(row.status) ? '#fff8e1' : '#f5f5f5';
-        const stColor = /selesai/i.test(row.status) ? '#7A841A' : /pending/i.test(row.status) ? '#e65100' : '#555';
+        const { bg: stBg, fg: stColor } = _notaPrintColors(row.status, '#f5f5f5', '#555');
         return `<tr>
           <td style="text-align:center">${idx+1}</td>
           <td>${esc(row.siteName||'—')}</td>
@@ -33057,8 +33248,7 @@ ${allIssues.length > 0 ? `
 
       const issueHighlights = [...cctvData,...virData].flatMap(s => s.issues.map(iss => ({...iss, siteName:s.name}))).slice(0,15);
       const issueRows = issueHighlights.length ? issueHighlights.map((row,i) => {
-        const stColor = /selesai/i.test(row.status)?'#7A841A':/pending/i.test(row.status)?'#e65100':'#555';
-        const stBg = /selesai/i.test(row.status)?'#F4F7DC':/pending/i.test(row.status)?'#fff8e1':'#f5f5f5';
+        const { bg: stBg, fg: stColor } = _notaPrintColors(row.status, '#f5f5f5', '#555');
         return `<tr><td style="text-align:center">${i+1}</td><td>${esc(row.siteName)}</td><td>${esc(row.masalah||'—')}</td><td>${esc(row.tindakan||'—')}</td><td><span style="background:${stBg};color:${stColor};padding:1px 6px;border-radius:6px;font-size:8.5px;font-weight:700">${esc(row.status||'—')}</span></td></tr>`;
       }).join('') : '<tr><td colspan="5" style="text-align:center;color:#bbb;padding:8px">Tiada isu direkodkan dalam nota catatan</td></tr>';
 
@@ -34890,10 +35080,12 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     // One plain table as a print-to-PDF page, with the standard report
     // header (Daya One / SPRM logos, title, generated-at) every other PDF
     // export here uses. rows: arrays of plain text, escaped here.
-    async function _printSimpleTable({ title, fileTitle, subtitle = '', cols, rows, countLabel = '', audit = null, portrait = false }) {
+    // cellHtml(colIndex, value, rowIndex): optional ready-made HTML for a cell
+    // (null = the escaped value as usual).
+    async function _printSimpleTable({ title, fileTitle, subtitle = '', cols, rows, countLabel = '', audit = null, portrait = false, cellHtml = null }) {
       const w = window.open('','_blank','width=1100,height=750');
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
-      const body = rows.map(r => `<tr>${r.map(c => `<td>${esc(c == null || c === '' ? '-' : String(c)).replace(/\n/g,'<br>')}</td>`).join('')}</tr>`).join('')
+      const body = rows.map((r, ri) => `<tr>${r.map((c, ci) => { const h = cellHtml ? cellHtml(ci, c, ri) : null; return `<td>${h != null ? h : esc(c == null || c === '' ? '-' : String(c)).replace(/\n/g,'<br>')}</td>`; }).join('')}</tr>`).join('')
         || `<tr><td colspan="${cols.length}" style="text-align:center;color:#888">Tiada rekod.</td></tr>`;
       w.document.write(`<!DOCTYPE html><html lang="ms"><head><meta charset="UTF-8"><title>${esc(fileTitle || title)}</title>
         <style>
@@ -34918,7 +35110,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
           <div class="header-mid">
             <h2>${esc(title)}</h2>
             <p style="font-weight:600;color:#333">Daya One Resources Sdn. Bhd. &nbsp;|&nbsp; Suruhanjaya Pencegahan Rasuah Malaysia</p>
-            ${subtitle ? `<p>${esc(subtitle)}</p>` : ''}
+            ${subtitle ? `<p>${esc(subtitle).replace(/\n/g,'<br>')}</p>` : ''}
           </div>
           <div class="header-side">
             <img src="Logo-SPRM.webp" onerror="this.onerror=null;this.src='Logo-SPRM.svg'" alt="SPRM" class="header-logo">
@@ -36696,6 +36888,9 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       laporanTempoh, laporanProject, laporanSite, laporanFiltered, printLaporan,
       laporanCountTotal, laporanCountPm, laporanCountCm, laporanCountSites,
       laporanNotaSearch, laporanNotaStatus, laporanNotaItems,
+      laporanNotaJenis, laporanNotaSites, laporanNotaSitePickOpen, laporanNotaSiteQ, laporanNotaSiteOptionsShown, laporanNotaSiteName, laporanNotaSiteLabel,
+      laporanNotaCounts, laporanNotaStatusChips, laporanNotaDonePct, laporanNotaFiltering, resetNotaFilters, NOTA_STATUS_META,
+      openNotaRow, exportNotaExcel, exportNotaPdf,
       LAPORAN_PAGE_SIZE, laporanRecordsPage, laporanFilteredPaged, laporanRecordsPageCount, laporanRecordsGoToPage, laporanRecordsPageNumbers,
       laporanNotaPage, laporanNotaItemsPaged, laporanNotaPageCount, laporanNotaGoToPage, laporanNotaPageNumbers,
       lbMonth, lbYear, lbProject, lbPreview, printLaporanBulanan,
