@@ -9280,6 +9280,26 @@ tr:has(.st-pill .bad.on) > td:first-child{box-shadow:inset 3px 0 0 #e53935}
               <button class="btn btn-primary" @click="confirmTempReplace"><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Simpan Ganti Sementara</button>
             </div>
           </template>
+          <template v-else-if="tempReplaceModal.mode==='warranty'">
+            <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-shield"/></svg> Unit Asal Diganti Waranti</h3>
+            <p class="text-sm text-muted mb-12">Vendor ganti unit asal dengan <b>unit baru</b> (No. Siri baru). Unit baru dipasang sebagai unit tetap di posisi ini — label 🔁 sementara dibuang, dan rekod waranti boleh dikemas kini ke No. Siri baru.</p>
+            <div class="temp-orig-box mb-12">
+              <div class="text-sm"><b>Unit asal:</b> {{tempReplaceModal.current?._temp?.original?.brand||'-'}} {{tempReplaceModal.current?._temp?.original?.model||''}} · No. Siri {{tempReplaceModal.current?._temp?.original?.serial||'-'}}</div>
+              <div class="text-sm" style="margin-top:4px"><b>Unit di posisi sekarang:</b> {{tempReplaceModal.current?.brand||'-'}} {{tempReplaceModal.current?.model||''}} · No. Siri {{tempReplaceModal.current?.serial||'-'}}</div>
+              <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px" @click="useCurrentForWarrantyReplace" title="Pilih ini jika unit yang sedang dipasang memang unit baru dari waranti">↳ Unit sekarang ialah unit baru — guna butirannya</button>
+            </div>
+            <div class="form-group"><label>Brand unit baru *</label><input class="form-control" v-model="tempReplaceModal.brand" @input="tempReplaceModal.err=''"></div>
+            <div class="form-group"><label>Model *</label><input class="form-control" v-model="tempReplaceModal.model" @input="tempReplaceModal.err=''"></div>
+            <div class="form-group"><label>No. Siri unit baru *</label><input class="form-control mono-data" v-model="tempReplaceModal.serial" @input="tempReplaceModal.err=''"></div>
+            <div v-if="tempReplaceModal.hasIp" class="form-group"><label>IP Address</label><input class="form-control mono-data" v-model="tempReplaceModal.ip" @input="tempReplaceModal.err=''"></div>
+            <div class="form-group"><label>Tarikh Pasang *</label><date-dmy v-model="tempReplaceModal.date"></date-dmy></div>
+            <div class="form-group"><label>Catatan <span class="text-muted text-sm">(dalaman — cth. no. RMA / rujukan vendor)</span></label><textarea class="form-control" rows="2" v-model="tempReplaceModal.reason"></textarea></div>
+            <p v-if="tempReplaceModal.err" class="text-sm mb-12" style="color:#c62828">{{tempReplaceModal.err}}</p>
+            <div class="flex gap-8" style="flex-wrap:wrap">
+              <button class="btn btn-outline" @click="tempReplaceModal.mode='info';tempReplaceModal.err=''">← Kembali</button>
+              <button class="btn btn-primary" @click="confirmWarrantyReplace"><svg class="ic ic-t" aria-hidden="true"><use href="#i-shield"/></svg> Simpan Unit Baru</button>
+            </div>
+          </template>
           <template v-else>
             <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-repeat"/></svg> Unit Gantian Sementara</h3>
             <p class="text-sm mb-12">Unit semasa: <b>{{tempReplaceModal.current?.brand||'-'}} {{tempReplaceModal.current?.model||''}}</b> · No. Siri {{tempReplaceModal.current?.serial||'-'}}</p>
@@ -9298,6 +9318,7 @@ tr:has(.st-pill .bad.on) > td:first-child{box-shadow:inset 3px 0 0 #e53935}
             <div class="flex gap-8" style="flex-wrap:wrap">
               <button class="btn btn-outline" @click="tempReplaceModal.show=false">Tutup</button>
               <button v-if="canEditEquip" class="btn btn-primary" @click="restoreTempOriginal" title="Unit asal dah dibaiki / tidak rosak — pasang semula di posisi ini"><svg class="ic ic-t" aria-hidden="true"><use href="#i-undo"/></svg> Pulihkan Unit Asal</button>
+              <button v-if="canEditEquip" class="btn btn-outline" @click="openWarrantyReplace" title="Vendor ganti unit asal dengan unit baru (No. Siri baru) — unit baru jadi unit tetap, waranti dibawa ke No. Siri baru"><svg class="ic ic-t" aria-hidden="true"><use href="#i-shield"/></svg> Diganti Waranti (Unit Baru)</button>
               <button v-if="canEditEquip" class="btn btn-success" @click="makeTempPermanent" title="Unit asal tidak akan kembali (rosak teruk / tidak dibaiki) — unit sementara jadi unit tetap"><svg class="ic ic-t" aria-hidden="true"><use href="#i-check-circle"/></svg> Jadikan Kekal</button>
             </div>
           </template>
@@ -10591,7 +10612,7 @@ tr:has(.st-pill .bad.on) > td:first-child{box-shadow:inset 3px 0 0 #e53935}
                         <div v-if="tempHistRma(ep)" class="text-sm" style="margin-top:3px"><a href="#" @click.prevent="openEditRma(tempHistRma(ep))" title="Buka rekod Servis &amp; RMA">📦 {{tempHistRmaLabel(tempHistRma(ep))}}</a></div>
                       </td>
                       <td style="white-space:nowrap">
-                        <span class="badge" :class="ep.status==='aktif' ? 'equip-temp-badge' : ep.status==='kekal' ? 'badge-green' : ep.status==='dipulihkan' ? 'badge-blue' : 'badge-gray'" style="cursor:default">{{TEMP_HIST_STATUS[ep.status]}}</span>
+                        <span class="badge" :class="ep.status==='aktif' ? 'equip-temp-badge' : ep.status==='kekal' ? 'badge-green' : ep.status==='dipulihkan' || ep.status==='diganti' ? 'badge-blue' : 'badge-gray'" style="cursor:default">{{TEMP_HIST_STATUS[ep.status]}}</span>
                         <div v-if="ep.endDate" class="text-muted text-sm">{{fmtDate(ep.endDate)}}</div>
                         <span v-if="ep.manual" class="badge badge-gray" style="font-size:.65rem;margin-top:3px" title="Dimasukkan secara manual">✍️ Manual</span>
                       </td>
@@ -28520,7 +28541,7 @@ Teruskan tukar emel?`)) return;
     // "equipmentRemovalLog" collection/rule.
     const removeReasonModal = reactive({ show:false, siteId:null, key:null, idx:null, itemSnapshot:null, reason:'rosak', reasonCustom:'' });
     const EQUIPMENT_CATEGORY_LABEL = { cameras:'Kamera', nvr:'NVR', hdd:'HDD', switches:'Switch', alarms:'Alarm', misc:'Lain-lain', servers:'Server', tablets:'Tablet' };
-    const REMOVAL_REASON_LABEL = { rosak:'🔧 Rosak', 'ganti-baru':'🔄 Ganti Baru/Naik Taraf', tersilap:'✏️ Tersilap Masuk', lain:'📋 Lain-lain', 'ganti-sementara':'🔁 Ganti Sementara', 'pulih-asal':'↩️ Unit Sementara Dipulangkan', 'rekod-asal':'📦 Rekod Unit Asal', 'kekal-sementara':'✅ Unit Sementara Dijadikan Kekal' };
+    const REMOVAL_REASON_LABEL = { rosak:'🔧 Rosak', 'ganti-baru':'🔄 Ganti Baru/Naik Taraf', tersilap:'✏️ Tersilap Masuk', lain:'📋 Lain-lain', 'ganti-sementara':'🔁 Ganti Sementara', 'pulih-asal':'↩️ Unit Sementara Dipulangkan', 'ganti-waranti':'🛡️ Unit Asal Diganti Waranti', 'rekod-asal':'📦 Rekod Unit Asal', 'kekal-sementara':'✅ Unit Sementara Dijadikan Kekal' };
     // One equipmentRemovalLog entry. Best-effort, never throws — a failed log
     // must never look like the equipment change itself failed.
     function _logEquipRemoval(siteId, key, snap, reason, reasonCustom, extra = {}) {
@@ -28816,6 +28837,103 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       _bumpEquipFlash();
       showToast('Unit sementara kini unit tetap. Jangan lupa klik "Simpan Semua".');
       if(_realSerialKey(orig.serial)) await _archiveWarrantiesFor(m.siteId, [{ serial: orig.serial }]);
+    }
+
+    // 🛡️ Diganti Waranti — the original came back from the vendor as a NEW
+    // unit (new serial). The position gets that unit for good: no 🔁 flag,
+    // nothing left to restore. Built like Pulihkan (the original's record,
+    // the position's current links and login) with the new unit's details.
+    // Unlike Jadikan Kekal the warranty isn't archived — it carries over to
+    // the replacement, so its record is offered the new serial instead.
+    // Logged as 'ganti-waranti': closes the stand-in episode in 📜 Sejarah
+    // and, like a restore, isn't counted again in the Ganti/Rosak report
+    // (the fault was counted at the swap).
+    function openWarrantyReplace() {
+      const m = tempReplaceModal, o = m.current?._temp?.original || {};
+      // The original's IP to start with — the new unit usually takes its
+      // place's usual address (the stand-in's may have been a different one).
+      Object.assign(m, { mode:'warranty', brand:o.brand || '', model:o.model || '', serial:'', ip: o.ip ?? m.current?.ip ?? '', date:_localDateStr(), reason:'', err:'' });
+    }
+    // The unit in place already IS the vendor's new one (keyed in with 🔁
+    // by mistake) — take its details.
+    function useCurrentForWarrantyReplace() {
+      const m = tempReplaceModal, c = m.current || {};
+      Object.assign(m, { brand:c.brand || '', model:c.model || '', serial:c.serial || '', ip:c.ip || '', date:c.installDate || m.date, err:'' });
+    }
+    async function confirmWarrantyReplace() {
+      const m = tempReplaceModal;
+      if(!canEditEquip.value) { m.err = 'Anda tiada kebenaran untuk tindakan ini.'; return; }
+      if(!equipWritable.value) { m.err = _TEMP_NOT_WRITABLE; return; }
+      const brand = m.brand.trim(), model = m.model.trim(), serial = m.serial.trim(), note = m.reason.trim();
+      if(!brand || !model) { m.err = 'Brand dan Model unit baru wajib diisi.'; return; }
+      if(!serial) { m.err = 'No. Siri unit baru wajib diisi.'; return; }
+      if(!m.date) { m.err = 'Sila pilih Tarikh Pasang.'; return; }
+      const ip = m.ip.trim();
+      if(m.hasIp && !isValidIp(ip)) { m.err = 'Format IP Address tidak sah (contoh: 192.168.0.11)'; return; }
+      const { list, idx } = _tempTarget();
+      if(idx === -1 || !list[idx]._temp?.original) { m.err = 'Rekod tidak dijumpai — mungkin telah diubah atau dipadam. Tutup dan cuba lagi.'; return; }
+      const key = m.key, siteId = m.siteId;
+      const cur = list[idx], orig = cur._temp.original;
+      const next = { ...orig, brand, model, serial, ...(m.hasIp ? { ip } : {}), installDate: m.date, _uid: cur._uid, _ts: Date.now(), _changes: cur._changes || [] };
+      // A different physical unit — the original's IMEI isn't its.
+      if(_realSerialKey(serial) !== _realSerialKey(orig.serial)) delete next.imei;
+      // Links belong to the position, as in restoreTempOriginal().
+      if(key === 'nvr') {
+        next.name = cur.name;
+        if(cur.channelLicense) next.channelLicense = cur.channelLicense; else delete next.channelLicense;
+        if(cur.licenseCovers?.length) next.licenseCovers = [...cur.licenseCovers]; else delete next.licenseCovers;
+      }
+      if(key === 'cameras' || key === 'hdd') next.nvrRef = cur.nvrRef || '';
+      if(key === 'cameras') next.redundantNvrRef = cur.redundantNvrRef || '';
+      if(cur.accessUser) next.accessUser = cur.accessUser;
+      if(cur.accessPw) next.accessPw = cur.accessPw;
+      if(cur.bmcUser) next.bmcUser = cur.bmcUser;
+      if(cur.bmcPw) next.bmcPw = cur.bmcPw;
+      const dup = _findDupConflict(key, list, next, idx);
+      if(dup) { m.err = _dupErrMsg(dup); return; }
+      const openRma = rmaOpenFor({ ...cur, ...orig, _uid: cur._uid }, key); // the original's, if still open
+      _appendEquipChange(next, { note: 'Unit asal diganti waranti (unit baru)', diffs: _diffEquip(cur, next) });
+      if(equipEditIdx[key] === idx) cancelEditEquip(key);
+      list[idx] = next;
+      const { _temp, accessUser, accessPw, bmcUser, bmcPw, ...standIn } = cur;
+      _logEquipRemoval(siteId, key, standIn, 'ganti-waranti', note, { ..._tempLogExtra(cur),
+        origBrand: orig.brand || '', origModel: orig.model || '', origSerial: orig.serial || '',
+        newBrand: brand, newModel: model, newSerial: serial, swapDate: m.date });
+      _bumpEquipFlash();
+      m.show = false;
+      showToast('Unit baru (ganti waranti) direkodkan — label sementara dibuang. Jangan lupa klik "Simpan Semua".');
+      await _offerWarrantySerialUpdate(siteId, cur._uid, orig.serial, { brand, model, serial }, key);
+      if(openRma) showToast(`📦 Rekod RMA unit asal (${openRma.vendor || '-'}) masih terbuka — kemas kini statusnya di Servis & RMA.`);
+    }
+    // The warranty records of the original unit — linked to this row (CCTV
+    // equipRef) or carrying its serial at this site — re-pointed at the
+    // replacement's serial (brand/model too when they differ). Asked first.
+    async function _offerWarrantySerialUpdate(siteId, uid, oldSerial, unit, kind) {
+      const isVir = currentProject.value === 'vir';
+      const localRef = isVir ? virWarranty : warranty;
+      const oldK = _realSerialKey(oldSerial), newK = _realSerialKey(unit.serial);
+      const matches = localRef.value.filter(w => w.siteId === siteId && _realSerialKey(w.serial) !== newK
+        && ((!isVir && uid && w.equipRef?.uid === uid) || (oldK && kind !== 'misc' && w.equipRef?.kind !== 'misc' && _realSerialKey(w.serial) === oldK)));
+      if(!matches.length) return;
+      if(!(isVir ? canEditVirWarranty.value : canEditWarranty.value)) {
+        showToast(`${matches.length} rekod waranti masih guna No. Siri lama (${oldSerial || '-'}) — sila maklumkan admin untuk kemas kini ke ${unit.serial}.`, 'error');
+        return;
+      }
+      if(!await askConfirm(`Kemas kini ${matches.length} rekod waranti unit ini ke No. Siri baru?\n\n${oldSerial || '-'} → ${unit.serial}\n\nTempoh waranti tidak berubah.`, { danger:false, title:'Rekod Waranti' })) return;
+      const coll = isVir ? 'virEquipmentWarranty' : 'equipmentWarranty';
+      let n = 0;
+      for(const w of matches) {
+        const patch = { serial: unit.serial };
+        if(unit.brand && unit.brand !== w.brand) patch.brand = unit.brand;
+        if(unit.model && unit.model !== w.model) patch.model = unit.model;
+        try {
+          await _fw(db.collection(coll).doc(w.id).update(patch));
+          _localUpsert(localRef, w.id, patch);
+          n++;
+          await logAudit(isVir ? 'VIR_WARRANTY_EDIT' : 'WARRANTY_EDIT', `${w.equipmentName || '-'} — ${w.siteName || ''} (No. Siri ${oldSerial || '-'} → ${unit.serial}, ganti waranti)`);
+        } catch(e) { showToast('Gagal kemas kini rekod waranti: ' + e.message, 'error'); break; }
+      }
+      if(n) showToast(`${n} rekod waranti dikemas kini ke No. Siri baru.`);
     }
 
     const bulkEditModal = reactive({ show:false, kind:'', field:'installDate', value:'' });
@@ -29265,8 +29383,9 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
           isRemoval: true,
           // A temporary swap or its undo is a change of unit, not a removal
           // of the position — shown neutrally instead of as a red delete.
-          isSwap: l.reason === 'ganti-sementara' || l.reason === 'pulih-asal' || l.reason === 'kekal-sementara',
-          swapLabel: l.reason === 'pulih-asal' ? '↩️ Unit asal dipulihkan' : l.reason === 'kekal-sementara' ? '✅ Unit sementara dijadikan kekal' : '🔁 Ganti sementara',
+          isSwap: l.reason === 'ganti-sementara' || l.reason === 'pulih-asal' || l.reason === 'kekal-sementara' || l.reason === 'ganti-waranti',
+          swapLabel: l.reason === 'pulih-asal' ? '↩️ Unit asal dipulihkan' : l.reason === 'kekal-sementara' ? '✅ Unit sementara dijadikan kekal'
+            : l.reason === 'ganti-waranti' ? `🛡️ Unit asal diganti waranti${l.newSerial ? ' → SN ' + l.newSerial : ''}` : '🔁 Ganti sementara',
           unit: `${l.brand||'-'} ${l.model && l.model !== '-' ? l.model : ''}`.trim() + (l.serial && l.serial !== '-' ? ` (SN ${l.serial})` : ''),
           reasonLabel: REMOVAL_REASON_LABEL[l.reason] || l.reason,
           reasonCustom: [l.tempCause ? tempCauseLabel(l.tempCause) : '', l.reasonCustom || ''].filter(Boolean).join(' — '),
@@ -34478,8 +34597,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     const tempHistFilterStatus = ref('');
     const tempHistFilterSource = ref(''); // '' all, 'none' = not recorded (older swaps)
     const tempHistSearch = ref('');
-    const TEMP_HIST_STATUS = { aktif:'🔁 Aktif', dipulihkan:'↩️ Dipulihkan', kekal:'✅ Dijadikan Kekal', dipadam:'🗑️ Baris Dipadam', tidakdiketahui:'❔ Tidak Diketahui' };
-    const _TEMP_HIST_REASONS = ['ganti-sementara', 'pulih-asal', 'kekal-sementara', 'rekod-asal'];
+    const TEMP_HIST_STATUS = { aktif:'🔁 Aktif', dipulihkan:'↩️ Dipulihkan', diganti:'🛡️ Diganti Waranti', kekal:'✅ Dijadikan Kekal', dipadam:'🗑️ Baris Dipadam', tidakdiketahui:'❔ Tidak Diketahui' };
+    const _TEMP_HIST_REASONS = ['ganti-sementara', 'pulih-asal', 'kekal-sementara', 'rekod-asal', 'ganti-waranti'];
     function openTempHistory() {
       tempEquipView.value = 'sejarah';
       if(!equipmentRemovalLogs.value.length) loadEquipmentRemovalLogs();
@@ -34541,7 +34660,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         const k = [posKey(l), nameKey(l)].find(x => open[x]), ep = k && open[k];
         if(!ep) return;
         delete open[k];
-        ep.status = l.reason === 'pulih-asal' ? 'dipulihkan' : l.reason === 'kekal-sementara' ? 'kekal' : 'dipadam';
+        ep.status = l.reason === 'pulih-asal' ? 'dipulihkan' : l.reason === 'ganti-waranti' ? 'diganti' : l.reason === 'kekal-sementara' ? 'kekal' : 'dipadam';
         ep.endDate = dayOf(l);
         ep.endBy = l.byName || l.removedBy || '';
         // pulih-asal / kekal-sementara log the stand-in itself.
@@ -35067,6 +35186,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         // The stand-in staying for good — nothing failed here (the original's
         // fault was counted when it was swapped out).
         if(l.reason === 'kekal-sementara') return;
+        // The original replaced under warranty — counted when it was swapped out.
+        if(l.reason === 'ganti-waranti') return;
         const key = l.siteId + '|' + l.category;
         if(!groups[key]) groups[key] = { siteId:l.siteId, siteName:l.siteName||l.siteId, category:l.category, project:l.project||'cctv', rosak:0, rosakTemp:0, gantiBaru:0, lain:0, total:0 };
         groups[key].total++;
@@ -36506,6 +36627,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       tempReplaceModal, openTempReplace, confirmTempReplace, restoreTempOriginal, tempOrigRows, tempBadgeTitle, pmHasTemp, oosKindLabel, oosName, oosCount, equipHasOos, TEMP_CAUSES, tempCauseLabel,
       equipConflict, equipConflictHere, resolveEquipConflictReload, resolveEquipConflictOverwrite,
       tempEquipmentReport, tempEquipSiteCount, tempEquipFilterProj, exportTempEquipExcel, exportTempEquipPdf, TEMP_EQUIP_ALERT_DAYS,
+      openWarrantyReplace, useCurrentForWarrantyReplace, confirmWarrantyReplace,
       tempEquipFilterSite, tempEquipSiteOptions, tempEquipView, tempHistFilterStatus, tempHistSearch, TEMP_HIST_STATUS, openTempHistory, tempHistory, tempHistUnit, tempHistSite,
       canAddTempHist, TEMP_HIST_CATEGORIES, tempHistModal, tempHistModalSites, openTempHistManual, submitTempHistManual, deleteTempHistManual, exportTempHistExcel, exportTempHistPdf, makeTempPermanent,
       tempHistRma, tempHistRmaLabel, tempHistStats, canEditTempHist, openTempHistEdit, TEMP_SOURCES, tempSourceLabel, tempHistFilterSource,
