@@ -10096,7 +10096,11 @@ button.bl-stat:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,40,
               <button :disabled="loading" class="btn btn-sm" style="background:#003366;color:#fff" @click="exportBacklogPdf"><svg class="ic ic-t" aria-hidden="true"><use href="#i-printer"/></svg> PDF</button>
             </div>
           </div>
-          <div v-if="!notaIssuesReady" class="bl-empty">⏳ Daftar isu sedang dimuatkan… Jika mesej ini kekal, pastikan peraturan Firestore terkini telah diterbitkan di Firebase Console.</div>
+          <div v-if="!notaIssuesReady" class="bl-empty">
+            <template v-if="notaIssuesErr==='perm'">🔒 Tiada kebenaran membaca Daftar Isu — peraturan Firestore terkini (blok <code>notaIssues</code>) belum diterbitkan di Firebase Console.</template>
+            <template v-else-if="notaIssuesErr">⚠️ Daftar isu gagal dimuatkan ({{notaIssuesErr}}). Cuba muat semula halaman.</template>
+            <template v-else>⏳ Daftar isu sedang dimuatkan…</template>
+          </div>
           <template v-else>
             <div v-if="notaBackfillPending.specs.length && ['superadmin','admin'].includes(authProfile?.role)" class="bl-import no-print">
               <span>📥 <b>{{notaBackfillPending.specs.length}} isu</b> dari {{notaBackfillPending.borang}} borang belum dimasukkan ke daftar (borang lama, atau disimpan sebelum daftar diaktifkan).</span>
@@ -33071,13 +33075,27 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     // the same borang). Issues of a borang in Tong Sampah are just hidden.
     const notaIssues = ref([]);
     const notaIssuesReady = ref(false); // first server snapshot in — needed before any write
+    const notaIssuesErr = ref('');
+    let _notaIssuesLoading = null;
+    // A first read straight from the server, then the live listener for
+    // changes. Listener alone wasn't enough: with offline persistence on, a
+    // reload gets the cached snapshot first (which _startLive skips), and
+    // when the server then finds nothing changed Firestore raises no further
+    // event — so after the first visit the register sat on "sedang
+    // dimuatkan" until some issue happened to change.
     function _ensureNotaIssuesLive() {
-      if(!authUser.value || _liveUnsubs['notaIssues']) return;
-      notaIssuesReady.value = false; // a fresh listener (e.g. after a re-login) — wait for its first snapshot
-      _startLive('notaIssues', db.collection('notaIssues'), snap => {
-        notaIssues.value = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        notaIssuesReady.value = true;
-      });
+      if(!authUser.value || _liveUnsubs['notaIssues'] || _notaIssuesLoading) return;
+      notaIssuesReady.value = false; // fresh (e.g. after a re-login) — wait for the server
+      const mapDocs = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      _notaIssuesLoading = db.collection('notaIssues').get().then(snap => {
+        notaIssues.value = mapDocs(snap);
+        notaIssuesErr.value = '';
+        if(!snap.metadata.fromCache) notaIssuesReady.value = true; // offline: shown, but no writes yet
+        _startLive('notaIssues', db.collection('notaIssues'), s => { notaIssues.value = mapDocs(s); notaIssuesReady.value = true; });
+      }).catch(e => {
+        console.warn('notaIssues:', e);
+        notaIssuesErr.value = e?.code === 'permission-denied' ? 'perm' : (e?.message || 'ralat');
+      }).finally(() => { _notaIssuesLoading = null; });
     }
     watch([page, authUser], ([pg, u]) => { if(u && ['new-pm', 'laporan', 'laporan-lanjutan', 'pm-view', 'dashboard'].includes(pg)) _ensureNotaIssuesLive(); }, { immediate: true });
     const _notaIssueById = computed(() => new Map(notaIssues.value.map(x => [x.id, x])));
@@ -37428,7 +37446,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       laporanNotaCounts, laporanNotaStatusChips, laporanNotaDonePct, laporanNotaFiltering, resetNotaFilters, NOTA_STATUS_META,
       openNotaRow, exportNotaExcel, exportNotaPdf,
       notaIssuesForPm, notaIssueClose, notaCloseOn, toggleNotaClose, notaIssueAge, issueRoomLabel,
-      notaIssuesReady, backlogFilter, backlogSel, backlogLimit, backlogCounts, backlogSiteOptions, backlogRows, backlogGroups, backlogToggle, backlogGroupAll, backlogToggleGroup,
+      notaIssuesReady, notaIssuesErr, backlogFilter, backlogSel, backlogLimit, backlogCounts, backlogSiteOptions, backlogRows, backlogGroups, backlogToggle, backlogGroupAll, backlogToggleGroup,
       backlogSelInfo, openIssueBorang, backlogClosedLabel, notaCloseModal, openNotaCloseModal, confirmNotaCloseModal, notaBackfillPending, runNotaBackfill,
       openBacklog, exportBacklogExcel, exportBacklogPdf,
       LAPORAN_PAGE_SIZE, laporanRecordsPage, laporanFilteredPaged, laporanRecordsPageCount, laporanRecordsGoToPage, laporanRecordsPageNumbers,
