@@ -296,8 +296,13 @@ body{font-family:'Inter','Segoe UI',sans-serif;background-color:#eef2f8;backgrou
    animations fire automatically when an animated element is added to the
    DOM, no JS/Vue <Transition> wiring needed. Kept short (220ms) and a
    small 8px rise so navigating still feels immediate, not slow. */
-@keyframes pageFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.page-view{animation:pageFadeIn .22s ease both}
+/* fill-mode "backwards", not "both": with "both" the last frame stayed
+   applied for good, and any transform (even translateY(0)) makes the page
+   a containing block for position:fixed — dialogs inside a page (Tutup
+   Isu, Rotasi Staf, Timelapse) were centred on the whole page, off screen
+   once it was scrolled, instead of on the screen. */
+@keyframes pageFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.page-view{animation:pageFadeIn .22s ease backwards}
 /* Sub-tab content switches (e.g. Laporan Lanjutan's 16 report tabs) are each
    a separate v-if block, so Vue already mounts a fresh DOM node per switch —
    this just gives that fresh node a quick fade instead of popping in
@@ -2985,6 +2990,11 @@ body::before{animation:none!important}
 .pm-morph{display:inline-block}
 .pm-view-ref{font-size:.95rem;color:#0b1f3a;padding:4px 10px;border-radius:8px;background:rgba(0,86,179,.07)}
 .dark-mode .pm-view-ref{color:#c9d1d9;background:rgba(88,166,255,.12)}
+/* Phone: the Edit / Excel / DOCX / PDF buttons ran off the right edge
+   (one 680px row, clipped) — they wrap under the ref no. instead. */
+.pm-view-head{flex-wrap:wrap;gap:10px}
+.pm-view-actions{flex-wrap:wrap}
+@media (max-width:600px){.pm-view-ref{font-size:.8rem;word-break:break-all}.pm-view-actions .btn{flex:1 1 auto;justify-content:center}}
 ::view-transition-group(pm-ref){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 html.theme-vt .pm-morph{view-transition-name:none!important}
 /* 2. fresh borang glow once */
@@ -3205,6 +3215,14 @@ button.bl-stat:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,40,
 .dark-mode .pm-tl-txt b{color:#e6edf3}
 .dark-mode .pm-tl-dot{background:#161b22;box-shadow:inset 0 0 0 1.5px #30363d}
 .dark-mode .pm-tl-step:not(:last-child)::after{background:#30363d}
+/* Phone: one step per line, joined by a rail down the left (the sideways
+   connectors pointed at nothing once the steps wrapped). */
+@media (max-width:600px){
+  .pm-tl{flex-direction:column;row-gap:8px}
+  .pm-tl-step{align-items:flex-start;padding-right:0}
+  .pm-tl-step:not(:last-child)::after{left:13px;right:auto;top:30px;width:2px;height:calc(100% - 22px)}
+  .pm-tl-txt{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:8px;white-space:normal;padding-top:5px}
+}
 /* J / K row highlight (Rekod Borang, Backlog) */
 [data-kbd-row]{scroll-margin-top:max(44px,calc(var(--topbar-h,0px) - 28px));scroll-margin-bottom:24px}
 tr.kbd-cur > td{background:rgba(var(--acc-rgb,0,86,179),.07)!important}
@@ -6516,6 +6534,8 @@ tr.kbd-cur > td:first-child{box-shadow:inset 3px 0 0 var(--acc,#0056b3)}
               <template v-if="pmVirSiteRooms.length">
                 <select class="form-control" v-model="pm.virRoomNo" @change="onVirRoomChange">
                   <option value="">-- Pilih --</option>
+                  <!-- editing a borang whose room was renamed / never registered: show what it has -->
+                  <option v-if="pm.virRoomNo && !pmVirSiteRooms.some(x=>x.name===pm.virRoomNo)" :value="pm.virRoomNo">{{pm.virRoomNo}} (rekod asal)</option>
                   <optgroup v-for="sys in VIR_SYSTEMS" :key="sys" :label="sys">
                     <option v-for="r in pmVirSiteRooms.filter(x=>x.system===sys)" :key="r._uid" :value="r.name">{{r.name}}</option>
                   </optgroup>
@@ -6526,6 +6546,7 @@ tr.kbd-cur > td:first-child{box-shadow:inset 3px 0 0 var(--acc,#0056b3)}
                 <select class="form-control" v-model="pm.virRoomNo">
                   <option value="">-- Pilih --</option>
                   <option v-for="r in VIR_ROOM_OPTIONS" :key="r">{{r}}</option>
+                  <option v-if="pm.virRoomNo && pm.virRoomNo!=='Lain-lain' && !VIR_ROOM_OPTIONS.includes(pm.virRoomNo)" :value="pm.virRoomNo">{{pm.virRoomNo}}</option>
                   <option value="Lain-lain">Lain-lain</option>
                 </select>
                 <input v-if="pm.virRoomNo==='Lain-lain'" class="form-control" v-model="pm.virRoomNoCustom" placeholder="Nyatakan no. bilik" style="margin-top:6px">
@@ -7262,10 +7283,10 @@ tr.kbd-cur > td:first-child{box-shadow:inset 3px 0 0 var(--acc,#0056b3)}
 
       <!-- ====== PM VIEW ====== -->
       <div v-if="page==='pm-view' && viewPM" class="page-view">
-        <div class="flex justify-between items-center mb-20 no-print">
+        <div class="flex justify-between items-center mb-20 no-print pm-view-head">
           <div class="flex items-center gap-8"><button class="btn btn-outline" @click="page='pm-list'">← Balik</button><b v-if="viewPM?.refNo" class="mono-data pm-morph pm-view-ref" :style="morphRefId===viewPM?.id ? 'view-transition-name:pm-ref' : ''">{{viewPM.refNo}}</b></div>
-          <div class="flex gap-8">
-            <button class="btn btn-outline" @click="editRecord(viewPM)"><svg class="ic ic-t" aria-hidden="true"><use href="#i-pencil"/></svg> Edit</button>
+          <div class="flex gap-8 pm-view-actions">
+            <button v-if="canEditPmRecord(viewPM)" class="btn btn-outline" @click="editRecord(viewPM)"><svg class="ic ic-t" aria-hidden="true"><use href="#i-pencil"/></svg> Edit</button>
             <button :disabled="loading" class="btn btn-success" v-if="viewPM?.project!=='vir'" @click="exportExcel"><svg class="ic ic-t" aria-hidden="true"><use href="#i-sheet"/></svg> Excel CCTV</button>
             <button :disabled="loading" class="btn btn-success" v-if="viewPM?.project==='vir'" @click="exportExcelVIR"><svg class="ic ic-t" aria-hidden="true"><use href="#i-sheet"/></svg> Excel VIR</button>
             <button :disabled="loading" class="btn btn-outline" @click="exportDOCX"><svg class="ic ic-t" aria-hidden="true"><use href="#i-file-text"/></svg> Export DOCX</button>
@@ -10000,9 +10021,9 @@ tr.kbd-cur > td:first-child{box-shadow:inset 3px 0 0 var(--acc,#0056b3)}
                 <option value="vir">SPRM - VIR</option>
               </select>
             </div>
-            <div class="form-group" style="margin:0">
+            <div class="form-group" style="margin:0;max-width:100%">
               <label style="font-size:.78rem;font-weight:600;color:#555;display:block;margin-bottom:4px">Site</label>
-              <select class="form-control" style="width:auto;min-width:200px" v-model="laporanSite">
+              <select class="form-control" style="width:auto;min-width:200px;max-width:100%" v-model="laporanSite">
                 <option value="all">Semua Site</option>
                 <optgroup v-if="laporanProject!=='vir'" label="CCTV"><option v-for="s in SITES" :key="s.id" :value="s.id">{{s.name}}</option></optgroup>
                 <optgroup v-if="laporanProject!=='cctv'" label="VIR"><option v-for="s in VIR_SITES" :key="s.id" :value="s.id">{{s.name}}</option></optgroup>
@@ -14355,6 +14376,14 @@ createApp({
       // per-room split, so its prefix is unchanged.
       if(currentProject.value === 'vir') {
         if(!pm.virRoomNo) return ''; // ref no. needs a room chosen first
+        // "Lain-lain" = the room name typed below it (what the borang saves
+        // as its room) — the ref no. read ".../Lain-lain/PM/001", and every
+        // typed-in room shared that one counter. A "/" in it would split
+        // the ref no.'s segments, so it becomes "-".
+        if(pm.virRoomNo === 'Lain-lain') {
+          const typed = String(pm.virRoomNoCustom || '').trim();
+          return typed ? `SPRM/${proj}/${site.code}/${year}/${typed.replace(/\s+/g, '').replace(/\//g, '-')}/` : '';
+        }
         // The legacy fallback dropdown (site has no rooms registered yet)
         // shows "NO.1".."NO.20" for the picker, but the reference format
         // should still read "Bilik1".."Bilik20" — translate just that shape.
@@ -14377,7 +14406,7 @@ createApp({
       if(!base || !pm.maintType) return '';
       return `${base}${pm.maintType}/`;
     });
-    watch([() => pm.siteId, () => pm.virRoomNo, () => pm.maintType, refNoSuffix], () => {
+    watch([() => pm.siteId, () => pm.virRoomNo, () => pm.virRoomNoCustom, () => pm.maintType, refNoSuffix], () => {
       // Never during edit — editRecord() sets pm.virRoomNo (which is now
       // part of the VIR ref-no prefix) to restore the form, and this
       // watcher firing right after would rebuild pm.refNo from the CURRENT
@@ -14436,7 +14465,7 @@ createApp({
       const next = (nums.length ? Math.max(...nums) : 0) + 1;
       return String(next).padStart(3, '0');
     });
-    watch([() => pm.siteId, () => pm.virRoomNo, () => pm.maintType], () => {
+    watch([() => pm.siteId, () => pm.virRoomNo, () => pm.virRoomNoCustom, () => pm.maintType], () => {
       // Skip while editing an existing record — editRecord() also sets
       // pm.siteId (to populate the form), which would otherwise trigger this
       // watcher and clobber the record's real suffix with the "next
@@ -20982,7 +21011,7 @@ tr.late td{background:#fff3e0}
     // window (before auto-purge or a manual restore) doesn't lose that copy
     // — the backup itself is the last safety net if the trash entry expires
     // with no other record of it.
-    const FULL_BACKUP_EXTRA_COLLECTIONS = ['users','contracts','contactPersons','teamAssignments','auditLogs','customEquipmentOptions','loginAttempts','kontraktorLuar','equipmentWarranty','warrantyVendorContracts','virEquipmentWarranty','equipmentRemovalLog','suratMemo','cmCases','deletedPmRecords','deletedContracts','deletedEquipmentWarranty','deletedSuratMemo','deletedVirEquipmentWarranty','deletedCmCases','rmaRecords','deletedRmaRecords','warrantyPrincipals'];
+    const FULL_BACKUP_EXTRA_COLLECTIONS = ['users','contracts','contactPersons','teamAssignments','auditLogs','customEquipmentOptions','loginAttempts','kontraktorLuar','equipmentWarranty','warrantyVendorContracts','virEquipmentWarranty','equipmentRemovalLog','suratMemo','cmCases','deletedPmRecords','deletedContracts','deletedEquipmentWarranty','deletedSuratMemo','deletedVirEquipmentWarranty','deletedCmCases','rmaRecords','deletedRmaRecords','warrantyPrincipals','notaIssues'];
     async function collectFullBackupData() {
       const data = collectBackupData();
       data.full = true;
@@ -21029,7 +21058,7 @@ tr.late td{background:#fff3e0}
     // on-demand via a button (not on every page load) since it reads every
     // document in every collection, which costs Firestore read quota.
     const FIRESTORE_FREE_TIER_BYTES = 1024*1024*1024; // 1 GiB
-    const DB_COLLECTIONS_TO_MEASURE = ['pmRecords','siteEquipment','virSiteEquipment','siteEquipmentCredentials','virSiteEquipmentCredentials','users','contracts','contactPersons','teamAssignments','auditLogs','customEquipmentOptions','systemBackups','loginAttempts','equipmentWarranty','warrantyVendorContracts','virEquipmentWarranty','equipmentRemovalLog','suratMemo','cmCases','deletedPmRecords','deletedContracts','deletedEquipmentWarranty','deletedSuratMemo','deletedVirEquipmentWarranty','deletedCmCases','rmaRecords','deletedRmaRecords','warrantyPrincipals'];
+    const DB_COLLECTIONS_TO_MEASURE = ['pmRecords','siteEquipment','virSiteEquipment','siteEquipmentCredentials','virSiteEquipmentCredentials','users','contracts','contactPersons','teamAssignments','auditLogs','customEquipmentOptions','systemBackups','loginAttempts','equipmentWarranty','warrantyVendorContracts','virEquipmentWarranty','equipmentRemovalLog','suratMemo','cmCases','deletedPmRecords','deletedContracts','deletedEquipmentWarranty','deletedSuratMemo','deletedVirEquipmentWarranty','deletedCmCases','rmaRecords','deletedRmaRecords','warrantyPrincipals','kontraktorLuar','notaIssues'];
     const DB_STORAGE_CACHE_KEY = 'pm_sprm_dbstorage_cache';
     const DB_STORAGE_CACHE_MAX_AGE_MS = 7*24*3600*1000; // re-check at most once a week automatically
     const dbStorage = reactive({ loading:false, total:0, breakdown:[], checkedAt:null });
@@ -21513,6 +21542,8 @@ tr.late td{background:#fff3e0}
         if(data.rmaRecords?.length) { await _batchRestoreCollection('rmaRecords', data.rmaRecords); await loadRmaRecords(true); }
         if(data.deletedRmaRecords?.length) { await _batchRestoreCollection('deletedRmaRecords', data.deletedRmaRecords); await loadTrashRma(); }
         if(data.warrantyPrincipals?.length) { await _batchRestoreCollection('warrantyPrincipals', data.warrantyPrincipals); await loadPrincipals(true); }
+        // Daftar Isu Tertunggak — the live listener picks the restored docs up.
+        if(data.notaIssues?.length) { await _batchRestoreCollection('notaIssues', data.notaIssues); }
 
         // doAutoBackup() (pre-restore cloud checkpoint) was removed app-wide —
         // see the comment above — so this toast used to claim a safety net
@@ -24895,6 +24926,9 @@ tr.late td{background:#fff3e0}
       letterMemos.value = []; cmCases.value = []; rmaRecords.value = []; contactPersons.value = {};
       principals.value = []; principalSearch.value = ''; rmaSearch.value = ''; // the previous user's list / search text
       _notifSettling = false;
+      // Daftar Isu Tertunggak + its Backlog picks and the borang's ticks.
+      notaIssues.value = []; notaIssuesReady.value = false; notaIssuesErr.value = ''; backlogSel.value = [];
+      Object.keys(notaIssueClose).forEach(k => delete notaIssueClose[k]);
       auditLogs.value = []; recentAuditLogs.value = []; kontraktorLuar.value = { cctv:[], vir:[] };
       notifications.value = [];
       // _knownNotifIds is a plain module-level `let`, not a reactive ref —
@@ -33204,6 +33238,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       notaIssuesReady.value = false; // fresh (e.g. after a re-login) — wait for the server
       const mapDocs = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
       _notaIssuesLoading = db.collection('notaIssues').get().then(snap => {
+        if(!authUser.value) return; // logged out while it loaded
         notaIssues.value = mapDocs(snap);
         notaIssuesErr.value = '';
         if(!snap.metadata.fromCache) notaIssuesReady.value = true; // offline: shown, but no writes yet
@@ -33216,8 +33251,16 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     watch([page, authUser], ([pg, u]) => { if(u && (['new-pm', 'laporan', 'laporan-lanjutan', 'pm-view', 'dashboard'].includes(pg) || (['sites', 'site-equip'].includes(pg) && canViewCredentials.value))) _ensureNotaIssuesLive(); }, { immediate: true });
     // Ctrl+K also searches open issues.
     watch(globalSearchDebounced, v => { if(authUser.value && canViewCredentials.value && v.trim().length >= 2) _ensureNotaIssuesLive(); });
-    const _notaIssueById = computed(() => new Map(notaIssues.value.map(x => [x.id, x])));
     const _activePmIds = computed(() => new Set(pmRecords.value.map(r => r.id)));
+    // The register as the app reads it: an issue closed by a borang that has
+    // since gone to Tong Sampah (e.g. a duplicate) counts as open again —
+    // nothing is written, so restoring that borang brings the closure back.
+    const _notaIssuesEff = computed(() => {
+      const alive = _activePmIds.value;
+      return notaIssues.value.map(x => x.status === 'closed' && x.closedRecId && !alive.has(x.closedRecId)
+        ? { ...x, status: 'open', closedRecId: '', closedRef: '', closedDate: '', closeNote: '', closedBy: '', closedByName: '' } : x);
+    });
+    const _notaIssueById = computed(() => new Map(_notaIssuesEff.value.map(x => [x.id, x])));
     function _daysBetween(a, b) {
       const da = _parseLocalDate(a), db = _parseLocalDate(b);
       return da && db && !isNaN(da) && !isNaN(db) ? Math.max(0, Math.round((db - da) / 864e5)) : null;
@@ -33250,9 +33293,11 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       if(!pm.siteId) return [];
       const vir = currentProject.value === 'vir', me = pm._draftId, vd = pm.visitDate || '';
       const alive = _activePmIds.value;
-      return notaIssues.value.filter(x => x.siteId === pm.siteId && (x.project || 'cctv') === (vir ? 'vir' : 'cctv')
+      // the room as it will be saved ("Lain-lain" = the typed name)
+      const room = pm.virRoomNo === 'Lain-lain' ? String(pm.virRoomNoCustom || '').trim() : pm.virRoomNo;
+      return _notaIssuesEff.value.filter(x => x.siteId === pm.siteId && (x.project || 'cctv') === (vir ? 'vir' : 'cctv')
           && x.openedRecId !== me && alive.has(x.openedRecId)
-          && (!vir || !x.room || !pm.virRoomNo || x.room === pm.virRoomNo)
+          && (!vir || !x.room || !room || x.room === room)
           && (x.status === 'open' ? (!vd || !x.openedDate || x.openedDate <= vd) : (x.status === 'closed' && !!me && x.closedRecId === me)))
         .sort((p, q) => (p.openedDate || '').localeCompare(q.openedDate || ''));
     });
@@ -33265,7 +33310,10 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       if(!rec) return;
       // From the register only: the borang's own resolvedIssues copy would
       // re-close an issue reopened since (Laporan › Buka semula).
-      notaIssues.value.forEach(x => { if(x.status === 'closed' && x.closedRecId === rec.id) notaIssueClose[x.id] = { on: true, note: x.closeNote || '' }; });
+      _notaIssuesEff.value.forEach(x => { if(x.status === 'closed' && x.closedRecId === rec.id) notaIssueClose[x.id] = { on: true, note: x.closeNote || '' }; });
+      // A draft never closed anything in the register — its ticks live only
+      // in its own copy, so a resumed draft gets them back from there.
+      if(rec.status === 'draft') (rec.resolvedIssues || []).forEach(c => { if(c?.id && !notaIssueClose[c.id]) notaIssueClose[c.id] = { on: true, note: c.note || '' }; });
     }
     function notaCloseOn(id) { return !!notaIssueClose[id]?.on; }
     function toggleNotaClose(id, on) {
@@ -33301,7 +33349,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const email = authUser.value?.email || '';
       const ref = data.refNo || '', at = Date.now();
       const want = _issueSpecsFor(recId, data);
-      const mine = new Map(notaIssues.value.filter(x => x.openedRecId === recId).map(x => [x.id, x]));
+      const mine = new Map(_notaIssuesEff.value.filter(x => x.openedRecId === recId).map(x => [x.id, x]));
       const batch = db.batch();
       let n = 0;
       Object.entries(want).forEach(([id, f]) => {
@@ -33337,6 +33385,15 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
           n++;
         }
       });
+      // Edited to another site / room: what it closed at the old one is no
+      // longer on its list (never ticked or unticked above) — reopen those.
+      const listed = new Set((closeSel || []).map(c => c.id)), alive = _activePmIds.value;
+      _notaIssuesEff.value.forEach(x => {
+        if(x.status !== 'closed' || x.closedRecId !== recId || listed.has(x.id) || !alive.has(x.openedRecId)) return;
+        batch.update(coll.doc(x.id), { status: 'open', closedRecId: '', closedRef: '', closedDate: '', closeNote: '', closedBy: '', closedByName: '',
+          updatedAt: FV.serverTimestamp(), history: FV.arrayUnion({ at, by: who, action: 'buka-semula', ref }) });
+        n++;
+      });
       if(n) await _fw(batch.commit());
     }
 
@@ -33348,7 +33405,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     const backlogSel = ref([]);
     const backlogLimit = ref(100);
     // Issues of a borang still on the books (not voided, borang not in Tong Sampah).
-    const _liveIssues = computed(() => notaIssues.value.filter(x => x.status !== 'void' && _activePmIds.value.has(x.openedRecId)));
+    const _liveIssues = computed(() => _notaIssuesEff.value.filter(x => x.status !== 'void' && _activePmIds.value.has(x.openedRecId)));
     function _issueAge(x) { return _daysBetween(x.openedDate, x.status === 'closed' ? x.closedDate : _localDateStr()); }
     const backlogCounts = computed(() => {
       const today = _localDateStr(), d30 = _localDateStr(new Date(Date.now() - 30 * 864e5));
@@ -33422,6 +33479,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const who = authProfile.value?.name || authProfile.value?.username || authUser.value?.email || '', email = authUser.value?.email || '', at = Date.now();
       const want = m.mode === 'reopen' ? 'closed' : 'open';
       const ids = m.ids.filter(id => by.get(id)?.status === want); // someone else may have acted meanwhile
+      if(!ids.length) { m.err = m.mode === 'reopen' ? 'Isu ini sudah dibuka semula oleh pengguna lain.' : 'Isu ini sudah ditutup oleh pengguna lain.'; return; }
       if(m.mode === 'close') {
         const early = ids.find(id => (by.get(id)?.openedDate || '') > m.date);
         if(early) { m.err = `Tarikh selesai lebih awal daripada tarikh isu dibuka (${fmtDate(by.get(early).openedDate)}).`; return; }
@@ -33549,12 +33607,12 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
           : { icon: st === 'in-progress' ? '🔧' : '🔴', label: st === 'in-progress' ? 'CM Dalam Proses' : 'CM Terbuka', when:'', who:'', tone:'warn' });
       }
       const go = status => canViewCredentials.value ? () => openBacklog(r.siteId, status) : null;
-      const mine = notaIssues.value.filter(x => x.status !== 'void' && x.openedRecId === r.id);
+      const mine = _notaIssuesEff.value.filter(x => x.status !== 'void' && x.openedRecId === r.id);
       if(mine.length) {
         const open = mine.filter(x => x.status === 'open').length;
         steps.push({ icon:'🗂️', label: open ? `${open} daripada ${mine.length} isu masih terbuka` : `${mine.length} isu — semua telah ditutup`, when:'', who:'', tone: open ? 'warn' : 'ok', go: go(open ? 'open' : 'all') });
       }
-      const closedHere = notaIssues.value.filter(x => x.status === 'closed' && x.closedRecId === r.id).length;
+      const closedHere = _notaIssuesEff.value.filter(x => x.status === 'closed' && x.closedRecId === r.id).length;
       if(closedHere) steps.push({ icon:'🔒', label:`Menutup ${closedHere} isu lawatan lepas`, when:'', who:'', tone:'ok', go: go('closed') });
       return steps;
     });
