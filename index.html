@@ -3254,6 +3254,35 @@ tr.kbd-cur > td:first-child{box-shadow:inset 3px 0 0 var(--acc,#0056b3)}
 .login-welcome-hi{font-size:.72rem;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.08em}
 .login-welcome b{color:#fff;font-size:.98rem}
 .login-welcome-swap{margin-left:auto;background:none;border:0;color:#5aaf7a;font-size:.74rem;cursor:pointer;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+/* Header shake: Waranti/RMA load in stages, so the page kept crossing the
+   window height — the scrollbar came and went and the whole topbar slid
+   sideways by its width. Keep the scrollbar always on inside the app (not on
+   the login screen). Not scrollbar-gutter:stable — its empty gutter was left
+   as a bright strip beside every modal backdrop on a short page. */
+html:has(body .main){overflow-y:scroll}
+/* ...except under the TV wall (a full-window overlay when fullscreen is refused) */
+html:has(body .tv-wall){overflow-y:hidden}
+/* ⭕ scroll-to-top button: a ring showing how far down the page you are */
+.scroll-top-btn::before{content:'';position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--acc,#0056b3) calc(var(--sp,0) * 1turn),rgba(0,51,102,.12) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
+.dark-mode .scroll-top-btn::before{background:conic-gradient(#58a6ff calc(var(--sp,0) * 1turn),rgba(255,255,255,.12) 0)}
+/* ✨ a section jumped to (Dashboard → Backlog etc.) glows briefly */
+.sec-flash{outline:3px solid transparent;outline-offset:3px;animation:secFlash 1.7s ease-out}
+@keyframes secFlash{0%,35%{outline-color:rgba(var(--acc-rgb,0,86,179),.55)}100%{outline-color:rgba(var(--acc-rgb,0,86,179),0)}}
+/* 🖼️ photos fade in as they arrive */
+.img-in{animation:imgIn .35s ease-out}
+@keyframes imgIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.img-in,.sec-flash{animation:none}}
+@media print{.img-in,.sec-flash{animation:none!important;outline:0!important}}
+/* 🌙 Tarikh Hijrah */
+.login-clock-hijri{font-size:.72rem;color:#8ac9a0;opacity:.8;margin-top:3px;cursor:help}
+.dg-hijri{white-space:nowrap;cursor:help}
+/* 👤 staff hover card (Jadual / Dashboard) */
+.stc-av{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;font-weight:800;font-size:.8rem;background:#003366}
+.stc-av img{width:100%;height:100%;object-fit:cover}
+.stc-role{font-size:.72rem;color:#8792a2;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staff-hovercard .shc-head > div{min-width:0}
+[data-staff-hover]{cursor:help}
+@media(hover:none){.staff-hovercard{display:none}}
 /* 🖥️ comfortable content width (Profil) */
 html[data-width="comfy"] .content{max-width:1600px;margin-left:auto;margin-right:auto}
 /* 📋 Jadual agenda */
@@ -3600,6 +3629,7 @@ html[data-fontscale="l"]{font-size:112.5%}
         <span class="login-clock-sep">·</span>
         <span class="login-clock-date">{{loginDateStr}}</span>
       </div>
+      <div v-if="hijriToday" class="login-clock-hijri" :title="HIJRI_NOTE">{{hijriToday}}</div>
       <div class="login-clock-greeting">{{loginGreeting}}</div>
     </div>
 
@@ -3956,6 +3986,14 @@ html[data-fontscale="l"]{font-size:112.5%}
       <span v-else>{{ptrState.distance>60 ? '↑ Lepas untuk refresh' : '↓ Tarik untuk refresh'}}</span>
     </div>
     <div class="scroll-progress no-print" aria-hidden="true"></div>
+    <div v-if="staffHoverInfo" class="site-hovercard staff-hovercard no-print" :style="{left:staffHover.x+'px', top:staffHover.y+'px'}" role="tooltip">
+      <div class="shc-head"><span class="stc-av" :style="staffHoverInfo.photo ? null : avatarStyle(staffHoverInfo.name)"><img v-if="staffHoverInfo.photo" :src="staffHoverInfo.photo" alt=""><template v-else>{{avatarInitials(staffHoverInfo.name)}}</template></span><div><b>{{staffHoverInfo.name}}</b><div v-if="staffHoverInfo.role" class="stc-role">{{staffHoverInfo.role}}</div></div></div>
+      <div class="shc-grid">
+        <div><span>Tugasan {{staffHoverInfo.monthLabel}}</span><b>{{staffHoverInfo.monthCount}}</b></div>
+        <div><span>Hari ini</span><b>{{staffHoverInfo.today}}</b></div>
+        <div style="grid-column:1/-1"><span>Tugasan seterusnya</span><b>{{staffHoverInfo.next}}</b></div>
+      </div>
+    </div>
     <div v-if="siteHoverInfo" class="site-hovercard no-print" :style="{left:siteHover.x+'px', top:siteHover.y+'px'}" role="tooltip">
       <div class="shc-head"><span :class="['proj-badge', siteHoverInfo.proj==='vir'?'proj-vir':'proj-cctv']">{{siteHoverInfo.proj==='vir'?'VIR':'CCTV'}}</span><b>{{siteHoverInfo.name}}</b></div>
       <div class="shc-grid">
@@ -4205,7 +4243,7 @@ html[data-fontscale="l"]{font-size:112.5%}
         </div>
         <div class="dash-greet no-print" :class="'dg-'+dashGreeting.tod">
           <div class="dg-hello">{{dashGreeting.salam}}, <span class="dg-name">{{dashGreeting.name}}</span></div>
-          <div class="dg-sub">{{dashGreeting.sub}}</div>
+          <div class="dg-sub">{{dashGreeting.sub}}<span v-if="hijriToday" class="dg-hijri" :title="HIJRI_NOTE"> · {{hijriToday}}</span></div>
           <div v-if="prevLoginLabel" class="dg-last" title="Kalau masa ini pelik, tukar kata laluan anda di Profil">🛡️ Log masuk terakhir anda: {{prevLoginLabel}}</div>
         </div>
 
@@ -4702,7 +4740,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                   </div>
                   <div style="font-size:.7rem;color:#999;margin-bottom:5px">{{a.team}}</div>
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
-                    <div v-for="m in a.membersList" :key="m.uid" style="display:flex;align-items:center;gap:5px;background:#f4f7fb;border-radius:12px;padding:2px 8px 2px 2px">
+                    <div v-for="m in a.membersList" :key="m.uid" :data-staff-hover="m.uid || null" style="display:flex;align-items:center;gap:5px;background:#f4f7fb;border-radius:12px;padding:2px 8px 2px 2px">
                       <div style="width:20px;height:20px;border-radius:50%;overflow:hidden;background:#dbe4f0;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:#7a8aa0">
                         <img v-if="staffPhoto(m.uid)" :src="staffPhoto(m.uid)" alt="" style="width:100%;height:100%;object-fit:cover">
                         <span v-else>👤</span>
@@ -5712,7 +5750,7 @@ html[data-fontscale="l"]{font-size:112.5%}
               :style="'border-radius:10px;padding:12px 14px;border:1.5px solid '+(siteHealthScores[s.id]?.level==='green'?'#a5d6a7':siteHealthScores[s.id]?.level==='yellow'?'#ffcc80':'#ef9a9a')+';background:'+(siteHealthScores[s.id]?.level==='green'?'#f1fff4':siteHealthScores[s.id]?.level==='yellow'?'#fffde7':'#fff5f5')">
               <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;gap:8px">
                 <div style="font-size:.82rem;font-weight:700;color:#222;flex:1;min-width:0;overflow-wrap:break-word;line-height:1.3">
-                  <button @click.stop="toggleFavoriteSite(s.id)" :style="'background:none;border:none;cursor:pointer;font-size:.95rem;padding:0 4px 0 0;vertical-align:middle;color:'+(favoriteSiteIds.has(s.id)?'#f57c00':'#ccc')" title="Site Tersayang"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button>{{s.name}}
+                  <button @click.stop="toggleFavSite(s.id)" :style="'background:none;border:none;cursor:pointer;font-size:.95rem;padding:0 4px 0 0;vertical-align:middle;color:'+(isFavSite(s.id)?'#f57c00':'#ccc')" :title="isFavSite(s.id)?'Buang dari kegemaran':'Tandakan sebagai kegemaran'" :aria-pressed="isFavSite(s.id)"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button>{{s.name}}
                 </div>
                 <div style="margin-left:8px;flex-shrink:0;width:44px;height:44px;position:relative">
                   <svg width="44" height="44" viewBox="0 0 44 44" style="transform:rotate(-90deg)">
@@ -6818,7 +6856,7 @@ html[data-fontscale="l"]{font-size:112.5%}
               <label>No. Rujukan</label>
               <div style="display:flex;align-items:center;gap:0">
                 <span v-if="refNoPrefix" style="background:#F5F6F8;border:1px solid #D5D9E0;border-right:none;padding:6px 10px;border-radius:4px 0 0 4px;font-size:.85rem;color:#1A2332;font-weight:600;white-space:nowrap">{{refNoPrefix}}</span>
-                <input class="form-control" v-model="refNoSuffix" placeholder="001" :style="refNoPrefix?'border-radius:0 4px 4px 0;flex:1;min-width:60px':''" :disabled="!refNoPrefix" :title="!pm.siteId?'Pilih site dahulu':(currentProject==='vir'&&!pm.virRoomNo?'Pilih bilik dahulu':(!pm.maintType?'Pilih jenis penyelenggaraan dahulu':''))">
+                <input class="form-control" v-model="refNoSuffix" placeholder="001" inputmode="numeric" @blur="padRefNoSuffix":style="refNoPrefix?'border-radius:0 4px 4px 0;flex:1;min-width:60px':''" :disabled="!refNoPrefix" :title="!pm.siteId?'Pilih site dahulu':(currentProject==='vir'&&!pm.virRoomNo?'Pilih bilik dahulu':(!pm.maintType?'Pilih jenis penyelenggaraan dahulu':''))">
               </div>
               <small v-if="refNoDuplicate" style="color:#c62828;font-size:.75rem;font-weight:600">⚠️ No. <b>{{refNoSuffix}}</b> ({{pm.maintType}}) sudah digunakan untuk site ini dalam kontrak semasa. Sila guna nombor lain.</small>
               <small v-else-if="refNoGapWarning" style="color:#e65100;font-size:.75rem;font-weight:600">⚠️ No. <b>{{nextRefNoSuggestion}}</b> untuk site ini belum digunakan — guna <b>{{refNoSuffix}}</b> akan tinggalkan gap. Cadangan seterusnya: <b>{{nextRefNoSuggestion}}</b>.</small>
@@ -8514,7 +8552,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <template v-else>⏰ {{assignPillStatus([t]).title}}</template>
               </div>
               <div style="margin-bottom:4px">
-                <span v-for="m in t.members" :key="m.uid" class="team-member-chip">
+                <span v-for="m in t.members" :key="m.uid" class="team-member-chip" :data-staff-hover="m.uid || null">
                   <span style="width:18px;height:18px;border-radius:50%;background:#003366;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;flex-shrink:0;overflow:hidden" :style="staffPhoto(m.uid) ? null : avatarStyle(m.name)">
                     <img v-if="staffPhoto(m.uid)" :src="staffPhoto(m.uid)" alt="" style="width:100%;height:100%;object-fit:cover">
                     <span v-else>{{m.name?.charAt(0)||'?'}}</span>
@@ -12934,6 +12972,22 @@ createApp({
     const loginClock = ref('');
     const loginDateStr = ref('');
     const loginGreeting = ref('');
+    // 🌙 Tarikh Hijrah from the browser's own calendar (Umm al-Qura) — can
+    // sit a day off JAKIM's takwim around the start of a month.
+    const HIJRI_NOTE = 'Tarikh Hijrah (anggaran, kalendar Umm al-Qura) — mungkin berbeza 1 hari dengan takwim rasmi JAKIM';
+    const hijriToday = ref('');
+    let _hijriFmt;
+    function _updHijri() {
+      try {
+        _hijriFmt = _hijriFmt || new Intl.DateTimeFormat('ms-MY-u-ca-islamic-umalqura', { day:'numeric', month:'long', year:'numeric' });
+        // A browser without the Islamic calendar quietly falls back to the
+        // Gregorian one — that date must not pass for a Hijri one.
+        const v = /^islamic/.test(_hijriFmt.resolvedOptions().calendar) ? _hijriFmt.format(new Date()) : '';
+        if(hijriToday.value !== v) hijriToday.value = v;
+      } catch(e) { hijriToday.value = ''; }
+    }
+    _updHijri();
+    setInterval(_updHijri, 60000);
     function _tickLoginClock() {
       const now = new Date();
       loginClock.value = now.toLocaleTimeString('ms-MY', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
@@ -14729,7 +14783,10 @@ createApp({
         // should still read "Bilik1".."Bilik20" — translate just that shape.
         // Registered room names (from Bilik & Sistem) are used as-is.
         const noMatch = pm.virRoomNo.match(/^NO\.(\d+)$/);
-        const roomSeg = noMatch ? ('Bilik' + noMatch[1]) : pm.virRoomNo.replace(/\s+/g, '');
+        // "/" → "-" as for a typed room: "BSS 1/2" made …/BSS1/2/PM/…, and the
+        // counter (which reads the room from one segment) then shared
+        // "BSS 1/2", "BSS 1/3" and "BSS1" as if they were one room.
+        const roomSeg = noMatch ? ('Bilik' + noMatch[1]) : pm.virRoomNo.replace(/\s+/g, '').replace(/\//g, '-');
         return `SPRM/${proj}/${site.code}/${year}/${roomSeg}/`;
       }
       return `SPRM/${proj}/${site.code}/${year}/`;
@@ -14761,6 +14818,11 @@ createApp({
       const sfx = String(refNoSuffix.value || '').trim();
       pm.refNo = refNoPrefix.value && sfx ? refNoPrefix.value + sfx : '';
     });
+    // "4" → "004" on leaving the box, the same 3 digits every issued number has.
+    function padRefNoSuffix() {
+      const t = String(refNoSuffix.value || '').trim();
+      if(/^\d{1,2}$/.test(t) && +t > 0) refNoSuffix.value = t.padStart(3, '0');
+    }
     // ...but a number the user deliberately retypes while editing (e.g.
     // closing the gap a deleted 006 left by renumbering 007 → 006) must
     // still land in pm.refNo — the early return above silently dropped it,
@@ -16502,7 +16564,11 @@ createApp({
       if(!await askConfirm(`Pindah penugasan Team ${t.team} — ${t.siteName || '-'}\ndari ${fmtDate(t.date)} ke ${fmtDate(to)}?${notes.length ? '\n\n' + notes.join('\n') : ''}`, { danger:false })) return;
       openEditTeam(t);
       teamModal.data.date = to;
-      await saveTeam();
+      // Batal on the clash / rotation warning left the edit dialog open on
+      // the NEW date while the assignment stayed on the old one — one
+      // "Simpan" away from making the move the user had just cancelled.
+      // A failed save keeps the dialog (its error shows there).
+      if(!await saveTeam() && teamModal.show && !teamModal.err) teamModal.show = false;
     }
     // "Salin ke tarikh lain": the open assignment becomes a new one with the
     // same team, members and site — only the date to pick.
@@ -16981,7 +17047,10 @@ createApp({
     // pattern), but obviously malformed input is rejected before save.
     const IP_RE = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const PHONE_RE = /^(?=.*[0-9])[0-9+\-\s()]{7,15}$/;
+    // 7–15 DIGITS (E.164), spaces/dashes/brackets/+ around them not counted:
+    // the old 15-character cap refused "+60 11-1234 5678" (16 characters,
+    // 11 digits) — an ordinary 011 number written with the country code.
+    const PHONE_RE = /^(?=(?:\D*\d){7,15}\D*$)[0-9+\-\s()]+$/;
     function isValidIp(v){ return !v || IP_RE.test(String(v).trim()); }
     function isValidEmail(v){ return !v || EMAIL_RE.test(String(v).trim()); }
     function isValidPhone(v){ return !v || PHONE_RE.test(String(v).trim()); }
@@ -17385,6 +17454,20 @@ Teruskan tukar emel?`)) return;
     // Every report print window: a brand strip at the top, and on each page
     // the system name and "Muka surat X / Y" (CSS page margin boxes; a
     // browser without them simply prints no footer). Not the borang itself.
+    // A print window's images, settled. Listeners — not `img.onerror = res`,
+    // which REPLACED each logo's inline onerror fallback (Logo-SPRM.webp →
+    // .svg): with the .webp missing on the server every PDF printed with no
+    // SPRM logo. An image that fails over to its fallback is waited for again.
+    function _printImgsSettled(imgs) {
+      return Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => {
+        let src = img.src;
+        const done = () => { img.removeEventListener('load', done); img.removeEventListener('error', fail); res(); };
+        // The inline fallback runs first; give it the tick to swap src.
+        const fail = () => setTimeout(() => { if(img.src !== src && !img.complete) { src = img.src; return; } done(); }, 0);
+        img.addEventListener('load', done);
+        img.addEventListener('error', fail);
+      })));
+    }
     function _brandReportDoc(doc) {
       try {
         const st = doc.createElement('style');
@@ -17496,8 +17579,8 @@ Teruskan tukar emel?`)) return;
       _brandReportDoc(w.document); w.document.close();
       w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); w.close(); }, 200);
       await logAudit('CONTRACT_EXPORT_PDF', `${list.length} rekod (${currentProject.value.toUpperCase()})`);
     }
@@ -18457,8 +18540,8 @@ Teruskan tukar emel?`)) return;
       </body></html>`);
       _brandReportDoc(w.document); w.document.close(); w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(() => { w.print(); w.close(); }, 200);
       await logAudit('EXPORT_PRINCIPALS_PDF', `${list.length} prinsipal`);
     }
@@ -19050,8 +19133,8 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
       w.document.write(html); _brandReportDoc(w.document); w.document.close(); w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); }, 200);
       await logAudit('CM_CASE_EXPORT_PDF', `${k.title} — ${k.siteName}`);
     }
@@ -19792,8 +19875,8 @@ tr.late td{background:#fff3e0}
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
       w.document.write(html); _brandReportDoc(w.document); w.document.close(); w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); }, 200);
       await logAudit('RMA_EXPORT_PDF', `${projLabel} — ${filterLabel} — ${list.length} rekod`);
     }
@@ -20374,8 +20457,8 @@ tr.late td{background:#fff3e0}
       _brandReportDoc(w2.document); w2.document.close();
       w2.focus();
       const imgs = [...w2.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w2.print(); w2.close(); }, 200);
       await logAudit('WARRANTY_EXPORT_PDF', `${list.length} rekod`);
     }
@@ -21729,7 +21812,16 @@ tr.late td{background:#fff3e0}
       evt.target.value='';
     }
 
+    // Any wrong .json picked by mistake: null / a list threw with no message
+    // at all, and another app's object went through and said "Restore
+    // berjaya!" having restored nothing. Every backup this app ever wrote
+    // (old ones too, before `version`) carries these keys.
+    function _isBackupData(d) {
+      return !!d && typeof d === 'object' && !Array.isArray(d)
+        && ['siteEquip','virSiteEquip','virSiteEquipBCD','pmRecords'].some(k => k in d);
+    }
     async function applyRestore(data) {
+      if(!_isBackupData(data)) { showToast('Fail ini bukan fail backup sistem ini — tiada apa yang dipulihkan.', 'error'); return; }
       const isFull = !!data.full;
       if(!await askConfirm(`Restore data ini${isFull?' (PENUH — termasuk pengguna, kontrak, contact person, jadual, log audit & senarai custom)':''}? Data semasa akan digantikan.\n\nPastikan anda sudah ada salinan backup terkini sebelum meneruskan.`)) return;
       loading.value=true;
@@ -21944,7 +22036,9 @@ tr.late td{background:#fff3e0}
       const reader = new FileReader();
       reader.onload = e => {
         try {
-          singleSiteRestore.data = JSON.parse(e.target.result, _backupJsonReviver);
+          const d = JSON.parse(e.target.result, _backupJsonReviver);
+          if(!_isBackupData(d)) { singleSiteRestore.data = null; showToast('Fail ini bukan fail backup sistem ini.', 'error'); return; }
+          singleSiteRestore.data = d;
           singleSiteRestore.siteId = '';
           showToast('Fail backup berjaya dibaca. Sila pilih projek dan site.');
         } catch(ex) { singleSiteRestore.data = null; showToast('Fail tidak sah!', 'error'); }
@@ -23410,25 +23504,15 @@ tr.late td{background:#fff3e0}
       logAudit('SITE_REPORT_CARD', site.name);
     }
 
-    // "Site Tersayang" — pin frequently-visited sites to the top of the
-    // Site Health Score grid. Per-browser (localStorage), not per-account —
-    // simplest useful scope, matches how dashboardCompact/darkMode are
-    // already stored in this file.
-    // Parsed defensively — a corrupted/non-array value used to throw right
-    // here, inside setup(), and blank the whole app.
-    const favoriteSiteIds = reactive(new Set((() => {
-      try { const v = JSON.parse(_lsGet('pm_favorite_sites') || '[]'); return Array.isArray(v) ? v : []; } catch(e) { return []; }
-    })()));
-    function toggleFavoriteSite(id) {
-      if(favoriteSiteIds.has(id)) favoriteSiteIds.delete(id);
-      else favoriteSiteIds.add(id);
-      _lsSet('pm_favorite_sites', JSON.stringify([...favoriteSiteIds]));
-    }
+    // Favourites first in the Site Health Score grid — the same ⭐ list as
+    // Senarai Site and the borang (favSites, per account). This grid had a
+    // second, per-browser "Site Tersayang" list of its own: a star here
+    // showed nowhere else, and on a shared PC it was everyone's.
     const sitesForHealthGrid = computed(() => {
-      const list = currentProject.value === 'cctv' ? SITES : VIR_SITES;
+      const list = currentProject.value === 'cctv' ? SITES : VIR_SITES, fav = favSiteSet.value;
       // Array.sort is stable in every modern JS engine, so non-favorites
       // keep their original relative order — only favorites get pulled up.
-      return [...list].sort((a,b) => (favoriteSiteIds.has(b.id)?1:0) - (favoriteSiteIds.has(a.id)?1:0));
+      return [...list].sort((a,b) => (fav.has(b.id)?1:0) - (fav.has(a.id)?1:0));
     });
 
     // Ranks every site (CCTV + VIR together) by health score, best first —
@@ -23844,6 +23928,8 @@ tr.late td{background:#fff3e0}
     // Sampah, so that loss is unrecoverable).
     watch(auditLogFilter, () => { auditLogPage.value = 1; auditLogSelected.clear(); }, { deep: true });
     const auditLogTotalPages = computed(() => Math.max(1, Math.ceil(auditLogFilteredList.value.length / AUDIT_LOG_PAGE_SIZE)));
+    // Deleting the logs on the last page left an empty "Tiada log" page.
+    watch(auditLogTotalPages, t => { if(auditLogPage.value > t) auditLogPage.value = t; });
     const auditLogPagedList = computed(() => {
       const start = (auditLogPage.value - 1) * AUDIT_LOG_PAGE_SIZE;
       return auditLogFilteredList.value.slice(start, start + AUDIT_LOG_PAGE_SIZE);
@@ -23979,8 +24065,8 @@ tr.late td{background:#fff3e0}
       _brandReportDoc(w.document); w.document.close();
       w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); w.close(); }, 200);
       await logAudit('EXPORT_AUDIT_PDF', `${rows.length} rekod`);
     }
@@ -25309,7 +25395,7 @@ tr.late td{background:#fff3e0}
       principals.value = []; principalSearch.value = ''; rmaSearch.value = ''; // the previous user's list / search text
       _notifSettling = false;
       // Daftar Isu Tertunggak + its Backlog picks and the borang's ticks.
-      notaIssues.value = []; notaIssuesReady.value = false; notaIssuesErr.value = ''; backlogSel.value = [];
+      notaIssues.value = []; notaIssuesReady.value = false; notaIssuesSeen.value = false; notaIssuesErr.value = ''; backlogSel.value = [];
       Object.keys(notaIssueClose).forEach(k => delete notaIssueClose[k]);
       auditLogs.value = []; recentAuditLogs.value = []; kontraktorLuar.value = { cctv:[], vir:[] };
       notifications.value = [];
@@ -27482,8 +27568,8 @@ Teruskan tukar emel?`)) return;
       // has to (re)load its own <img> tags, so wait for them rather than
       // racing a blind fixed delay before printing.
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); }, 200);
       await logAudit('EXPORT_PDF', 'Contact Person '+projLabel);
     }
@@ -27947,8 +28033,8 @@ Teruskan tukar emel?`)) return;
       // has to (re)load its own <img> tags, so wait for them rather than
       // racing a blind fixed delay before printing.
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); }, 200);
       await logAudit('EXPORT_PDF', 'Senarai Kontraktor/Supplier Luar '+projLabel);
     }
@@ -31353,6 +31439,13 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         showToast(`No. rujukan "${pm.refNo}" sudah wujud. Sila guna nombor lain.`, 'error');
         return;
       }
+      // A typo ("12a", "0O5", "-1", "0") saved as an official ref no. An
+      // older borang whose number isn't being changed is left alone.
+      const _sfx = String(refNoSuffix.value || '').trim();
+      if(_sfx && !(pm._isEdit && pm.refNo === pmRecords.value.find(r => r.id === pm._draftId)?.refNo) && (!/^\d+$/.test(_sfx) || +_sfx < 1)) {
+        showToast(`Nombor larian No. Rujukan "${_sfx}" tidak sah — mesti nombor 001 ke atas (contoh: 005).`, 'error');
+        return;
+      }
       // A final "Submit" must have these — otherwise the record can
       // silently save with maintType:'PM' (masking a CM that was never
       // classified, losing rootCause) or with no month/year, which then
@@ -31522,9 +31615,13 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         };
         // "Isu Tertunggak" ticks — the borang keeps the list it closed
         // (its own record of the fix); the register is updated after the write.
-        const _closeSel = notaIssuesForPm.value.map(x => ({ id: x.id, issue: x, on: notaCloseOn(x.id), note: (notaIssueClose[x.id]?.note || '').trim() }));
-        const _resolved = _closeSel.filter(c => c.on).map(c => ({ id: c.id, masalah: c.issue.masalah || '', openedRef: c.issue.openedRef || '', openedDate: c.issue.openedDate || '', note: c.note }));
-        if(_resolved.length || pm._isEdit) data.resolvedIssues = _resolved;
+        // Register never read (failed to load, weak signal): the list was
+        // empty, not "nothing closed" — keep what the borang already had and
+        // don't touch closures (an empty list reopened every one of them).
+        const _closeSel = (notaIssuesSeen.value || notaIssuesReady.value) ? notaIssuesForPm.value.map(x => ({ id: x.id, issue: x, on: notaCloseOn(x.id), note: (notaIssueClose[x.id]?.note || '').trim() })) : null;
+        const _resolved = (_closeSel || []).filter(c => c.on).map(c => ({ id: c.id, masalah: c.issue.masalah || '', openedRef: c.issue.openedRef || '', openedDate: c.issue.openedDate || '', note: c.note }));
+        if(!_closeSel) { const prev = pmRecords.value.find(r => r.id === pm._draftId)?.resolvedIssues; if(Array.isArray(prev)) data.resolvedIssues = prev; }
+        else if(_resolved.length || pm._isEdit) data.resolvedIssues = _resolved;
         // Use a pre-generated ID so retry is idempotent — same ID = Firestore upsert, no duplicate
         if(!pm._draftId) pm._draftId = db.collection('pmRecords').doc().id;
         const docRef = db.collection('pmRecords').doc(pm._draftId);
@@ -31532,7 +31629,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         if(status === 'submitted') {
           try {
             // Said nothing before — the borang's issues just never reached the Backlog.
-            if(await _syncNotaIssues(pm._draftId, data, _closeSel) === 'skipped' && (Object.keys(_issueSpecsFor(pm._draftId, data)).length || _closeSel.some(c => c.on)))
+            if(await _syncNotaIssues(pm._draftId, data, _closeSel) === 'skipped' && (Object.keys(_issueSpecsFor(pm._draftId, data)).length || (_closeSel || []).some(c => c.on)))
               showToast('Borang disimpan, tetapi Daftar Isu Tertunggak tidak dapat dihubungi — isu borang ini belum masuk ke Backlog. Admin boleh memasukkannya kemudian di Laporan › Backlog ("Masukkan sekarang").', 'error');
           }
           catch(e) { console.warn('notaIssues sync:', e); showToast('Borang disimpan, tetapi Daftar Isu Tertunggak gagal dikemas kini: ' + e.message, 'error'); }
@@ -32820,8 +32917,8 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // actually finish (or fail) first, capped so a broken image can't
       // hang the export forever.
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); w.close(); }, 200);
       await logAudit('EXPORT_PDF', `${viewPM.value?.refNo||'-'} — ${viewPM.value?.siteName||''}`);
     }
@@ -32835,10 +32932,11 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     // is read once from the real <title> at load — never hardcoded twice —
     // so this can't drift out of sync if the tab title is ever renamed.
     const BASE_TITLE = document.title;
-    watch(unreadCount, (n) => {
-      document.title = n > 0 ? `(${n>9?'9+':n}) ${BASE_TITLE}` : BASE_TITLE;
-      _refreshFavDot();
+    // 🏷️ ...after the page's own name, so several open tabs can be told apart.
+    watch([unreadCount, () => authUser.value ? pageTitle.value : ''], ([n, pg]) => {
+      document.title = (n > 0 ? `(${n>9?'9+':n}) ` : '') + (pg ? `${pg} · ` : '') + BASE_TITLE;
     });
+    watch(unreadCount, () => _refreshFavDot());
     // ...and as a red dot on the tab's icon (drawn once the logo has loaded).
     const _favLink = document.querySelector('link[rel="icon"]');
     const _favBase = _favLink?.href || '';
@@ -33000,15 +33098,19 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       else buildNotifications();
     }
 
+    // Per account (like the other per-user prefs): one key for the whole
+    // browser let "Tanda semua dibaca" on a shared office PC mark the next
+    // person's CM / draft alerts read before they ever saw them.
     const _READ_NOTIF_KEY = 'pmcctv_readNotifIds';
     function _loadReadNotifIds() {
-      try { return new Set(JSON.parse(localStorage.getItem(_READ_NOTIF_KEY) || '[]')); } catch(e) { return new Set(); }
+      const v = _readUserLs(_READ_NOTIF_KEY, []);
+      return new Set(Array.isArray(v) ? v : []);
     }
     function _saveReadNotifIds() {
       // Only persists ids still present in the current list, so dismissed
       // notifications that later disappear (e.g. a CM record gets closed)
       // don't accumulate forever in storage.
-      try { localStorage.setItem(_READ_NOTIF_KEY, JSON.stringify(notifications.value.filter(n=>n.read).map(n=>n.id))); } catch(e) {}
+      if(authUser.value) _writeUserLs(_READ_NOTIF_KEY, notifications.value.filter(n=>n.read).map(n=>n.id));
     }
 
     function markAllRead() { notifications.value.forEach(n=>n.read=true); _saveReadNotifIds(); }
@@ -33142,6 +33244,8 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       laporanFiltered.value.slice((laporanRecordsPage.value-1)*LAPORAN_PAGE_SIZE, laporanRecordsPage.value*LAPORAN_PAGE_SIZE)
     );
     const laporanRecordsPageCount = computed(() => Math.max(1, Math.ceil(laporanFiltered.value.length / LAPORAN_PAGE_SIZE)));
+    // A borang deleted (here or live) while on the last page left an empty page.
+    watch(laporanRecordsPageCount, t => { if(laporanRecordsPage.value > t) laporanRecordsPage.value = t; });
     function laporanRecordsGoToPage(p) {
       laporanRecordsPage.value = Math.min(Math.max(1, p), laporanRecordsPageCount.value);
     }
@@ -33268,6 +33372,8 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{stepSize:1}}} }});
     }
 
+    // "· Dicetak oleh <nama>" for the Laporan footers.
+    function _printedBy() { const n = authProfile.value?.name || authProfile.value?.username; return n ? ' · Dicetak oleh ' + esc(n) : ''; }
     async function printLaporan() {
       if(!['superadmin','admin'].includes(authProfile.value?.role)){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       const recs = laporanFiltered.value;
@@ -33319,14 +33425,14 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
 <div class="charts"><div class="chart-box"><h2>Top Site — CM Tertinggi</h2>${img3?`<img src="${img3}">`:''}</div><div class="chart-box"><h2>Peralatan Kerap Gagal</h2>${img4?`<img src="${img4}">`:''}</div></div>
 <h2>Senarai Rekod</h2><table><thead><tr><th>#</th><th>No. Rujukan</th><th>Site</th><th>Bilik</th><th>Tarikh</th><th>Jenis</th><th>Projek</th></tr></thead><tbody>${rowsHtml}</tbody></table>
 <h2>Analisis Masalah &amp; Tindakan</h2><div class="nota-hint">Diekstrak daripada medan Nota/Catatan Tambahan — format: MASALAH: ... / TINDAKAN: ... / STATUS: ...</div><table><thead><tr><th>#</th><th>Site</th><th>Bilik</th><th>Tarikh</th><th>Jenis</th><th>Masalah</th><th>Tindakan</th><th>Status</th></tr></thead><tbody>${notaHtml}</tbody></table>
-<div class="footer">Laporan dijana pada ${new Date().toLocaleString('ms-MY')} oleh sistem PM-CCTV-SPRM</div>
+<div class="footer">Laporan dijana pada ${new Date().toLocaleString('ms-MY')} oleh sistem PM-CCTV-SPRM${_printedBy()}</div>
 </body></html>`;
       const w = window.open('','_blank','width=1000,height=750');
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
       w.document.write(html); _brandReportDoc(w.document); w.document.close(); w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); }, 200);
     }
 
@@ -33614,6 +33720,9 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     // the same borang). Issues of a borang in Tong Sampah are just hidden.
     const notaIssues = ref([]);
     const notaIssuesReady = ref(false); // first server snapshot in — needed before any write
+    // Any snapshot at all (cache counts) — the borang's Isu Tertunggak list
+    // and its ticks only mean something once the register has been read.
+    const notaIssuesSeen = ref(false);
     const notaIssuesErr = ref('');
     let _notaIssuesLoading = null;
     // A first read straight from the server, then the live listener for
@@ -33628,7 +33737,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const mapDocs = snap => snap.docs.map(d => ({ id: d.id, ...d.data() }));
       _notaIssuesLoading = db.collection('notaIssues').get().then(snap => {
         if(!authUser.value) return; // logged out while it loaded
-        notaIssues.value = mapDocs(snap);
+        notaIssues.value = mapDocs(snap); notaIssuesSeen.value = true;
         notaIssuesErr.value = '';
         if(!snap.metadata.fromCache) notaIssuesReady.value = true; // offline: shown, but no writes yet
         _startLive('notaIssues', db.collection('notaIssues'), s => { notaIssues.value = mapDocs(s); notaIssuesReady.value = true; });
@@ -33696,8 +33805,10 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     // startNewPM()/editRecord(); entries for issues not on the list
     // (another site picked) are simply ignored at save.
     const notaIssueClose = reactive({});
+    let _notaCloseRecId = null;
     function _resetNotaClose(rec) {
       Object.keys(notaIssueClose).forEach(k => delete notaIssueClose[k]);
+      _notaCloseRecId = rec?.id || null;
       if(!rec) return;
       // From the register only: the borang's own resolvedIssues copy would
       // re-close an issue reopened since (Laporan › Buka semula).
@@ -33706,6 +33817,14 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // in its own copy, so a resumed draft gets them back from there.
       if(rec.status === 'draft') (rec.resolvedIssues || []).forEach(c => { if(c?.id && !notaIssueClose[c.id]) notaIssueClose[c.id] = { on: true, note: c.note || '' }; });
     }
+    // Edit opened before the register was in (e.g. straight from Rekod
+    // Borang after a refresh): the issues this borang closed then showed up
+    // unticked, and saving reopened every one of them. Tick them as they
+    // arrive — only ones with no entry yet, so a deliberate untick stays.
+    watch(_notaIssuesEff, list => {
+      if(!_notaCloseRecId) return;
+      list.forEach(x => { if(x.status === 'closed' && x.closedRecId === _notaCloseRecId && !notaIssueClose[x.id]) notaIssueClose[x.id] = { on: true, note: x.closeNote || '' }; });
+    });
     function notaCloseOn(id) { return !!notaIssueClose[id]?.on; }
     function toggleNotaClose(id, on) {
       if(!notaIssueClose[id]) notaIssueClose[id] = { on: false, note: '' };
@@ -33742,7 +33861,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         try {
           const snap = await db.collection('notaIssues').get({ source: 'server' });
           notaIssues.value = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          notaIssuesReady.value = true; notaIssuesErr.value = '';
+          notaIssuesReady.value = true; notaIssuesSeen.value = true; notaIssuesErr.value = '';
           _startLive('notaIssues', db.collection('notaIssues'), s2 => { notaIssues.value = s2.docs.map(d => ({ id: d.id, ...d.data() })); notaIssuesReady.value = true; });
         } catch(e) { console.warn('notaIssues: daftar tidak dapat dimuatkan — penyegerakan isu dilangkau', e); return 'skipped'; }
       }
@@ -33772,7 +33891,9 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
           n++;
         }
       });
-      (closeSel || []).forEach(({ id, on, note, issue }) => {
+      // closeSel null = the borang never saw the register: its own issues
+      // are synced, closures are left exactly as they are.
+      if(closeSel) (closeSel || []).forEach(({ id, on, note, issue }) => {
         if(on && issue.status === 'open') {
           batch.update(coll.doc(id), { status: 'closed', closedRecId: recId, closedRef: ref, closedDate: data.visitDate || _localDateStr(),
             closeNote: note, closedBy: email, closedByName: who, closedAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
@@ -33790,7 +33911,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // Edited to another site / room: what it closed at the old one is no
       // longer on its list (never ticked or unticked above) — reopen those.
       const listed = new Set((closeSel || []).map(c => c.id)), alive = _activePmIds.value;
-      _notaIssuesEff.value.forEach(x => {
+      if(closeSel) _notaIssuesEff.value.forEach(x => {
         if(x.status !== 'closed' || x.closedRecId !== recId || listed.has(x.id) || !alive.has(x.openedRecId)) return;
         batch.update(coll.doc(x.id), { status: 'open', closedRecId: '', closedRef: '', closedDate: '', closeNote: '', closedBy: '', closedByName: '',
           updatedAt: FV.serverTimestamp(), history: FV.arrayUnion({ at, by: who, action: 'buka-semula', ref }) });
@@ -33961,6 +34082,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const el = document.getElementById(id);
       if(!el) return;
       el.scrollIntoView({ behavior:'smooth', block:'start' });
+      setTimeout(() => { if(el.isConnected) { el.classList.remove('sec-flash'); void el.offsetWidth; el.classList.add('sec-flash'); setTimeout(() => el.classList.remove('sec-flash'), 1800); } }, 450);
       setTimeout(() => {
         if(!el.isConnected) return;
         const want = (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
@@ -34269,6 +34391,17 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     // These live per user on this device — read again at every sign-in.
     watch(() => authUser.value?.uid, uid => {
       favSites.value = uid ? _readUserLs('pm_favSites', []).filter(x => typeof x === 'string') : [];
+      // The old grid-only "Site Tersayang" stars (one list per browser) go to
+      // the first account signed in here, then the old key is dropped.
+      if(uid) {
+        let old = [];
+        try { old = JSON.parse(_lsGet('pm_favorite_sites') || '[]'); } catch(e) {}
+        if(Array.isArray(old) && old.length) {
+          favSites.value = [...new Set([...favSites.value, ...old.filter(x => typeof x === 'string')])];
+          _writeUserLs('pm_favSites', favSites.value);
+        }
+        if(_lsGet('pm_favorite_sites') != null) { try { localStorage.removeItem('pm_favorite_sites'); } catch(e) {} }
+      }
       recentOpened.value = uid ? _readUserLs('pm_recent', []).filter(x => x && typeof x.id === 'string') : [];
       const sf = uid ? _readUserLs('pm_savedFilters', {}) : {};
       savedFilters.value = sf && typeof sf === 'object' ? sf : {};
@@ -34763,6 +34896,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       laporanNotaItems.value.slice((laporanNotaPage.value-1)*LAPORAN_PAGE_SIZE, laporanNotaPage.value*LAPORAN_PAGE_SIZE)
     );
     const laporanNotaPageCount = computed(() => Math.max(1, Math.ceil(laporanNotaItems.value.length / LAPORAN_PAGE_SIZE)));
+    watch(laporanNotaPageCount, t => { if(laporanNotaPage.value > t) laporanNotaPage.value = t; });
     function laporanNotaGoToPage(p) {
       laporanNotaPage.value = Math.min(Math.max(1, p), laporanNotaPageCount.value);
     }
@@ -34970,7 +35104,7 @@ ${allIssues.length > 0 ? `
 
 <div class="footer">
   <span>Laporan Penyelenggaraan Bulanan — ${projLabel} — ${monthName} ${yr}</span>
-  <span>Dijana oleh Sistem PM-CCTV-SPRM pada ${new Date().toLocaleString('ms-MY')}</span>
+  <span>Dijana oleh Sistem PM-CCTV-SPRM pada ${new Date().toLocaleString('ms-MY')}${_printedBy()}</span>
 </div>
 
 </body></html>`;
@@ -34981,8 +35115,8 @@ ${allIssues.length > 0 ? `
       _brandReportDoc(w.document); w.document.close();
       w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(() => { w.print(); }, 200);
     }
 
@@ -35220,8 +35354,8 @@ ${issueHighlights.length?`<div class="section-title">SOROTAN ISU &amp; TINDAKAN 
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
       w.document.write(html); _brandReportDoc(w.document); w.document.close(); w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); },200);
     }
 
@@ -35537,8 +35671,8 @@ ${issueHighlights.length?`<div class="section-title">SOROTAN ISU &amp; TINDAKAN 
       _brandReportDoc(w2.document); w2.document.close();
       w2.focus();
       const imgs = [...w2.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w2.print(); w2.close(); }, 200);
       await logAudit('INVENTORY_SUMMARY_EXPORT_PDF', bySite ? 'Ikut Site' : 'Jumlah Keseluruhan');
     }
@@ -35779,8 +35913,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
       w.document.write(_withReportCover(html, { kicker:'Ringkasan Eksekutif', big:String(yr), title:'Status Penyelenggaraan CCTV & VIR', sub:'Sehingga ' + genDate + ' · Disediakan untuk SPRM', genDate })); _brandReportDoc(w.document); w.document.close(); w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); }, 200);
     }
 
@@ -35867,8 +36001,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
       w.document.write(_withReportCover(html, { kicker:'Laporan Suku Tahun', big:'S' + (q+1), title:'Penyelenggaraan Sistem CCTV & VIR', sub:qLabel + ' · Disediakan untuk SPRM', genDate })); _brandReportDoc(w.document); w.document.close(); w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); }, 200);
     }
 
@@ -36601,8 +36735,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       _brandReportDoc(w.document); w.document.close();
       w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); w.close(); }, 200);
       await logAudit('EXPORT_TEMP_EQUIP_PDF', `${list.length} baris`);
     }
@@ -36957,8 +37091,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       _brandReportDoc(w.document); w.document.close();
       w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(() => { w.print(); w.close(); }, 200);
       if(audit) await logAudit(audit[0], audit[1]);
     }
@@ -37014,8 +37148,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       _brandReportDoc(w.document); w.document.close();
       w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); w.close(); }, 200);
       await logAudit('EXPORT_TEMP_HISTORY_PDF', `${list.length} baris`);
     }
@@ -37138,8 +37272,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       _brandReportDoc(w.document); w.document.close();
       w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); w.close(); }, 200);
       await logAudit('EXPORT_LICENSE_CAP_PDF', `${list.length} baris`);
     }
@@ -37309,8 +37443,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       _brandReportDoc(w.document); w.document.close();
       w.focus();
       const imgs = [...w.document.images];
-      const imgsReady = Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })));
-      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 3000))]);
+      const imgsReady = _printImgsSettled(imgs);
+      await Promise.race([imgsReady, new Promise(res => setTimeout(res, 6000))]);
       setTimeout(()=>{ w.print(); w.close(); }, 200);
       await logAudit('EXPORT_FAILURE_REPORT_PDF', `${list.length} baris`);
     }
@@ -37669,6 +37803,29 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     });
     watch(page, () => { siteHover.show = false; });
 
+    // 👤 Hover card for a staff member ([data-staff-hover] = user id).
+    const staffHover = reactive({ show:false, uid:'', x:0, y:0 });
+    const _ROLE_LABEL = { superadmin:'Superadmin', admin:'Admin', staff:'Staff', internship:'Internship' };
+    const staffHoverInfo = computed(() => {
+      if(!staffHover.show || !staffHover.uid) return null;
+      const uid = staffHover.uid;
+      const u = allStaff.value.find(x => x.id === uid);
+      const mine = teamAssignments.value.filter(t => (t.members || []).some(m => m.uid === uid));
+      const name = u?.name || mine[0]?.members.find(m => m.uid === uid)?.name || u?.username || '—';
+      const ym = `${calYear.value}-${String(calMonth.value + 1).padStart(2, '0')}`;
+      const td = _localDateStr();
+      const onDay = d => mine.filter(t => t.date === d).map(t => t.siteName || '—');
+      const nx = mine.filter(t => (t.date || '') > td).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)[0];
+      return {
+        name, photo: u?.photoURL || '',
+        role: [u?.jawatan, _ROLE_LABEL[u?.role] || u?.role].filter(Boolean).join(' · '),
+        monthLabel: MONTHS[calMonth.value] || '', monthCount: mine.filter(t => String(t.date || '').startsWith(ym)).length,
+        today: onDay(td).join(', ') || 'Tiada tugasan',
+        next: nx ? `${fmtDate(nx.date)} · ${nx.siteName || '—'}` : 'Tiada',
+      };
+    });
+    watch(page, () => { staffHover.show = false; });
+
     // "?" — keyboard shortcuts panel.
     const shortcutsOpen = ref(false);
 
@@ -37976,7 +38133,10 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       const onScroll = () => {
         const top = _pageScrollTop();
         showScrollTop.value = top > 400;
-        topbarCompact.value = top > 40;
+        // Shrinks past 40px, grows back only near the very top: shrinking
+        // makes the page 12px shorter, which on a barely-scrolling page
+        // pulled the scroll back under 40 and set the topbar pumping.
+        topbarCompact.value = topbarCompact.value ? top > 8 : top > 40;
       };
       el.addEventListener('scroll', onScroll, { passive:true });
       // --topbar-h on .main: Laporan's sticky jump chips and the J/K rows'
@@ -38442,7 +38602,9 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         // On the bar itself, not <html>: a custom property on the root is
         // inherited by every element, so each scroll frame restyled the
         // whole page (~6–10ms on desktop, far more on phones).
-        document.querySelector('.scroll-progress')?.style.setProperty('--scroll-p', max > 40 ? Math.min(1, window.scrollY / max).toFixed(4) : '0');
+        const sp = max > 40 ? Math.min(1, window.scrollY / max).toFixed(4) : '0';
+        document.querySelector('.scroll-progress')?.style.setProperty('--scroll-p', sp);
+        document.querySelector('.scroll-top-btn')?.style.setProperty('--sp', sp);
       }); };
       window.addEventListener('scroll', _setScrollProgress, { passive:true });
       window.addEventListener('resize', _setScrollProgress, { passive:true });
@@ -38478,6 +38640,28 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         });
       }, { passive:true });
 
+      // 🖼️ Photos fade in as they arrive (load doesn't bubble — capture).
+      document.addEventListener('load', e => {
+        const t = e.target;
+        if(t?.tagName === 'IMG' && t.closest?.('.main, .modal-bg')) t.classList.add('img-in');
+      }, true);
+      // 👤 Staff hover card: same pause-to-open as the site one.
+      let _sthTimer = null, _sthEl = null;
+      document.addEventListener('mouseover', e => {
+        const el = e.target.closest?.('[data-staff-hover]');
+        if(el === _sthEl) return;
+        clearTimeout(_sthTimer); _sthEl = el;
+        if(!el) { staffHover.show = false; return; }
+        _sthTimer = setTimeout(() => {
+          if(_sthEl !== el || !el.isConnected) return;
+          const r = el.getBoundingClientRect(), W = 290, H = 150;
+          staffHover.uid = el.getAttribute('data-staff-hover');
+          staffHover.x = Math.max(8, Math.min(r.left, window.innerWidth - W - 8));
+          staffHover.y = r.bottom + H + 12 > window.innerHeight ? Math.max(8, r.top - H - 6) : r.bottom + 6;
+          staffHover.show = true;
+        }, 380);
+      });
+      window.addEventListener('scroll', () => { if(staffHover.show) { staffHover.show = false; _sthEl = null; } }, { passive:true, capture:true });
       // Site hover cards: a short pause on a [data-site-hover] name opens one.
       let _shTimer = null, _shEl = null;
       document.addEventListener('mouseover', e => {
@@ -38617,7 +38801,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       pmStepIssues, pmCamSearch, pmCamOnlyBad, pmCamEditing, pmCamFiltering, pmCamShown, pmCamShownCount, pmCamCounts, setPmCamStatus, setPmCamGroup, togglePmCamEdit,
       calDragId, calDropDay, onTeamDragStart, onTeamDragEnd, onCalDragOver, onCalDrop, copyTeamAssignment,
       pm, pmStep, pmStepLabels, pmProgressPulse, pmStepAnimClass, equipRowFx,
-      maintTypeName, maintTypeFull, maintTypeBadge, maintTypeBadgeClass, INST_SIGN_BOXES, instSignCompany, refNoSuffix, refNoPrefix, refNoDuplicate, nextRefNoSuggestion, refNoGapWarning, refNoReuseWarning, pmCamerasGrouped, viewPMCamerasGrouped, viewPMHddGrouped, viewPMHddTotalUnits,
+      maintTypeName, maintTypeFull, maintTypeBadge, maintTypeBadgeClass, INST_SIGN_BOXES, instSignCompany, refNoSuffix, padRefNoSuffix, refNoPrefix, refNoDuplicate, nextRefNoSuggestion, refNoGapWarning, refNoReuseWarning, pmCamerasGrouped, viewPMCamerasGrouped, viewPMHddGrouped, viewPMHddTotalUnits,
       pmRecords, maintRecords, viewPM, filterSite, filterYear, filterMonth, filterMaintType, filterPmNo, filterSystem, filterSystemOptionsCCTV, pmActiveFilterChips, clearAllPmFilters,
       pmSearch, filterDateFrom, filterDateTo,
       addNotaMasalah, removeNotaMasalah, addNotaPending, removeNotaPending, viewPmNotaLines, isNotaHeaderLine, pmHasNota,
@@ -38646,6 +38830,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       BORANG_ISSUE_TYPES, borangIssueFilter, borangIssueLimit, borangIssueCounts, borangIssueRows, rememberId, onRememberIdToggle, prevLoginLabel,
       dashLayout, dashCustomOpen, dashOrder, dashBlocksSorted, dashStyle, toggleDashBlock, moveDashBlock, resetDashLayout, contrast, setContrast,
       copyFab, doCopyFab, loginGreet, loginNotMe, statPop, contentWidth, setContentWidth,
+      hijriToday, HIJRI_NOTE, staffHover, staffHoverInfo,
       mapSelectedDate, mapStateAssignments, mapDetailState, mapDetailList, mapPinClick, mapContainerEl, mapPopupPos, mapPopupAlign, mapLoading, mapNearestUpcomingDate, mapUnmappedToday,
       timelapseModal, timelapseMapEl, timelapseYearOptions, timelapseMonthCount, timelapseYearVisitedSites, timelapseYearTotalSites, openTimelapse, closeTimelapse, timelapseTogglePlay,
       teamsByDateForMonth, dayDetailModal, openDayDetail, dayDetailTeams, staffPhoto,
@@ -38790,7 +38975,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       lbMonth, lbYear, lbProject, lbPreview, printLaporanBulanan,
       yirYear, printYearInReview,
       siteHealthScores, siteNextPmMap, approachingList, PM_INTERVAL, PM_PER_YEAR,
-      healthCountCctv, healthCountVir, opsOverallHealthPct, siteLeaderboard, siteBadges, siteBadgesMap, generateSiteReportCard, favoriteSiteIds, toggleFavoriteSite, sitesForHealthGrid, overdueSortedCctv, overdueSortedVir, overdueExpandCctv, overdueExpandVir, OVERDUE_DASH_LIMIT, startNewPMForSite,
+      healthCountCctv, healthCountVir, opsOverallHealthPct, siteLeaderboard, siteBadges, siteBadgesMap, generateSiteReportCard, sitesForHealthGrid, overdueSortedCctv, overdueSortedVir, overdueExpandCctv, overdueExpandVir, OVERDUE_DASH_LIMIT, startNewPMForSite,
       compareList, compareMode, compareRecords, compareFields, fieldDiff, toggleCompare, startCompare,
       reportTab, assetFilterProj, assetFilterCat, assetSearch, assetRegister, assetAddedSince, assetAddedLabel, exportAssetRegister, warrantyCheckUrl,
       inventorySubView, inventoryReportMode, inventoryTotalRows, inventoryGrandTotal, inventoryBySite, inventorySiteFilter, toggleInventorySiteFilter, inventoryBySiteGrandRows, inventoryBySiteGrandTotal, INVENTORY_JENIS_OPTIONS, inventoryJenisFilter, toggleInventoryJenisFilter, exportInventorySummaryPdf,
