@@ -12589,7 +12589,7 @@ const OPTAGER_MOBO = ['Gigabyte B760 DS3H AX (LGA1700)','Gigabyte B760M DS3H AX 
 const OPTAGER_MOBO_TYPE = ['ATX','m-ATX','Lain-lain'];
 const OPTAGER_OS = ['Windows 10 Pro x64','Windows 11 Pro x64','Lain-lain'];
 
-const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted, nextTick, customRef } = Vue;
+const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted, onUpdated, nextTick, customRef } = Vue;
 
 // ---- Lazy-loaded heavy libraries (XLSX/Tesseract/PDF.js/jsPDF/docx/
 // Chart.js/Mammoth/D3+TopoJSON) — see the <head> comment above the
@@ -14996,6 +14996,9 @@ createApp({
       } catch(e) {}
     }
     function clearPmDraftLocal() {
+      // A keystroke in the last 0.8s left a save pending — once it fired, a
+      // borang already submitted (or discarded) came back as "belum siap".
+      clearTimeout(_pmDraftTimer); _pmDraftTimer = null;
       try {
         const key = _pmDraftKey();
         if(key) localStorage.removeItem(key);
@@ -15007,11 +15010,14 @@ createApp({
       // Only a change to the borang itself — stepping between pages isn't one.
       if(_pmDirtyArmed && nv[1] === ov?.[1]) pmDirty.value = true;
       clearTimeout(_pmDraftTimer);
-      _pmDraftTimer = setTimeout(_savePmDraftLocal, 800);
+      _pmDraftTimer = setTimeout(() => { _pmDraftTimer = null; if(page.value === 'new-pm') _savePmDraftLocal(); }, 800);
     }, { deep: true });
     // A borang just opened fills itself in (edit, site equipment, the ref no.
     // suggestion) — none of that is the user's change, so only count after a moment.
-    watch(page, v => {
+    watch(page, (v, old) => {
+      // Left the borang (menu, not Submit/Batal — those clear the draft)
+      // with a keystroke still waiting to be kept: keep it now.
+      if(old === 'new-pm' && _pmDraftTimer) { clearTimeout(_pmDraftTimer); _pmDraftTimer = null; _savePmDraftLocal(); }
       clearTimeout(_pmDirtyArmT); _pmDirtyArmed = false; pmDirty.value = false;
       if(v === 'new-pm') { pmLocalSavedAt.value = 0; _pmDirtyArmT = setTimeout(() => { _pmDirtyArmed = true; }, 600); }
     });
@@ -22015,7 +22021,7 @@ tr.late td{background:#fff3e0}
           // (and could undo a live-listener update that had already landed).
           const _tsOf = r => r.createdAt?.seconds ?? 0;
           const byId = new Map(pmRecords.value.map(r => [r.id, r]));
-          data.pmRecords.forEach(r => { if(r.id) byId.set(r.id, r); });
+          data.pmRecords.forEach(r => { if(r.id) byId.set(r.id, _tidyRecordLists(r)); });
           pmRecords.value = [...byId.values()].sort((a, b) => _tsOf(b) - _tsOf(a));
         }
 
@@ -24443,8 +24449,16 @@ tr.late td{background:#fff3e0}
       }
     }
 
-    function _resetIdleTimer() {
+    // Called with the event by mousemove/scroll/… — dozens of times a second
+    // while the mouse moves, each a synchronous localStorage write (and a
+    // `storage` event in every other open tab). Once every 2s is plenty
+    // against a 30-minute limit; direct calls (login, "Teruskan") always run.
+    let _lastActivityWriteAt = 0;
+    function _resetIdleTimer(e) {
       if(sessionWarning.show) return; // ignore activity while warning is showing
+      const now = Date.now();
+      if(e && now - _lastActivityWriteAt < 2000) return;
+      _lastActivityWriteAt = now;
       _recordActivity();
       clearTimeout(_idleTimer);
       _idleTimer = setTimeout(_checkIdle, SESSION_IDLE_MS - SESSION_WARN_S * 1000);
@@ -24804,6 +24818,12 @@ tr.late td{background:#fff3e0}
     // 'estimate': a just-saved doc's serverTimestamp() fields would otherwise
     // read as null until the server confirms them.
     function _liveDoc(d) { return { id: d.id, ...d.data({ serverTimestamps:'estimate' }) }; }
+    // A borang as held in memory: one with a broken list field (an empty
+    // slot, or text where a list belongs — old import / restore / hand edit)
+    // stopped Rekod Borang, Laporan and the dashboard from drawing at all.
+    // Tidied here, once, on the way in (see _tidyRecordLists); Firestore is
+    // not touched, and a clean borang passes through as the same object.
+    function _pmRec(d, live) { return _tidyRecordLists(live ? _liveDoc(d) : { id: d.id, ...d.data() }); }
     function _collFresh(key) { return !!_liveUnsubs[key] || (_collLoadedAt[key] && (Date.now() - _collLoadedAt[key] < COLL_CACHE_MS)); }
     function _markCollLoaded(key) { _collLoadedAt[key] = Date.now(); }
     // Manual refresh (sync pill / pull-to-refresh) must always fetch fresh,
@@ -26594,7 +26614,7 @@ tr.late td{background:#fff3e0}
         // one save elsewhere doesn't rebuild 2,000 objects.
         const changed = first ? null : new Set(snap.docChanges().map(c => c.doc.id));
         const prev = changed ? new Map(pmRecords.value.map(r => [r.id, r])) : null;
-        pmRecords.value = snap.docs.map(d => (changed && !changed.has(d.id) && prev.has(d.id)) ? prev.get(d.id) : _liveDoc(d));
+        pmRecords.value = snap.docs.map(d => (changed && !changed.has(d.id) && prev.has(d.id)) ? prev.get(d.id) : _pmRec(d, true));
         pmLiveActive.value = true;
         // A server snapshot means the server is reachable again after a
         // cache-only load — the other live lists sync the same way, so the
@@ -26850,7 +26870,7 @@ tr.late td{background:#fff3e0}
               db.collection('pmRecords').orderBy('createdAt','desc').get({ source:'cache' }),
               db.collection('teamAssignments').orderBy('date','asc').get({ source:'cache' }),
             ]);
-            if(pmC.size) { pmRecords.value = pmC.docs.map(d=>({id:d.id,...d.data()})); listCachePainted.value = true; }
+            if(pmC.size) { pmRecords.value = pmC.docs.map(d => _pmRec(d)); listCachePainted.value = true; }
             if(tC.size) teamAssignments.value = tC.docs.map(d=>({id:d.id,...d.data()}));
           } catch(e) { /* no cache yet / persistence unavailable — just wait for the server */ }
         }
@@ -26961,7 +26981,7 @@ tr.late td{background:#fff3e0}
         }
         if(_virEquipOk && equipConflict.key?.startsWith('virSiteEquipment:')) _clearEquipConflict(); // see the CCTV note above
 
-        if(pmSnap) pmRecords.value = pmSnap.docs.map(d=>({id:d.id,...d.data()}));
+        if(pmSnap) pmRecords.value = pmSnap.docs.map(d => _pmRec(d));
         // Counts as a fresh pull for the notification tick's hourly
         // re-fetch throttle (TEAM_ASSIGN_REFETCH_MS) — without this the
         // very first tick, 5 minutes after login, would immediately re-read
@@ -28227,7 +28247,9 @@ Teruskan tukar emel?`)) return;
     async function uploadPhoto(evt, uid) {
       const file = evt.target.files[0];
       if(!file) return;
-      if(file.size > 1.5 * 1024 * 1024) { showToast('Gambar terlalu besar. Max 1.5MB.','error'); evt.target.value=''; return; }
+      // Shrunk to 200px JPEG (~20KB) below before upload, so an ordinary
+      // phone photo (2–8MB) is fine — 1.5MB used to turn those away.
+      if(file.size > 15 * 1024 * 1024) { showToast('Gambar terlalu besar. Max 15MB.','error'); evt.target.value=''; return; }
       loading.value = true;
       evt.target.value = '';
       try {
@@ -32188,7 +32210,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         // directly. `data` here came from a Firestore read (loadTrash), not
         // a fresh write, so its timestamps are already real — no sentinel
         // stand-in needed like savePM's case.
-        if(!pmRecords.value.some(r => r.id === id)) pmRecords.value.unshift({ id, ...data });
+        if(!pmRecords.value.some(r => r.id === id)) pmRecords.value.unshift(_tidyRecordLists({ id, ...data }));
         logAudit('BORANG_RESTORE', rec.refNo||id);
         showToast('Rekod berjaya dipulihkan!');
       } catch(e) { showToast('Gagal memulihkan rekod: ' + e.message, 'error'); }
@@ -34830,7 +34852,18 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const v = String(el.value || '').trim(), ok = !v || t(v);
       el.classList.toggle('fv-ok', !!v && ok && !leaving);
       el.classList.toggle('fv-bad', !ok);
+      if(el.classList.contains('fv-ok') || !ok) _fvMarked.add(el); else _fvMarked.delete(el);
     }
+    // A form filled or cleared by the app (Edit another row, reset after
+    // Tambah, modal reopened) fires no input event — re-check the few marked
+    // fields after each render so a ✗ doesn't stay on a now-valid/empty box.
+    const _fvMarked = new Set();
+    onUpdated(() => {
+      _fvMarked.forEach(el => {
+        if(!el.isConnected) _fvMarked.delete(el);
+        else if(el !== document.activeElement) _fvMark(el, true);
+      });
+    });
     document.addEventListener('input', e => { if(e.target?.dataset?.fv) _fvMark(e.target, false); });
     document.addEventListener('focusout', e => { if(e.target?.dataset?.fv) _fvMark(e.target, true); });
     document.addEventListener('focusin', e => { if(e.target?.dataset?.fv && e.target.value) _fvMark(e.target, false); });
@@ -37878,7 +37911,9 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     let _pmListScrollY = 0;
     const backFlashId = ref(null);
     watch(page, (v, old) => {
-      if(old === 'pm-list' && v === 'pm-view') { _pmListScrollY = _pageScrollTop(); return; }
+      // Opened from elsewhere (dashboard, a just-saved borang): no list
+      // position to go back to — don't reuse an old one.
+      if(v === 'pm-view') { _pmListScrollY = old === 'pm-list' ? _pageScrollTop() : 0; return; }
       if(old !== 'pm-view' || v !== 'pm-list') return;
       const id = viewPM.value?.id, y = _pmListScrollY;
       nextTick(() => setTimeout(() => {
