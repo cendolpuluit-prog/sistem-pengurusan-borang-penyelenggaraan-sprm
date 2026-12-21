@@ -792,6 +792,19 @@ details.form-control[open] summary::after{content:'▴'}
 @media (prefers-reduced-motion: reduce){[data-pmf].pmf-flash{animation:pmfGlow 1.6s ease-out}}
 /* A "✅ nothing to fix" message already has its own mark — no inbox icon */
 .empty.empty-ok:not(.cal-cell):not(.cal-cell-print)::before{display:none}
+/* Borang: someone else has this same borang open */
+.pm-others-editing{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-size:.86rem;line-height:1.45}
+.dark-mode .pm-others-editing{background:rgba(234,88,12,.12);border-color:rgba(234,88,12,.45);color:#fdba74}
+/* 🎤 dictation */
+.mic-btn{border:none;background:transparent;cursor:pointer;font-size:.82rem;padding:0 5px;margin-left:4px;border-radius:6px;line-height:1.5;vertical-align:middle;opacity:.7}
+.mic-btn:hover{opacity:1;background:rgba(0,86,179,.1)}
+.mic-btn.on{opacity:1;background:#dc2626;color:#fff;animation:micPulse 1.2s ease-in-out infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}50%{box-shadow:0 0 0 6px rgba(220,38,38,0)}}
+@media (prefers-reduced-motion: reduce){.mic-btn.on{animation:none}}
+/* 📋 Pra-Lawatan button on a Jadual agenda row */
+.agenda-brief{flex-shrink:0;border:1px solid rgba(0,51,102,.15);background:rgba(255,255,255,.6);border-radius:8px;cursor:pointer;font-size:.8rem;padding:2px 7px;margin-left:auto}
+.agenda-brief:hover{background:#e8f0fe}
+.dark-mode .agenda-brief{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.15)}
 .equip-age-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle;flex-shrink:0}
 .filter-chips-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-6px 0 12px}
 .filter-chip{display:inline-flex;align-items:center;gap:5px;background:#e8f0ff;color:#003366;font-size:.76rem;font-weight:600;padding:4px 6px 4px 10px;border-radius:14px;animation:searchClearIn .15s ease-out both}
@@ -2300,6 +2313,12 @@ body.dark-mode{background:linear-gradient(-45deg,#0d1117,#161b22,#0d1117,#1a1f2e
 
   /* Tabs */
   .tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  /* more tabs off to a side: that edge fades out (a hint to swipe); tabs snap into place */
+  .tabs{scroll-snap-type:x proximity;scroll-padding-inline:24px}
+  .tabs>.tab{scroll-snap-align:start}
+  .tabs.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
+  .tabs.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 30px);mask-image:linear-gradient(90deg,transparent,#000 30px)}
+  .tabs.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
   .tabs::-webkit-scrollbar{display:none}
   .tab{white-space:nowrap;padding:9px 12px;font-size:.83rem}
 
@@ -5736,7 +5755,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                   <td><div v-if="cctvSiteStats.bySite[s.id].lic" class="lic-mini" :title="cctvSiteStats.bySite[s.id].lic.title"><span :class="{'lic-mini-over': cctvSiteStats.bySite[s.id].lic.state === 'over'}">{{cctvSiteStats.bySite[s.id].lic.used}}/{{cctvSiteStats.bySite[s.id].lic.lic}}</span><div class="lic-bar"><i :class="'is-' + cctvSiteStats.bySite[s.id].lic.state" :style="{ width: cctvSiteStats.bySite[s.id].lic.pct + '%' }"></i></div></div><span v-else class="text-muted text-sm" title="Lesen kamera belum diisi pada NVR site ini">–</span></td>
                   <td>{{cctvSiteStats.bySite[s.id].hdd}} unit</td>
                   <td>{{cctvSiteStats.bySite[s.id].sw}} unit</td>
-                  <td><button class="btn btn-sm btn-primary" @click="openSiteEquip(s)">Urus Peralatan</button></td>
+                  <td style="white-space:nowrap"><button class="btn btn-sm btn-primary" @click="openSiteEquip(s)">Urus Peralatan</button> <button class="btn btn-sm btn-outline" @click="printPreVisit(s.id)" title="Ringkasan Pra-Lawatan — isu tertunggak, rosak lepas, RMA, waranti, contact person (cetak / PDF)" aria-label="Ringkasan Pra-Lawatan">📋</button></td>
                 </tr>
               </tbody>
               <tfoot><tr class="site-list-total">
@@ -5781,6 +5800,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                     <button class="btn btn-sm btn-primary" @click="openSiteEquip(s,'Optager HD4000')">Optager HD4000</button>
                     <button class="btn btn-sm btn-primary" @click="openSiteEquip(s,'VCS')">VCS</button>
                     <button class="btn btn-sm btn-primary" @click="openSiteEquip(s,'SONY')">SONY</button>
+                    <button class="btn btn-sm btn-outline" @click="printPreVisit(s.id)" title="Ringkasan Pra-Lawatan — isu tertunggak, rosak lepas, RMA, waranti, contact person (cetak / PDF)" aria-label="Ringkasan Pra-Lawatan">📋</button>
                   </td>
                 </tr>
               </tbody>
@@ -6834,6 +6854,7 @@ html[data-fontscale="l"]{font-size:112.5%}
 
       <!-- ====== NEW PM (multi-step) ====== -->
       <div v-if="page==='new-pm'" class="page-view">
+        <div v-if="pmOthersEditing.length" class="pm-others-editing no-print" role="alert">⚠ <b>{{pmOthersEditing.map(x => x.name).join(', ')}}</b> sedang membuka borang ini juga<template v-if="pmOthersEditing[0].mins != null"> (sejak {{pmOthersEditing[0].mins < 1 ? 'kurang 1 minit' : pmOthersEditing[0].mins + ' minit'}} lalu)</template> — elak menyimpan serentak; berbincang dahulu siapa yang akan mengemas kini.</div>
         <div class="focus-bar no-print"><button type="button" class="btn btn-outline btn-sm" @click="focusMode=!focusMode" :title="focusMode?'Keluar Mod Fokus (Esc)':'Mod Fokus — sembunyi menu, borang guna lebar penuh'"><svg class="ic" aria-hidden="true"><use :href="focusMode?'#i-minimize':'#i-maximize'"/></svg>{{focusMode?'Keluar Fokus':'Mod Fokus'}}</button></div>
         <!-- Steps -->
         <div class="pm-progress-bar no-print">
@@ -6967,7 +6988,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                     </tr>
                     <tr v-else>
                       <td>{{idx+1}}</td>
-                      <td>{{item.label}}</td>
+                      <td>{{item.label}}<span v-if="pmPrevBadItem('vir',item)" class="cam-prev-bad" :title="pmPrevBadItem('vir',item)">↺ rosak lepas</span></td>
                       <td style="text-align:center">
                         <select class="form-control" v-model="item.status" style="width:90px;padding:3px 6px;font-size:.82rem">
                           <option value="ok">✅ Baik</option>
@@ -7011,9 +7032,9 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <b style="font-size:.85rem;color:#003366">Masalah {{i+1}}</b>
                 <button aria-label="Buang" v-if="pm.notaItems.length>1" class="btn btn-outline btn-sm btn-icon" @click="removeNotaMasalah(i)" title="Buang">✕</button>
               </div>
-              <div class="form-group"><label>Masalah {{i+1}}</label><textarea class="form-control" v-model="item.masalah" rows="2" placeholder="Nyatakan masalah..." style="resize:vertical;font-family:inherit" @focus="masalahFocus=i" @blur="masalahFocus=-1"></textarea>
+              <div class="form-group"><label>Masalah {{i+1}} <button v-if="dictateOK" type="button" class="mic-btn" :class="{on: dictOn(item,'masalah')}" @click="dictate(item,'masalah')" :title="dictOn(item,'masalah') ? 'Berhenti imlak' : 'Imlak suara (Bahasa Melayu)'" aria-label="Imlak suara">🎤</button></label><textarea class="form-control" v-model="item.masalah" rows="2" placeholder="Nyatakan masalah..." style="resize:vertical;font-family:inherit" @focus="masalahFocus=i" @blur="masalahFocus=-1"></textarea>
                 <div v-if="masalahFocus===i && masalahSuggest(item.masalah).length" class="ms-sugg no-print"><span class="ms-sugg-lbl">Pernah direkod:</span><button v-for="sg in masalahSuggest(item.masalah)" :key="sg.k" type="button" class="ms-chip" :title="sg.text+' — direkod '+sg.n+' kali'" @mousedown.prevent="item.masalah=sg.text">{{sg.text}}<small v-if="sg.n>1">×{{sg.n}}</small></button></div></div>
-              <div class="form-group"><label>Tindakan {{i+1}}</label><textarea class="form-control" v-model="item.tindakan" rows="2" placeholder="Nyatakan tindakan diambil..." style="resize:vertical;font-family:inherit" @focus="tindakanFocus=i" @blur="tindakanFocus=-1"></textarea>
+              <div class="form-group"><label>Tindakan {{i+1}} <button v-if="dictateOK" type="button" class="mic-btn" :class="{on: dictOn(item,'tindakan')}" @click="dictate(item,'tindakan')" :title="dictOn(item,'tindakan') ? 'Berhenti imlak' : 'Imlak suara (Bahasa Melayu)'" aria-label="Imlak suara">🎤</button></label><textarea class="form-control" v-model="item.tindakan" rows="2" placeholder="Nyatakan tindakan diambil..." style="resize:vertical;font-family:inherit" @focus="tindakanFocus=i" @blur="tindakanFocus=-1"></textarea>
                 <div v-if="tindakanFocus===i && tindakanSuggest(item.masalah, item.tindakan).length" class="ms-sugg no-print"><span class="ms-sugg-lbl">Tindakan lazim:</span><button v-for="sg in tindakanSuggest(item.masalah, item.tindakan)" :key="sg.text" type="button" class="ms-chip" :title="sg.text+' — '+sg.n+' kali untuk masalah ini'" @mousedown.prevent="item.tindakan=sg.text">{{sg.text}}<small v-if="sg.n>1">×{{sg.n}}</small></button></div></div>
               <div class="form-group" style="margin-bottom:0"><label>Status {{i+1}} <span class="text-muted text-sm">(remark dalaman sahaja — tak dipaparkan pada borang)</span></label>
                 <select class="form-control" v-model="item.status">
@@ -7026,7 +7047,7 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-outline btn-sm" style="margin-bottom:16px" @click="addNotaMasalah">+ Tambah Masalah</button>
 
             <div class="form-group">
-              <label>Status</label>
+              <label>Status <button v-if="dictateOK" type="button" class="mic-btn" :class="{on: dictOn(pm,'notaOverallStatus')}" @click="dictate(pm,'notaOverallStatus')" :title="dictOn(pm,'notaOverallStatus') ? 'Berhenti imlak' : 'Imlak suara (Bahasa Melayu)'" aria-label="Imlak suara">🎤</button></label>
               <textarea class="form-control" v-model="pm.notaOverallStatus" rows="2" placeholder="Tulis 1 rumusan status terkini untuk kesemua masalah/tindakan di atas..." style="resize:vertical;font-family:inherit"></textarea>
             </div>
 
@@ -7175,7 +7196,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <thead><tr><th>#</th><th>Nama</th><th>Brand</th><th>Model</th><th>No. Siri</th><th>IP Address</th><th>Software Operation</th><th>Status</th><th>Nota</th></tr></thead>
                 <tbody>
                   <tr v-for="(n,i) in pm.nvr" :key="n._uid||i">
-                    <td>{{i+1}}</td>
+                    <td>{{i+1}}<span v-if="pmPrevBadItem('nvr',n)" class="cam-prev-bad" :title="pmPrevBadItem('nvr',n)" aria-label="Tidak pada lawatan lepas">↺</span></td>
                     <td><input class="form-control" style="min-width:140px" v-model="n.name"></td>
                     <td><select class="form-control status-sel" v-model="n.brand"><option v-for="b in brandOptionsFor('NVR_BRANDS')" :key="b">{{b}}</option></select></td>
                     <td><input class="form-control" style="min-width:100px" v-model="n.model"></td>
@@ -7197,7 +7218,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <thead><tr><th>#</th><th>Brand</th><th>Model</th><th>Total HDD &amp; Konfigurasi</th><th>Jenis RAID</th><th>Status</th></tr></thead>
                 <tbody>
                   <tr v-for="(h,i) in pm.hdd" :key="h._uid||i">
-                    <td>{{i+1}}</td>
+                    <td>{{i+1}}<span v-if="pmPrevBadItem('hdd',h)" class="cam-prev-bad" :title="pmPrevBadItem('hdd',h)" aria-label="Tidak pada lawatan lepas">↺</span></td>
                     <td><input class="form-control" style="min-width:100px" v-model="h.brand"></td>
                     <td><input class="form-control" style="min-width:100px" v-model="h.model"></td>
                     <td>
@@ -7233,7 +7254,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <tbody>
                   <tr v-for="(s,i) in pm.switches" :key="s._uid||i">
                     <td>{{i+1}}</td>
-                    <td>{{s.name}}</td>
+                    <td>{{s.name}}<span v-if="pmPrevBadItem('switches',s)" class="cam-prev-bad" :title="pmPrevBadItem('switches',s)">↺ rosak lepas</span></td>
                     <td><input class="form-control" style="min-width:100px" v-model="s.brand"></td>
                     <td><input class="form-control" style="min-width:100px" v-model="s.model"></td>
                     <td><input class="form-control" style="min-width:100px" v-model="s.serial"></td>
@@ -7254,7 +7275,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <thead><tr><th>#</th><th>Nama</th><th>Jenis</th><th>Model</th><th>No. Siri</th><th>Functionality</th><th>Status</th></tr></thead>
                 <tbody>
                   <tr v-for="(a,i) in pm.alarms" :key="a._uid||i">
-                    <td>{{i+1}}</td><td>{{a.name}}</td><td>{{a.type}}</td>
+                    <td>{{i+1}}</td><td>{{a.name}}<span v-if="pmPrevBadItem('alarms',a)" class="cam-prev-bad" :title="pmPrevBadItem('alarms',a)">↺ rosak lepas</span></td><td>{{a.type}}</td>
                     <td><input class="form-control" style="min-width:100px" v-model="a.model"></td>
                     <td><input class="form-control" style="min-width:100px" v-model="a.serial"></td>
                     <td><div class="st-pill" role="radiogroup" aria-label="Status"><button type="button" role="radio" :class="{on:a.func==='Baik'}" :aria-checked="a.func==='Baik'" @click="a.func='Baik'">✓ Baik</button><button type="button" role="radio" class="bad" :class="{on:a.func==='Tidak'}" :aria-checked="a.func==='Tidak'" @click="a.func='Tidak'">✕ Tidak</button></div></td>
@@ -7272,7 +7293,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <thead><tr><th>#</th><th>Nama/Lokasi</th><th>Kategori</th><th>Brand</th><th>Model</th><th>No. Siri</th><th>Status</th><th>Nota</th></tr></thead>
                 <tbody>
                   <tr v-for="(m,i) in pm.misc" :key="m._uid||i">
-                    <td>{{i+1}}</td><td>{{m.name}}</td><td>{{m.category}}</td><td>{{m.brand}}</td>
+                    <td>{{i+1}}</td><td>{{m.name}}<span v-if="pmPrevBadItem('misc',m)" class="cam-prev-bad" :title="pmPrevBadItem('misc',m)">↺ rosak lepas</span></td><td>{{m.category}}</td><td>{{m.brand}}</td>
                     <td><input class="form-control" style="min-width:100px" v-model="m.model"></td>
                     <td><input class="form-control" style="min-width:100px" v-model="m.serial"></td>
                     <td><div class="st-pill" role="radiogroup" aria-label="Status"><button type="button" role="radio" :class="{on:m.status==='Baik'}" :aria-checked="m.status==='Baik'" @click="m.status='Baik'">✓ Baik</button><button type="button" role="radio" class="bad" :class="{on:m.status==='Tidak'}" :aria-checked="m.status==='Tidak'" @click="m.status='Tidak'">✕ Tidak</button></div></td>
@@ -7343,9 +7364,9 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <b style="font-size:.85rem;color:#003366">Masalah {{i+1}}</b>
                 <button aria-label="Buang" v-if="pm.notaItems.length>1" class="btn btn-outline btn-sm btn-icon" @click="removeNotaMasalah(i)" title="Buang">✕</button>
               </div>
-              <div class="form-group"><label>Masalah {{i+1}}</label><textarea class="form-control" v-model="item.masalah" rows="2" placeholder="Nyatakan masalah..." style="resize:vertical;font-family:inherit" @focus="masalahFocus=i" @blur="masalahFocus=-1"></textarea>
+              <div class="form-group"><label>Masalah {{i+1}} <button v-if="dictateOK" type="button" class="mic-btn" :class="{on: dictOn(item,'masalah')}" @click="dictate(item,'masalah')" :title="dictOn(item,'masalah') ? 'Berhenti imlak' : 'Imlak suara (Bahasa Melayu)'" aria-label="Imlak suara">🎤</button></label><textarea class="form-control" v-model="item.masalah" rows="2" placeholder="Nyatakan masalah..." style="resize:vertical;font-family:inherit" @focus="masalahFocus=i" @blur="masalahFocus=-1"></textarea>
                 <div v-if="masalahFocus===i && masalahSuggest(item.masalah).length" class="ms-sugg no-print"><span class="ms-sugg-lbl">Pernah direkod:</span><button v-for="sg in masalahSuggest(item.masalah)" :key="sg.k" type="button" class="ms-chip" :title="sg.text+' — direkod '+sg.n+' kali'" @mousedown.prevent="item.masalah=sg.text">{{sg.text}}<small v-if="sg.n>1">×{{sg.n}}</small></button></div></div>
-              <div class="form-group"><label>Tindakan {{i+1}}</label><textarea class="form-control" v-model="item.tindakan" rows="2" placeholder="Nyatakan tindakan diambil..." style="resize:vertical;font-family:inherit" @focus="tindakanFocus=i" @blur="tindakanFocus=-1"></textarea>
+              <div class="form-group"><label>Tindakan {{i+1}} <button v-if="dictateOK" type="button" class="mic-btn" :class="{on: dictOn(item,'tindakan')}" @click="dictate(item,'tindakan')" :title="dictOn(item,'tindakan') ? 'Berhenti imlak' : 'Imlak suara (Bahasa Melayu)'" aria-label="Imlak suara">🎤</button></label><textarea class="form-control" v-model="item.tindakan" rows="2" placeholder="Nyatakan tindakan diambil..." style="resize:vertical;font-family:inherit" @focus="tindakanFocus=i" @blur="tindakanFocus=-1"></textarea>
                 <div v-if="tindakanFocus===i && tindakanSuggest(item.masalah, item.tindakan).length" class="ms-sugg no-print"><span class="ms-sugg-lbl">Tindakan lazim:</span><button v-for="sg in tindakanSuggest(item.masalah, item.tindakan)" :key="sg.text" type="button" class="ms-chip" :title="sg.text+' — '+sg.n+' kali untuk masalah ini'" @mousedown.prevent="item.tindakan=sg.text">{{sg.text}}<small v-if="sg.n>1">×{{sg.n}}</small></button></div></div>
               <div class="form-group" style="margin-bottom:0"><label>Status {{i+1}} <span class="text-muted text-sm">(remark dalaman sahaja — tak dipaparkan pada borang)</span></label>
                 <select class="form-control" v-model="item.status">
@@ -7358,7 +7379,7 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-outline btn-sm" style="margin-bottom:16px" @click="addNotaMasalah">+ Tambah Masalah</button>
 
             <div class="form-group">
-              <label>Status</label>
+              <label>Status <button v-if="dictateOK" type="button" class="mic-btn" :class="{on: dictOn(pm,'notaOverallStatus')}" @click="dictate(pm,'notaOverallStatus')" :title="dictOn(pm,'notaOverallStatus') ? 'Berhenti imlak' : 'Imlak suara (Bahasa Melayu)'" aria-label="Imlak suara">🎤</button></label>
               <textarea class="form-control" v-model="pm.notaOverallStatus" rows="2" placeholder="Tulis 1 rumusan status terkini untuk kesemua masalah/tindakan di atas..." style="resize:vertical;font-family:inherit"></textarea>
             </div>
 
@@ -8146,6 +8167,7 @@ html[data-fontscale="l"]{font-size:112.5%}
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
             <div style="font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#888">Kalendar Penyelenggaraan</div>
             <div class="flex gap-8 no-print" style="flex-wrap:wrap;justify-content:flex-end">
+              <button v-if="canEditSchedule" class="btn btn-sm btn-outline" @click="openAutoPlan" title="Cadangan penugasan PM automatik untuk sebulan — draf untuk disemak dahulu">✨ Cadang Jadual</button>
               <button class="btn btn-sm btn-outline" @click="exportJadualIcs" title="Muat turun fail .ics — buka di telefon untuk masukkan penugasan (6 bulan, ikut penapis) ke Google / iPhone Calendar"><svg class="ic ic-t" aria-hidden="true"><use href="#i-calendar"/></svg> Kalendar Telefon</button>
               <button :disabled="loading" class="btn btn-sm btn-outline" @click="exportJadualExcel"><svg class="ic ic-t" aria-hidden="true"><use href="#i-download"/></svg> Excel</button>
               <button :disabled="loading" class="btn btn-sm" style="background:#003366;color:#fff;gap:6px" @click="printJadual"><svg class="ic ic-t" aria-hidden="true"><use href="#i-printer"/></svg> Cetak / PDF</button>
@@ -8177,6 +8199,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <div v-for="h in d.holidays" :key="'h'+h" class="holiday-chip h-public" style="align-self:flex-start">{{h}}</div>
                 <div v-for="t in d.items" :key="t.id" class="agenda-item" @click="canEditSchedule ? openEditTeam(t) : openDayDetail(t.date)">
                   <span :class="['team-badge','badge-'+t.team]">{{t.team}}</span>
+                  <button v-if="preVisitOK(t.siteId)" type="button" class="agenda-brief" style="order:9" @click.stop="printPreVisit(t.siteId)" title="Ringkasan Pra-Lawatan (cetak / PDF)" aria-label="Ringkasan Pra-Lawatan">📋</button>
                   <div class="agenda-txt"><b>{{t.siteName||'-'}}</b><span>{{maintTypeName(t.maintType)}}<template v-if="projShortLabel(t.project)"> · {{projShortLabel(t.project)}}</template><template v-if="(t.members||[]).length"> · {{t.members.map(m=>m.name).join(', ')}}</template></span></div>
                 </div>
               </div>
@@ -8440,6 +8463,40 @@ html[data-fontscale="l"]{font-size:112.5%}
       </div>
 
       <!-- ====== TEAM MODAL ====== -->
+      <div v-if="autoPlan.show" class="modal-bg" @click.self="autoPlan.show=false">
+        <div class="modal" style="max-width:1000px;width:96vw">
+          <button type="button" class="modal-x" @click="autoPlan.show=false" aria-label="Tutup" title="Tutup">✕</button>
+          <h3>✨ Cadang Jadual PM</h3>
+          <p class="text-sm text-muted mb-12">Site yang <b>lampau</b> atau akan <b>due</b> dalam bulan dipilih dan belum dijadualkan — dikumpul ikut zon, diagih ke hari bekerja (tanpa Sabtu/Ahad, tanpa Jumaat bagi Kelantan/Terengganu/Kedah, tanpa cuti umum negeri site) dan diseimbangkan antara team. Team &amp; ahli diambil daripada penugasan terkini setiap team. Ini <b>draf</b> — semak, ubah tarikh/team, tanda yang mahu, kemudian cipta.</p>
+          <div class="flex gap-8 mb-12" style="flex-wrap:wrap;align-items:center">
+            <label class="text-sm" style="display:flex;align-items:center;gap:6px">Bulan <input type="month" class="form-control" style="width:auto" v-model="autoPlan.month" @change="buildAutoPlan"></label>
+            <label class="text-sm" style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" v-model="autoPlan.cctv" @change="buildAutoPlan"> CCTV</label>
+            <label class="text-sm" style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" v-model="autoPlan.vir" @change="buildAutoPlan"> VIR</label>
+            <span class="text-sm text-muted" style="margin-left:auto">{{autoPlanSelCount}} / {{autoPlan.rows.length}} dipilih</span>
+          </div>
+          <div v-if="!autoPlan.rows.length" class="empty empty-ok" style="padding:18px 0">✅ Tiada site perlu dijadualkan untuk bulan ini — semua sudah dijadualkan atau belum due.</div>
+          <div v-else class="tbl-wrap" style="max-height:55vh;overflow:auto">
+            <table>
+              <thead><tr><th style="width:30px"><input type="checkbox" :checked="autoPlanSelCount > 0 && autoPlanSelCount === autoPlan.rows.filter(r => r.date).length" @change="autoPlan.rows.forEach(r => { if(r.date) r.on = $event.target.checked }); autoPlanRewarn()" aria-label="Pilih semua"></th><th>Tarikh</th><th>Team</th><th>Site</th><th>Zon</th><th>Status</th><th>Ahli</th></tr></thead>
+              <tbody>
+                <tr v-for="r in autoPlan.rows" :key="r.key" :style="r.on ? '' : 'opacity:.55'">
+                  <td><input type="checkbox" v-model="r.on" :disabled="!r.date" @change="autoPlanRewarn" :aria-label="'Pilih ' + r.siteName"></td>
+                  <td><input type="date" class="form-control" style="width:auto;padding:3px 6px;font-size:.8rem" v-model="r.date" @change="autoPlanRowChanged(r)"><div v-if="r.warn" style="color:#c2410c;font-size:.7rem;max-width:180px">{{r.warn}}</div></td>
+                  <td><select class="form-control" style="width:auto;padding:3px 6px;font-size:.8rem" v-model="r.team" @change="autoPlanRowChanged(r)"><option v-for="t in autoPlanTeams" :key="t.team" :value="t.team">{{t.team}}</option></select></td>
+                  <td style="font-size:.82rem"><b>{{r.siteName}}</b><div class="text-muted" style="font-size:.7rem">{{r.proj.toUpperCase()}}</div></td>
+                  <td style="font-size:.78rem">{{r.zoneLabel}}</td>
+                  <td style="font-size:.78rem;white-space:nowrap"><span v-if="r.overdue" class="badge badge-red">Lampau</span><span v-else class="badge badge-blue">Due {{fmtDateLoose(r.due)}}</span></td>
+                  <td style="font-size:.76rem">{{r.members.map(m => m.name).join(', ') || '—'}}<div v-if="r.rot.length" style="color:#c2410c;font-size:.7rem">⚠ Had rotasi zon: {{r.rot.join(', ')}}</div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="flex gap-8" style="justify-content:flex-end;margin-top:14px">
+            <button class="btn btn-outline" @click="autoPlan.show=false">Batal</button>
+            <button class="btn btn-primary" :disabled="autoPlan.busy || !autoPlanSelCount" @click="createAutoPlan">{{autoPlan.busy ? 'Mencipta…' : 'Cipta ' + autoPlanSelCount + ' Penugasan'}}</button>
+          </div>
+        </div>
+      </div>
       <div v-if="teamModal.show" class="modal-bg">
         <div class="modal" style="max-width:520px">
           <button type="button" class="modal-x" @click="teamModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
@@ -8626,6 +8683,7 @@ html[data-fontscale="l"]{font-size:112.5%}
               </div>
               <div v-if="t.notes" style="font-size:.8rem;color:#666;margin-top:4px">💬 {{t.notes}}</div>
             </div>
+            <button v-if="preVisitOK(t.siteId)" class="btn btn-sm btn-outline" style="flex-shrink:0" @click="printPreVisit(t.siteId)" title="Ringkasan Pra-Lawatan (cetak / PDF)" aria-label="Ringkasan Pra-Lawatan">📋</button>
             <div v-if="canEditSchedule" class="flex gap-6" style="flex-shrink:0">
               <button class="btn btn-sm btn-outline" @click="dayDetailModal.show=false;openEditTeam(t)" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
               <button :disabled="loading" class="btn btn-sm btn-danger" @click="deleteTeam(t)" title="Padam" aria-label="Padam"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
@@ -9668,7 +9726,7 @@ html[data-fontscale="l"]{font-size:112.5%}
             </div>
           </div>
 
-          <div v-if="canAddCmCase" class="form-group"><label>{{cmCaseDetail.editingEntryId ? '✏️ Edit Catatan' : 'Tambah Catatan Baru'}}</label>
+          <div v-if="canAddCmCase" class="form-group"><label>{{cmCaseDetail.editingEntryId ? '✏️ Edit Catatan' : 'Tambah Catatan Baru'}} <button v-if="dictateOK" type="button" class="mic-btn" :class="{on: dictOn(cmCaseDetail,'newEntryNote')}" @click="dictate(cmCaseDetail,'newEntryNote')" :title="dictOn(cmCaseDetail,'newEntryNote') ? 'Berhenti imlak' : 'Imlak suara (Bahasa Melayu)'" aria-label="Imlak suara">🎤</button></label>
             <date-dmy v-model="cmCaseDetail.newEntryDate" style="margin-bottom:6px"></date-dmy>
             <input class="form-control" v-model="cmCaseDetail.newEntryStatus" placeholder="Status terkini (cth: Menunggu part dari ACER)" style="margin-bottom:6px">
             <textarea class="form-control" rows="2" v-model="cmCaseDetail.newEntryNote" placeholder="Tindakan/langkah yang diambil (cth: ACER datang, part tak ready, akan datang lagi minggu depan)"></textarea>
@@ -21710,7 +21768,7 @@ tr.late td{background:#fff3e0}
     // on-demand via a button (not on every page load) since it reads every
     // document in every collection, which costs Firestore read quota.
     const FIRESTORE_FREE_TIER_BYTES = 1024*1024*1024; // 1 GiB
-    const DB_COLLECTIONS_TO_MEASURE = ['pmRecords','siteEquipment','virSiteEquipment','siteEquipmentCredentials','virSiteEquipmentCredentials','users','contracts','contactPersons','teamAssignments','auditLogs','customEquipmentOptions','systemBackups','loginAttempts','equipmentWarranty','warrantyVendorContracts','virEquipmentWarranty','equipmentRemovalLog','suratMemo','cmCases','deletedPmRecords','deletedContracts','deletedEquipmentWarranty','deletedSuratMemo','deletedVirEquipmentWarranty','deletedCmCases','rmaRecords','deletedRmaRecords','warrantyPrincipals','kontraktorLuar','notaIssues'];
+    const DB_COLLECTIONS_TO_MEASURE = ['pmRecords','siteEquipment','virSiteEquipment','siteEquipmentCredentials','virSiteEquipmentCredentials','users','contracts','contactPersons','teamAssignments','auditLogs','customEquipmentOptions','systemBackups','loginAttempts','equipmentWarranty','warrantyVendorContracts','virEquipmentWarranty','equipmentRemovalLog','suratMemo','cmCases','deletedPmRecords','deletedContracts','deletedEquipmentWarranty','deletedSuratMemo','deletedVirEquipmentWarranty','deletedCmCases','rmaRecords','deletedRmaRecords','warrantyPrincipals','kontraktorLuar','notaIssues','clientErrors'];
     const DB_STORAGE_CACHE_KEY = 'pm_sprm_dbstorage_cache';
     const DB_STORAGE_CACHE_MAX_AGE_MS = 7*24*3600*1000; // re-check at most once a week automatically
     const dbStorage = reactive({ loading:false, total:0, breakdown:[], checkedAt:null });
@@ -24767,6 +24825,47 @@ tr.late td{background:#fff3e0}
     // Throttled to this interval instead; the lastSeen WRITE still goes out
     // every tick, so this client's own presence stays as precise as before.
     const USER_LIST_REFRESH_MS = 5 * 60 * 1000;
+    // ── 👥 Borang sedang dibuka orang lain ──
+    // Two people editing one borang only found out at save time (the
+    // concurrent-edit guard), after the work was done. Opening a saved
+    // borang for edit now marks it on the user's own doc (editingRec, kept
+    // fresh by the heartbeat), and anyone else with it open is shown at the
+    // top of the borang. Stale after 3 minutes (closed tab, lost signal).
+    const pmOthersEditing = ref([]);
+    let _myEditingRec = '', _editChkTimer = null;
+    async function _setMyEditing(id) {
+      if(_myEditingRec === id) return;
+      _myEditingRec = id;
+      if(!auth?.currentUser) return;
+      const FV = firebase.firestore.FieldValue;
+      try {
+        await db.collection('users').doc(auth.currentUser.uid).update(id
+          ? { editingRec: id, editingAt: FV.serverTimestamp(), editingSince: FV.serverTimestamp() }
+          : { editingRec: '', editingAt: null, editingSince: null });
+      } catch(e) {}
+    }
+    async function _checkOthersEditing() {
+      const id = _myEditingRec;
+      if(!id || !auth?.currentUser) { pmOthersEditing.value = []; return; }
+      try {
+        const snap = await db.collection('users').where('editingRec', '==', id).get();
+        if(_myEditingRec !== id) return;
+        const now = Date.now(), ms = v => v?.toMillis ? v.toMillis() : 0;
+        pmOthersEditing.value = snap.docs.filter(d => d.id !== auth.currentUser.uid).map(d => {
+          const u = d.data(), since = ms(u.editingSince);
+          return { name: u.name || u.username || 'Pengguna lain', at: ms(u.editingAt), mins: since ? Math.max(0, Math.round((now - since) / 60000)) : null };
+        }).filter(x => x.at && now - x.at < 3 * 60000);
+      } catch(e) {}
+    }
+    watch(() => (page.value === 'new-pm' && pm._isEdit && pm._draftId) ? pm._draftId : '', id => {
+      _setMyEditing(id);
+      pmOthersEditing.value = [];
+      clearInterval(_editChkTimer); _editChkTimer = null;
+      if(id) {
+        setTimeout(_checkOthersEditing, 800);
+        _editChkTimer = setInterval(() => { if(document.visibilityState === 'visible') _checkOthersEditing(); }, 60000);
+      }
+    });
     let _lastUserListFetch = 0;
     let _heartbeatTimer = null;
     async function _sendHeartbeat() {
@@ -24778,7 +24877,7 @@ tr.late td{background:#fff3e0}
       // catch-up tick the moment the tab becomes visible again, so nothing
       // is left stale once the user actually returns.
       if(document.visibilityState === 'hidden') return;
-      try { await db.collection('users').doc(auth.currentUser.uid).update({ lastSeen: firebase.firestore.FieldValue.serverTimestamp() }); } catch(e) {}
+      try { await db.collection('users').doc(auth.currentUser.uid).update({ lastSeen: firebase.firestore.FieldValue.serverTimestamp(), ...(_myEditingRec ? { editingAt: firebase.firestore.FieldValue.serverTimestamp() } : {}) }); } catch(e) {}
       // Refresh the local user list too, so other users' presence (as seen
       // by THIS client) doesn't go stale between page loads — allUsers is
       // otherwise only fetched once at login. Throttled (see above); the
@@ -24989,10 +25088,27 @@ tr.late td{background:#fff3e0}
     }
 
     // ---- Firestore write wrapper — tracks pending writes for UI indicator ----
+    // A Firestore write only resolves once the SERVER confirms it, so with no
+    // signal (a site with no coverage) Hantar just sat there — button locked,
+    // a thin bar moving, no word — although the change is already kept on the
+    // device (offline persistence) and goes up by itself once the line is
+    // back. Users took it for a hang and closed the app before the steps after
+    // the save (Daftar Isu sync, audit) had run. Nothing in the save flow
+    // changes; a still-pending write now says what is going on.
+    let _fwSlowToastAt = 0;
+    function _fwSlowNotice() {
+      if(Date.now() - _fwSlowToastAt < 60000) return; // once a minute at most
+      _fwSlowToastAt = Date.now();
+      showToast(!navigator.onLine || !isOnline.value
+        ? 'Tiada sambungan internet — perubahan ini sudah disimpan dalam peranti dan akan dihantar automatik sebaik talian pulih. Biarkan aplikasi terbuka.'
+        : 'Sambungan perlahan — masih menghantar ke pelayan. Biarkan aplikasi terbuka sehingga selesai.', 'error');
+    }
     async function _fw(promise) {
       pendingWrites.value++;
+      const t1 = setTimeout(() => { if(!navigator.onLine || !isOnline.value) _fwSlowNotice(); }, 6000);
+      const t2 = setTimeout(_fwSlowNotice, 20000);
       try { return await promise; }
-      finally { pendingWrites.value--; }
+      finally { clearTimeout(t1); clearTimeout(t2); pendingWrites.value--; }
     }
 
     // Client-side stand-in for firebase.firestore.FieldValue.serverTimestamp()
@@ -25622,6 +25738,7 @@ tr.late td{background:#fff3e0}
         try { await Promise.race([_writeSiteEquipToFirestore({ toast:false }), new Promise(r => setTimeout(r, 5000))]); } catch(e) {}
       }
       const _logName = authProfile.value?.name || authProfile.value?.username || '';
+      if(_myEditingRec) { try { await Promise.race([_setMyEditing(''), new Promise(r => setTimeout(r, 2000))]); } catch(e) {} }
       await logAudit('LOGOUT', _logName);
       // Close every dialog. On a shared PC an idle auto-logout used to leave
       // a half-filled form (RMA, user, kontrak, peralatan...) or a pending
@@ -34755,6 +34872,394 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       return v ? 'Tidak pada lawatan lepas (' + (p.rec.refNo || '-') + ', ' + fmtDateLoose(p.rec.visitDate) + ')' + (v.nota ? ': ' + v.nota : '') : null;
     }
 
+    // Same ↺ hint for the rest of the borang: NVR, HDD, Switch, Alarm,
+    // Lain-lain (CCTV) and the VIR checklist (same room + system) — what
+    // was Tidak / Rosak on this site's previous borang before this visit.
+    const _PREV_BAD = {
+      nvr: x => x.asmOp === 'Tidak' || x.status === 'Tidak',
+      hdd: x => x.status === 'Tidak',
+      switches: x => x.errNotif === 'Ada' || x.portStatus === 'Tidak' || x.status === 'Tidak',
+      alarms: x => x.func === 'Tidak' || x.status === 'Tidak',
+      misc: x => x.status === 'Tidak',
+    };
+    const _pmPrevRec = computed(() => {
+      if(page.value !== 'new-pm' || !pm.siteId) return null;
+      const vir = currentProject.value === 'vir';
+      if(vir && !pm.virRoomNo) return null;
+      const before = pm.visitDate ? (_parseLocalDate(pm.visitDate)?.getTime() ?? Infinity) : Infinity;
+      let best = null, bt = -Infinity;
+      (pmRecordsBySite.value[pm.siteId] || []).forEach(r => {
+        if(r.id === pm._draftId || (r.project === 'vir') !== vir) return;
+        if(vir && (r.virRoomNo !== pm.virRoomNo || (r.virSystem || '') !== (pm.virSystem || ''))) return;
+        const t = _recTime(r);
+        if(t != null && t < before && t > bt) { bt = t; best = r; }
+      });
+      return best;
+    });
+    const _pmPrevBadMaps = computed(() => {
+      const r = _pmPrevRec.value;
+      if(!r) return null;
+      const maps = {};
+      if(r.project === 'vir') {
+        maps.vir = new Map((Array.isArray(r.virItems) ? r.virItems : []).filter(x => x && !x.isHeader && x.status === 'nok' && x.key).map(x => [x.key, String(x.nota || '').trim()]));
+      } else {
+        Object.entries(_PREV_BAD).forEach(([k, isBad]) => {
+          const m = { byUid: new Map(), bySerial: new Map(), byName: new Map(), hasUids: false };
+          (Array.isArray(r[k]) ? r[k] : []).forEach(x => {
+            if(!x || typeof x !== 'object') return;
+            if(x._uid) m.hasUids = true;
+            if(!isBad(x)) return;
+            const v = String(x.nota || '').trim();
+            if(x._uid) m.byUid.set(x._uid, v);
+            const sn = String(x.serial || '').trim().toLowerCase();
+            if(sn && sn !== '-') m.bySerial.set(sn, v);
+            const nm = String(x.name || '').trim().toLowerCase();
+            if(nm) m.byName.set(nm, v);
+          });
+          maps[k] = m;
+        });
+      }
+      return { rec: r, maps };
+    });
+    function pmPrevBadItem(kind, x) {
+      const p = _pmPrevBadMaps.value;
+      if(!p || !x) return null;
+      let v;
+      if(kind === 'vir') {
+        const m = p.maps.vir;
+        if(!m || !m.has(x.key)) return null;
+        v = m.get(x.key);
+      } else {
+        const m = p.maps[kind];
+        if(!m) return null;
+        if(x._uid && m.hasUids) v = m.byUid.get(x._uid);
+        else {
+          const sn = String(x.serial || '').trim().toLowerCase();
+          if(sn && sn !== '-') v = m.bySerial.get(sn);
+          if(v === undefined) { const nm = String(x.name || '').trim().toLowerCase(); if(nm) v = m.byName.get(nm); }
+        }
+        if(v === undefined) return null;
+      }
+      return (kind === 'vir' ? 'Rosak' : 'Tidak') + ' pada lawatan lepas (' + (p.rec.refNo || '-') + ', ' + fmtDateLoose(p.rec.visitDate) + ')' + (v ? ': ' + v : '');
+    }
+
+    // ── 📋 Ringkasan Pra-Lawatan ──
+    // One page to read (or print) before setting off: open issues, what was
+    // Tidak last time, CM still open, equipment away at servis/RMA, warranty
+    // ending, contact persons, and the team on the next/last visit.
+    function preVisitOK(id) { return !!id && (SITES.some(x => x.id === id) || VIR_SITES.some(x => x.id === id)); }
+    const _PV_LABEL = { cameras:'Kamera', nvr:'NVR', hdd:'HDD', switches:'Switch', alarms:'Alarm', misc:'Lain-lain' };
+    function _pvBadItems(r) {
+      if(!r) return [];
+      if(r.project === 'vir') return (Array.isArray(r.virItems) ? r.virItems : []).filter(x => x && !x.isHeader && x.status === 'nok')
+        .map(x => ({ kind: x.section || 'Senarai Semak', name: x.label || '-', nota: x.nota || '' }));
+      const checks = { cameras: x => x.display === 'Tidak', ..._PREV_BAD };
+      const out = [];
+      Object.entries(checks).forEach(([k, isBad]) => (Array.isArray(r[k]) ? r[k] : []).forEach(x => {
+        if(x && typeof x === 'object' && isBad(x)) out.push({ kind: _PV_LABEL[k], name: x.name || x.serial || [x.brand, x.model].filter(Boolean).join(' ') || '-', nota: x.nota || '' });
+      }));
+      return out;
+    }
+    async function printPreVisit(id) {
+      const cctv = SITES.find(x => x.id === id), site = cctv || VIR_SITES.find(x => x.id === id);
+      if(!site) return;
+      const proj = cctv ? 'cctv' : 'vir';
+      // Opened first, inside the click — a window opened after the awaits
+      // below is treated as an unrequested popup and blocked.
+      const w = window.open('', '_blank', 'width=900,height=950');
+      if(!w) { showToast('Popup disekat pelayar. Sila benarkan popup untuk laman ini.', 'error'); return; }
+      try { w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ringkasan Pra-Lawatan</title></head><body style="font-family:Segoe UI,Arial,sans-serif;padding:40px;color:#555">Menyediakan Ringkasan Pra-Lawatan…</body></html>'); } catch(e) {}
+      const cap = fn => Promise.race([Promise.resolve().then(fn).catch(() => null), new Promise(r => setTimeout(r, 6000))]);
+      let contacts = [];
+      try { _ensureNotaIssuesLive(); } catch(e) {}
+      await Promise.all([
+        cap(() => loadRmaRecords()), cap(() => loadCmCases()),
+        canViewCredentials.value ? cap(() => proj === 'vir' ? loadVirWarranty() : loadWarranty()) : null,
+        cap(() => _fetchContactPersons(proj).then(d => { contacts = Array.isArray(d?.[id]) ? d[id].filter(c => c && typeof c === 'object') : []; })),
+      ]);
+      for(let i = 0; i < 30 && !notaIssuesReady.value; i++) await new Promise(r => setTimeout(r, 150));
+      if(w.closed) return;
+      const today = _localDateStr();
+      const sum = _siteSummary(id) || {};
+      const recs = [...(pmRecordsBySite.value[id] || [])].sort((a, b) => (_recTime(b) ?? 0) - (_recTime(a) ?? 0));
+      let lastRecs = recs.slice(0, 1);
+      if(proj === 'vir') { const seen = new Set(); lastRecs = recs.filter(r => { const k = r.virRoomNo || '-'; if(seen.has(k)) return false; seen.add(k); return true; }); }
+      const bad = lastRecs.flatMap(r => _pvBadItems(r).map(b => ({ ...b, room: proj === 'vir' ? (r.virRoomNo || '') : '', ref: r.refNo || '', date: r.visitDate })));
+      const issues = notaIssuesReady.value ? _liveIssues.value.filter(x => x.siteId === id && x.status === 'open')
+        .sort((a, b) => String(a.openedDate || '').localeCompare(String(b.openedDate || ''))) : null;
+      const openCm = openCmRecords.value.filter(r => r.siteId === id);
+      const cases = (cmCases.value || []).filter(k => k && k.siteId === id && k.status !== 'selesai');
+      const rma = (rmaRecords.value || []).filter(r => r && r.siteId === id && rmaIsOpen(r));
+      const wty = !canViewCredentials.value ? null : proj === 'vir'
+        ? (virWarranty.value || []).filter(x => x && x.siteId === id && warrantyStatus(x) !== 'active').map(x => ({ name: x.partName || '-', extra: [x.room, x.system, x.serial].filter(Boolean).join(' · '), endDate: x.endDate, st: warrantyStatus(x) }))
+        : (warranty.value || []).filter(x => x && x.siteId === id && warrantyStatus(x) !== 'active').map(x => ({ name: x.equipmentName || '-', extra: [x.brand, x.model, x.serial].filter(Boolean).join(' · '), endDate: x.endDate, st: warrantyStatus(x) }));
+      const asg = teamAssignments.value.filter(t => t && t.siteId === id && typeof t.date === 'string');
+      const nextA = asg.filter(t => t.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+      const prevA = asg.filter(t => t.date < today).sort((a, b) => b.date.localeCompare(a.date))[0];
+      const team = t => t ? `${fmtDate(t.date)} — Team ${esc(t.team || '-')}${(t.members || []).length ? ' (' + esc(t.members.map(m => m?.name).filter(Boolean).join(', ')) + ')' : ''}` : '—';
+      const none = (n, txt) => `<tr><td colspan="${n}" class="none">${txt || 'Tiada ✓'}</td></tr>`;
+      const sec = (title, n, head, rows, emptyTxt) => `<h2>${title}</h2><table><thead><tr>${head}</tr></thead><tbody>${rows || none(n, emptyTxt)}</tbody></table>`;
+      const last = recs[0];
+      const genDate = new Date().toLocaleDateString('ms-MY', { day:'2-digit', month:'long', year:'numeric' });
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pra-Lawatan - ${esc(site.name)}</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;font-size:10.5px;color:#1a1a1a;padding:24px 28px}
+.hdr{text-align:center;border-bottom:3px solid #003366;padding-bottom:10px;margin-bottom:14px}
+.hdr-logos{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.hdr-logo{height:40px;max-width:120px;object-fit:contain}
+.hdr .co{font-size:14px;font-weight:900;color:#003366}
+.hdr h1{font-size:16px;font-weight:900;color:#003366;margin:6px 0 3px}
+.hdr .sub{font-size:9.5px;color:#888}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin:10px 0 6px;font-size:10.5px}
+.info-grid b{color:#003366}
+.over{color:#b71c1c;font-weight:700}
+h2{font-size:11.5px;color:#003366;margin:14px 0 4px;padding-bottom:3px;border-bottom:1.5px solid #003366}
+table{width:100%;border-collapse:collapse;font-size:9.8px}
+thead tr{background:#eef3fa;color:#003366}
+th{padding:5px 7px;text-align:left;font-weight:700}
+td{padding:5px 7px;border-bottom:1px solid #eaecf2;vertical-align:top}
+td.none{text-align:center;color:#2e7d32;font-weight:600}
+.notes{border:1px solid #ccd;border-radius:6px;height:90px;margin-top:6px;background:repeating-linear-gradient(#fff 0 21px,#e6e9f0 21px 22px)}
+.footer{margin-top:16px;padding-top:6px;border-top:1px solid #ddd;font-size:8px;color:#aaa;text-align:center}
+@media print{@page{margin:11mm;size:A4}h2{break-after:avoid}tr{break-inside:avoid}}
+</style></head><body>
+<div class="hdr"><div class="hdr-logos"><img src="LogoD1.svg" alt="Daya One" class="hdr-logo"><img src="Logo-SPRM.webp" onerror="this.onerror=null;this.src='Logo-SPRM.svg'" alt="SPRM" class="hdr-logo"></div><div class="co">DAYA ONE RESOURCES SDN BHD</div><h1>RINGKASAN PRA-LAWATAN</h1><div class="sub">SPRM — ${proj.toUpperCase()} &nbsp;|&nbsp; Dijana: ${genDate}</div></div>
+<div class="info-grid">
+  <div><b>Site:</b> ${esc(site.name)}</div>
+  <div><b>Kod / Zon:</b> ${esc(site.code || '-')}${sum.zone ? ' / ' + esc(sum.zone) : ''}</div>
+  <div><b>Status PM:</b> <span class="${sum.overdue ? 'over' : ''}">${esc(sum.status || '-')}</span></div>
+  <div><b>PM terakhir:</b> ${esc(sum.lastPm || '—')}${sum.score != null ? ' &nbsp;·&nbsp; <b>Skor kesihatan:</b> ' + sum.score : ''}</div>
+  <div><b>Lawatan terakhir:</b> ${last ? esc(last.refNo || '-') + ' (' + esc(maintTypeName(last.maintType)) + ', ' + fmtDateLoose(last.visitDate) + ') oleh ' + esc(submittedByDisplayName(last) || '-') : '—'}</div>
+  <div><b>Kamera berdaftar:</b> ${sum.cams != null ? sum.cams + ' unit' : '—'}</div>
+  <div><b>Lawatan seterusnya:</b> ${team(nextA)}</div>
+  <div><b>Team lawatan lepas:</b> ${team(prevA)}</div>
+</div>
+${sec('⚠ Isu Tertunggak (Daftar Isu)', 4, '<th style="width:24px">#</th><th>Masalah</th><th>Tindakan / Jenis</th><th>Dibuka</th>',
+  issues == null ? `<tr><td colspan="4" class="none" style="color:#888">Daftar isu tidak dapat dimuatkan.</td></tr>` : issues.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.masalah || '-')}${x.room ? '<br><span style="color:#888">' + esc(issueRoomLabel(x.room)) + '</span>' : ''}</td><td>${esc(x.tindakan || (x.type === 'tidak' ? 'Tidak Selesai' : 'Pending'))}</td><td>${fmtDateLoose(x.openedDate)}<br><span style="color:#888">${esc(x.openedRef || '')}</span></td></tr>`).join(''))}
+${sec('↺ Tidak / Rosak pada Lawatan Lepas', 4, `<th>Jenis</th><th>Item</th><th>Nota</th><th>${proj === 'vir' ? 'Bilik / ' : ''}Rujukan</th>`,
+  bad.map(b => `<tr><td>${esc(b.kind)}</td><td><b>${esc(b.name)}</b></td><td>${esc(b.nota || '-')}</td><td>${b.room ? esc(b.room) + '<br>' : ''}<span style="color:#888">${esc(b.ref)}</span></td></tr>`).join(''), recs.length ? 'Tiada ✓' : 'Tiada rekod lawatan lagi')}
+${sec('🔧 CM Terbuka & Log Kes CM', 3, '<th>Perkara</th><th>Status</th><th>Tarikh</th>',
+  [...openCm.map(r => `<tr><td>Borang CM ${esc(r.refNo || '-')}${r.rootCause ? ' — ' + esc(r.rootCause) : ''}</td><td>${esc(r.cmStatus === 'in-progress' ? 'Dalam Tindakan' : 'Terbuka')}</td><td>${fmtDateLoose(r.visitDate)}</td></tr>`),
+   ...cases.map(k => { const e = (k.entries || []).filter(Boolean).slice(-1)[0]; return `<tr><td>Kes: ${esc(k.title || '-')}${e?.status ? '<br><span style="color:#888">' + esc(e.status) + '</span>' : ''}</td><td>Pending</td><td>${fmtDateLoose(k.openedDate)}</td></tr>`; })].join(''))}
+${sec('📦 Peralatan di Servis / RMA', 4, '<th>Peralatan</th><th>No. Siri</th><th>Vendor</th><th>Status</th>',
+  rma.map(r => `<tr><td>${esc(r.equipName || r.category || '-')}</td><td>${esc(r.serial || '-')}</td><td>${esc(r.vendor || '-')}</td><td>${esc(r.recordType === 'servis' ? 'Servis' : (rmaLabel(RMA_STATUSES, r.status) || r.status || '-'))}${r.sendDate ? '<br><span style="color:#888">' + fmtDateLoose(r.sendDate) + '</span>' : ''}</td></tr>`).join(''))}
+${wty == null ? '' : sec('🛡 Waranti Tamat / Hampir Tamat', 3, '<th>Peralatan</th><th>Butiran</th><th>Tamat</th>',
+  wty.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.extra || '-')}</td><td class="${x.st === 'expired' ? 'over' : ''}">${fmtDateLoose(x.endDate)}${x.st === 'expired' ? ' (tamat)' : ''}</td></tr>`).join(''))}
+${sec('📞 Contact Person', 3, '<th>Nama</th><th>Jawatan / Label</th><th>Telefon / Emel</th>',
+  contacts.map(c => `<tr><td><b>${esc(c.name || '-')}</b></td><td>${esc(c.label || '-')}</td><td>${esc(c.phone || '-')}${c.email ? '<br>' + esc(c.email) : ''}</td></tr>`).join(''), 'Tiada contact person direkodkan')}
+<h2>📝 Catatan Sebelum Lawatan</h2><div class="notes"></div>
+<div class="footer">Dijana automatik oleh Sistem PM-CCTV-SPRM pada ${new Date().toLocaleString('ms-MY')}</div>
+</body></html>`;
+      try {
+        w.document.open(); w.document.write(html); _brandReportDoc(w.document); w.document.close(); w.focus();
+        await Promise.race([_printImgsSettled([...w.document.images]), new Promise(res => setTimeout(res, 6000))]);
+        setTimeout(() => { try { w.print(); } catch(e) {} }, 200);
+      } catch(e) { showToast('Gagal sediakan Ringkasan Pra-Lawatan: ' + e.message, 'error'); return; }
+      logAudit('PRA_LAWATAN', site.name);
+    }
+
+    // ── 🎤 Imlak suara (Nota / Masalah / Tindakan / Catatan CM) ──
+    // The browser's own speech-to-text, in Malay; text lands at the end of
+    // the box. The button only shows where the browser supports it.
+    const _SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const dictateOK = !!_SR;
+    const _dictSig = ref('');
+    let _dictRec = null, _dictObj = null, _dictKey = '';
+    function dictOn(obj, key) { void _dictSig.value; return !!_dictObj && Vue.toRaw(obj) === _dictObj && key === _dictKey; }
+    function dictate(obj, key) {
+      if(!_SR || !obj) return;
+      if(_dictRec) {
+        const same = dictOn(obj, key);
+        try { _dictRec.stop(); } catch(e) {}
+        if(same) return;
+      }
+      const rec = new _SR();
+      _dictRec = rec; _dictObj = Vue.toRaw(obj); _dictKey = key; _dictSig.value = key + Date.now();
+      rec.lang = 'ms-MY'; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 1;
+      rec.onresult = ev => {
+        let txt = '';
+        for(let i = ev.resultIndex; i < ev.results.length; i++) if(ev.results[i].isFinal) txt += ev.results[i][0].transcript;
+        txt = txt.trim();
+        if(!txt) return;
+        const cur = String(obj[key] || '');
+        obj[key] = cur + (cur && !/\s$/.test(cur) ? ' ' : '') + txt;
+      };
+      rec.onerror = e => {
+        if(e.error === 'not-allowed' || e.error === 'service-not-allowed') showToast('Akses mikrofon ditolak — benarkan mikrofon untuk laman ini dalam tetapan pelayar.', 'error');
+        else if(e.error === 'no-speech') showToast('Tiada suara dikesan — tekan 🎤 dan cuba lagi.', 'error');
+        else if(e.error === 'network') showToast('Imlak suara perlukan sambungan internet.', 'error');
+        else if(e.error !== 'aborted') showToast('Imlak suara gagal: ' + e.error, 'error');
+      };
+      rec.onend = () => { if(_dictRec === rec) { _dictRec = null; _dictObj = null; _dictKey = ''; _dictSig.value = ''; } };
+      try { rec.start(); }
+      catch(e) { _dictRec = null; _dictObj = null; _dictKey = ''; _dictSig.value = ''; showToast('Imlak suara tidak dapat dimulakan.', 'error'); }
+    }
+    // Stopped whenever its target is swapped out from under it: another
+    // page, another borang loaded into the same pm object (its nota list is
+    // replaced), or the CM case modal closed / showing another case —
+    // cmCaseDetail is one shared object, so speech would otherwise land in
+    // the next case's note.
+    watch([page, () => pm._draftId, () => pm.notaItems, () => cmCaseDetail.show, () => cmCaseDetail.id],
+      () => { if(_dictRec) { try { _dictRec.stop(); } catch(e) {} } });
+
+    // ── ✨ Cadang Jadual (draf) ──
+    // Sites overdue or due within the chosen month and not yet scheduled,
+    // grouped by zone (one team takes a zone as a run of days), spread over
+    // working days (no Sat/Sun; no Friday in Kelantan/Terengganu/Kedah; no
+    // public holiday of the site's state), balanced across the teams seen in
+    // the last 6 months with their latest members. Only a draft: nothing is
+    // written until the ticked rows are created.
+    const autoPlan = reactive({ show:false, month:'', cctv:true, vir:true, rows:[], busy:false });
+    const autoPlanTeams = ref([]);
+    const autoPlanSelCount = computed(() => autoPlan.rows.filter(r => r.on && r.date && r.team).length);
+    const _PLAN_FRI_OFF = ['Kelantan', 'Terengganu', 'Kedah'];
+    function _planNextDay(ds) { const d = _parseLocalDate(ds); d.setDate(d.getDate() + 1); return _localDateStr(d); }
+    function _planOffDay(ds, state) {
+      const wd = _parseLocalDate(ds).getDay();
+      if(wd === 0 || wd === 6 || (wd === 5 && _PLAN_FRI_OFF.includes(state))) return true;
+      return publicHolidaysForDay(ds, state || null).length > 0;
+    }
+    function _planTeams() {
+      const since = _localDateStr(_addMonths(_parseLocalDate(_localDateStr()), -6));
+      const latest = {};
+      teamAssignments.value.forEach(t => {
+        if(!t || !t.team || typeof t.date !== 'string' || t.date < since) return;
+        if(!latest[t.team] || t.date > latest[t.team].date) latest[t.team] = t;
+      });
+      // Only staff whose account was switched off are dropped — the user list loads lazily, so "not in it" doesn't mean gone.
+      const off = new Set(allUsers.value.filter(u => u && u.disabled).map(u => u.id));
+      const letters = Object.keys(latest).sort();
+      return (letters.length ? letters : ['A']).map(L => ({ team: L,
+        members: (latest[L]?.members || []).filter(m => m && m.uid && !off.has(m.uid)).map(m => ({ uid: m.uid, name: m.name || '' })) }));
+    }
+    function _planRot(members, siteId, date) {
+      const zone = getSiteZone(siteId);
+      if(!zone || !date) return [];
+      const ym = date.slice(0, 7);
+      return members.filter(mb => {
+        const ms = new Set(teamAssignments.value.filter(a => (a.maintType || 'PM') === 'PM' && a.siteId && typeof a.date === 'string'
+          && getSiteZone(a.siteId) === zone && (a.members || []).some(x => x?.uid === mb.uid)).map(a => a.date.slice(0, 7)));
+        return !ms.has(ym) && ms.size >= ROTATION_LIMIT;
+      }).map(mb => mb.name);
+    }
+    function _planWarn(r) {
+      if(!r.date) return 'Tiada hari kosong dalam bulan ini';
+      if(_planOffDay(r.date, r.state)) return '⚠ Hujung minggu / cuti umum';
+      if(r.minDate && r.date < r.minDate) return '⚠ Sebelum tetingkap PM bermula (' + fmtDateLoose(r.minDate) + ')';
+      if(autoPlan.rows.some(x => x.key !== r.key && x.on && x.team === r.team && x.date === r.date)
+        || teamAssignments.value.some(t => t.team === r.team && t.date === r.date)) return '⚠ Team ' + r.team + ' sudah ada tugasan pada tarikh ini';
+      const uids = new Set(r.members.map(m => m.uid));
+      const clash = new Set();
+      teamAssignments.value.forEach(t => { if(t.date === r.date && t.team !== r.team) (t.members || []).forEach(m => { if(m && uids.has(m.uid)) clash.add(m.name || m.uid); }); });
+      autoPlan.rows.forEach(x => { if(x.key !== r.key && x.on && x.date === r.date && x.team !== r.team) x.members.forEach(m => { if(uids.has(m.uid)) clash.add(m.name || m.uid); }); });
+      if(clash.size) return '⚠ Staff sudah ditugaskan pada tarikh ini: ' + [...clash].join(', ');
+      return '';
+    }
+    function buildAutoPlan() {
+      const mon = /^\d{4}-\d{2}$/.test(autoPlan.month) ? autoPlan.month : _localDateStr().slice(0, 7);
+      const [y, m] = mon.split('-').map(Number);
+      const mStart = mon + '-01', mEnd = _localDateStr(new Date(y, m, 0)), today = _localDateStr();
+      const from = mStart > today ? mStart : today;
+      const teams = _planTeams();
+      autoPlanTeams.value = teams;
+      if(from > mEnd) { autoPlan.rows = []; return; }
+      const taken = new Set(teamAssignments.value.filter(t => (t.maintType || 'PM') === 'PM' && t.siteId && typeof t.date === 'string' && t.date >= today && t.date <= mEnd).map(t => t.siteId));
+      const cands = [];
+      const dstr = v => v instanceof Date ? _localDateStr(v) : (typeof v === 'string' ? v.slice(0, 10) : '');
+      if(autoPlan.cctv) SITES.forEach(s => {
+        const nx = siteNextPmMap.value[s.id];
+        if(!nx || taken.has(s.id)) return;
+        const due = dstr(nx.nextDue);
+        if(nx.overdue || (due && due <= mEnd)) cands.push({ s, proj:'cctv', due, overdue: !!nx.overdue, minDate: '' });
+      });
+      if(autoPlan.vir) VIR_SITES.forEach(s => {
+        if(taken.has(s.id)) return;
+        const vw = _virWindowStatus(s.id), cw = vw.currentWindow;
+        if(!cw) return;
+        const ws = _localDateStr(cw.start), we = _localDateStr(cw.end);
+        // A window that has closed by the start of the month is overdue by then (a late PM still counts towards it).
+        const late = vw.overdue || we < from;
+        if(ws <= mEnd) cands.push({ s, proj:'vir', due: we, overdue: late, minDate: late ? '' : ws });
+      });
+      cands.forEach(c => { c.zone = getSiteZone(c.s.id) || '-'; c.state = SITE_STATE_MAP[c.s.id] || ''; });
+      cands.sort((a, b) => (b.overdue - a.overdue) || String(a.due || '9').localeCompare(String(b.due || '9')));
+      const byZone = {};
+      cands.forEach(c => { (byZone[c.zone] = byZone[c.zone] || []).push(c); });
+      const zones = Object.keys(byZone).sort((a, b) => byZone[b].length - byZone[a].length);
+      const busy = new Set(teamAssignments.value.filter(t => typeof t.date === 'string' && t.date >= from && t.date <= mEnd).map(t => t.team + '|' + t.date));
+      // A staff member can be the latest member of two teams — don't book
+      // both teams (so that person twice) on one day.
+      const staffBusy = new Set();
+      teamAssignments.value.forEach(t => { if(typeof t.date === 'string' && t.date >= from && t.date <= mEnd) (t.members || []).forEach(m => { if(m?.uid) staffBusy.add(m.uid + '|' + t.date); }); });
+      const memBusy = (tm, day) => tm.members.some(m => staffBusy.has(m.uid + '|' + day));
+      const cursor = Object.fromEntries(teams.map(t => [t.team, from]));
+      const load = Object.fromEntries(teams.map(t => [t.team, 0]));
+      const rows = [];
+      zones.forEach(z => {
+        const tm = teams.slice().sort((a, b) => cursor[a.team].localeCompare(cursor[b.team]) || load[a.team] - load[b.team])[0];
+        let d = cursor[tm.team];
+        byZone[z].forEach(c => {
+          let start = d < (c.minDate || '') ? c.minDate : d;
+          let guard = 0;
+          while(start <= mEnd && (_planOffDay(start, c.state) || busy.has(tm.team + '|' + start) || memBusy(tm, start)) && guard++ < 70) start = _planNextDay(start);
+          const ok = start <= mEnd;
+          if(ok) { busy.add(tm.team + '|' + start); tm.members.forEach(m => staffBusy.add(m.uid + '|' + start)); load[tm.team]++; d = _planNextDay(start); }
+          rows.push({ key: c.proj + c.s.id, on: ok, date: ok ? start : '', team: tm.team, members: tm.members.map(x => ({ ...x })),
+            siteId: c.s.id, siteName: c.s.name, proj: c.proj, zoneLabel: ZONES[c.zone]?.label || c.zone, state: c.state,
+            overdue: c.overdue, due: c.due, minDate: c.minDate, rot: ok ? _planRot(tm.members, c.s.id, start) : [], warn: '' });
+        });
+        cursor[tm.team] = d;
+      });
+      rows.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.team.localeCompare(b.team));
+      autoPlan.rows = rows;
+      autoPlan.rows.forEach(r => { r.warn = _planWarn(r); });
+    }
+    function autoPlanRowChanged(r) {
+      const t = autoPlanTeams.value.find(x => x.team === r.team);
+      r.members = t ? t.members.map(x => ({ ...x })) : [];
+      r.rot = _planRot(r.members, r.siteId, r.date);
+      autoPlan.rows.forEach(x => { x.warn = _planWarn(x); });
+      if(!r.date) r.on = false;
+    }
+    function autoPlanRewarn() { nextTick(() => autoPlan.rows.forEach(x => { x.warn = _planWarn(x); })); }
+    function openAutoPlan() {
+      if(!canEditSchedule.value) { showToast('Anda tiada kebenaran untuk tindakan ini.', 'error'); return; }
+      autoPlan.month = _localDateStr(_addMonths(_parseLocalDate(_localDateStr().slice(0, 7) + '-01'), 1)).slice(0, 7);
+      autoPlan.cctv = true; autoPlan.vir = true; autoPlan.busy = false;
+      buildAutoPlan();
+      autoPlan.show = true;
+    }
+    async function createAutoPlan() {
+      if(!canEditSchedule.value || autoPlan.busy) return;
+      const sel = autoPlan.rows.filter(r => r.on && r.date && r.team);
+      if(!sel.length) { showToast('Tiada baris dipilih.', 'error'); return; }
+      const warned = sel.filter(r => r.warn).length;
+      if(!await askConfirm(`Cipta ${sel.length} penugasan PM dalam Jadual?` + (warned ? `\n\n${warned} baris ada amaran (⚠) — semak dahulu jika perlu.` : ''), { danger:false })) return;
+      autoPlan.busy = true;
+      try {
+        const coll = db.collection('teamAssignments'), by = authUser.value?.email || '';
+        const created = [];
+        for(let i = 0; i < sel.length; i += 400) {
+          const b = db.batch();
+          sel.slice(i, i + 400).forEach(r => {
+            const ref = coll.doc();
+            const data = { team: r.team, date: r.date, project: r.proj === 'vir' ? 'SPRM - VIR' : 'SPRM - CCTV', maintType: 'PM',
+              siteId: r.siteId, siteName: r.siteName, subProject: '', manualState: '', notes: 'Dijana oleh Cadang Jadual',
+              members: r.members.map(m => ({ uid: m.uid, name: m.name })), updatedBy: by, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+            b.set(ref, data);
+            created.push({ id: ref.id, ...data, updatedAt: _fakeServerTimestamp() });
+          });
+          await _fw(b.commit());
+        }
+        created.forEach(c => { if(!teamAssignments.value.some(t => t.id === c.id)) teamAssignments.value.push(c); });
+        await logAudit('TEAM_AUTOPLAN', `${created.length} penugasan PM dijana (${autoPlan.month})`);
+        showToast(`${created.length} penugasan PM ditambah ke Jadual.`);
+        autoPlan.show = false;
+      } catch(e) { showToast('Gagal cipta penugasan: ' + e.message, 'error'); }
+      autoPlan.busy = false;
+    }
+
     // J / K move a highlight down / up the rows of Rekod Borang or the
     // Backlog; Enter opens the highlighted row, X ticks its checkbox.
     let _kbdCur = null;
@@ -34995,7 +35500,16 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     // (Jadual Saya included), from today for six months. All-day events
     // with a reminder at 9 pagi the day before.
     function _icsEsc(v) { return String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
-    function _icsFold(line) { const out = []; for(let i = 0; i < line.length; i += 70) out.push((i ? ' ' : '') + line.slice(i, i + 70)); return out.join('\r\n'); }
+    function _icsFold(line) {
+      const out = []; let cur = '', bytes = 0;
+      for(const ch of line) { // for…of walks whole code points — an emoji is never split
+        const cp = ch.codePointAt(0), b = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+        if(bytes + b > 75) { out.push(cur); cur = ' '; bytes = 1; }
+        cur += ch; bytes += b;
+      }
+      out.push(cur);
+      return out.join('\r\n');
+    }
     function exportJadualIcs() {
       const from = _localDateStr(), to = _localDateStr(_addMonths(_parseLocalDate(from), 6));
       const list = teamAssignments.value.filter(t => typeof t.date === 'string' && t.date >= from && t.date <= to
@@ -35024,7 +35538,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       a.href = URL.createObjectURL(blob);
       a.download = (jadualFilterStaff.value && jadualFilterStaff.value === (authProfile.value?.id || authUser.value?.uid) ? 'Jadual-Saya' : 'Jadual-PM-SPRM') + '.ics';
       a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       showToast(`${list.length} penugasan dieksport — buka fail .ics di telefon untuk masukkan ke kalendar.`);
     }
 
@@ -38580,6 +39094,18 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     // every .tabs on the page, appends/repositions a single .tab-underline
     // child tracking whichever .tab has .active. Only one .tabs container
     // is ever visible at a time (one page at a time), so this stays cheap.
+    // Phones: a tab row that scrolls sideways fades out on the side that
+    // has more tabs (CSS .more-l / .more-r), kept current as it's swiped.
+    const _tabsEdgeBound = new WeakSet();
+    function _tabsEdge(el) {
+      const upd = () => {
+        const max = el.scrollWidth - el.clientWidth;
+        el.classList.toggle('more-l', max > 2 && el.scrollLeft > 2);
+        el.classList.toggle('more-r', max > 2 && el.scrollLeft < max - 2);
+      };
+      if(!_tabsEdgeBound.has(el)) { _tabsEdgeBound.add(el); el.addEventListener('scroll', upd, { passive: true }); }
+      upd();
+    }
     function updateTabIndicators() {
       nextTick(() => {
         document.querySelectorAll('.tabs').forEach(tabsEl => {
@@ -38603,6 +39129,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
             const l = active.offsetLeft, r = l + active.offsetWidth;
             if(l < tabsEl.scrollLeft || r > tabsEl.scrollLeft + tabsEl.clientWidth) tabsEl.scrollLeft = Math.max(0, l - 16);
           }
+          _tabsEdge(tabsEl);
           indicator.style.opacity = 1;
         });
       });
@@ -39511,7 +40038,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       bulkEditModal, bulkEditFieldOptions, openBulkEdit, applyBulkEdit,
       infoModal, showInfo,
       openSites, openPMList, openBackup,
-      backupProgress, doManualBackup, backupReminder, clientErr, loadClientErrors, clearClientErrors, ceTime, credCleanup, cleanupPmRecordCredentials, virOrphanBuckets, recoverVirOrphan,
+      backupProgress, doManualBackup, backupReminder, pmPrevBadItem, preVisitOK, printPreVisit, pmOthersEditing, dictateOK, dictate, dictOn, autoPlan, autoPlanTeams, autoPlanSelCount, openAutoPlan, buildAutoPlan, autoPlanRowChanged, autoPlanRewarn, createAutoPlan, clientErr, loadClientErrors, clearClientErrors, ceTime, credCleanup, cleanupPmRecordCredentials, virOrphanBuckets, recoverVirOrphan,
       dbStorage, calcDbStorageEstimate, fmtBytes, FIRESTORE_FREE_TIER_BYTES,
       migrateHanwhaModal, migrateHanwhaBrandName,
       restoreFromFile,
