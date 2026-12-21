@@ -2615,6 +2615,44 @@ a:focus-visible,button:not(.btn):focus-visible,select:focus-visible,[tabindex]:n
   .tbl-wrap.sf-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px);mask-image:linear-gradient(to right,transparent,#000 40px)}
   .tbl-wrap.sf-l.sf-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
 }
+/* Wide lists (Rekod Borang, Site CCTV): Tindakan stays pinned on the right
+   while the table scrolls sideways; pinned cells need an opaque background. */
+.sticky-act th:last-child{position:sticky;top:0;right:0;z-index:3}
+.sticky-act td:last-child:not(.empty):not([colspan]){position:sticky;right:0;z-index:1;background:#fff;box-shadow:-1px 0 0 #e8edf5,-8px 0 10px -8px rgba(0,40,100,.22)}
+.sticky-act tbody tr:nth-child(even) td:last-child:not(.empty):not([colspan]){background:#fafcff}
+.sticky-act tbody tr:hover td:last-child:not(.empty):not([colspan]){background:#f9fbff}
+.sticky-act tfoot td:last-child:not(.empty):not([colspan]){background:#f0f4ff}
+.sticky-act td.flex:last-child{display:table-cell;white-space:nowrap}
+.sticky-act td.flex:last-child>*+*{margin-left:8px}
+.dark-mode .sticky-act td:last-child:not(.empty):not([colspan]),.dark-mode .sticky-act tbody tr:hover td:last-child:not(.empty):not([colspan]){background:#161b22;box-shadow:-1px 0 0 #30363d,-8px 0 10px -8px rgba(0,0,0,.7)}
+.dark-mode .sticky-act tbody tr:nth-child(even) td:last-child:not(.empty):not([colspan]){background:#1a1f26}
+.dark-mode .sticky-act tfoot td:last-child:not(.empty):not([colspan]){background:#1a2230}
+@media screen{
+  /* the right-edge fade would dim the pinned column — keep only the left one */
+  .tbl-wrap.sf-r:has(>table.sticky-act){-webkit-mask-image:none;mask-image:none}
+  .tbl-wrap.sf-l:has(>table.sticky-act){-webkit-mask-image:linear-gradient(to right,transparent,#000 40px);mask-image:linear-gradient(to right,transparent,#000 40px)}
+}
+/* Site names get room for ≤2 lines; the Overdue / isu badges never break */
+.rec-site-cell{min-width:190px}
+.site-name-cell{min-width:320px}
+.site-name-cell .site-morph-name{max-width:calc(100% - 48px);vertical-align:middle}
+.site-name-cell .badge,.site-name-cell .isu-badge{white-space:nowrap}
+/* Phones: a pinned Tindakan (~180px) left ~150px of a 330px table to scroll
+   the rest through — a site name could never be read whole. Pin only where
+   there is room; the name column gives way too. */
+@media(max-width:768px){
+  .sticky-act th:last-child{right:auto}
+  .sticky-act td:last-child:not(.empty):not([colspan]){position:static;box-shadow:none}
+  .site-name-cell{min-width:200px}
+  .tbl-wrap.sf-r:has(>table.sticky-act){-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
+  .tbl-wrap.sf-l.sf-r:has(>table.sticky-act){-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+}
+/* Modals close as softly as they open (opening keeps its own animation) */
+.mfade-leave-active{transition:opacity .16s ease;animation:none!important;pointer-events:none}
+.mfade-leave-active>*{transition:transform .16s ease,opacity .16s ease;animation:none!important}
+.mfade-leave-to{opacity:0}
+.mfade-leave-to>*{transform:translateY(8px) scale(.97)}
+@media(prefers-reduced-motion:reduce){.mfade-leave-active,.mfade-leave-active>*{transition:none}}
 /* Sidebar: fold to an icon rail (desktop) */
 .sidebar-collapse-btn{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:6px 10px;background:none;border:1px solid rgba(255,255,255,.14);border-radius:8px;color:rgba(255,255,255,.72);font:inherit;font-size:.75rem;cursor:pointer;transition:background .15s,color .15s}
 .sidebar-collapse-btn:hover{background:rgba(255,255,255,.08);color:#fff}
@@ -3620,7 +3658,7 @@ html[data-fontscale="l"]{font-size:112.5%}
 <!-- CUSTOM CONFIRM DIALOG — replaces native confirm(); z-index above every
      other modal since a confirm can be triggered from inside one (e.g.
      deleting a row from within an edit modal). -->
-<div v-if="confirmModal.show" class="modal-bg" style="z-index:100000" @click.self="respondConfirmModal(false)">
+<transition name="mfade"><div v-if="confirmModal.show" class="modal-bg" style="z-index:100000" @click.self="respondConfirmModal(false)">
   <div class="modal" style="max-width:440px">
           <button type="button" class="modal-x" @click="respondConfirmModal(false)" aria-label="Tutup" title="Tutup">✕</button>
     <h3 style="display:flex;align-items:center;gap:8px">{{confirmModal.danger?'⚠️':'❓'}} {{confirmModal.title}}</h3>
@@ -3630,7 +3668,7 @@ html[data-fontscale="l"]{font-size:112.5%}
       <button :class="confirmModal.danger?'btn btn-danger':'btn btn-primary'" @click="respondConfirmModal(true)">Sahkan</button>
     </div>
   </div>
-</div>
+</div></transition>
 
 <!-- SESSION TIMEOUT WARNING -->
 <div v-if="sessionWarning.show" id="sessionWarningOverlay" style="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));box-sizing:border-box;overflow-y:auto">
@@ -3775,7 +3813,7 @@ html[data-fontscale="l"]{font-size:112.5%}
   </div>
 
   <!-- FORGOT PASSWORD MODAL -->
-  <div v-if="forgotPwModal.show" class="modal-bg login-modal-bg" @click.self="forgotPwModal.show=false">
+  <transition name="mfade"><div v-if="forgotPwModal.show" class="modal-bg login-modal-bg" @click.self="forgotPwModal.show=false">
     <div class="modal login-modal" style="max-width:420px">
           <button type="button" class="modal-x" @click="forgotPwModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
       <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-key"/></svg> Lupa Kata Laluan</h3>
@@ -3798,7 +3836,7 @@ html[data-fontscale="l"]{font-size:112.5%}
         <button class="btn btn-primary" style="width:100%;justify-content:center" @click="forgotPwModal.show=false">Tutup</button>
       </template>
     </div>
-  </div>
+  </div></transition>
 </div>
 
 <!-- SUPERADMIN PIN (2FA-lite) — its own branch between login and the app,
@@ -3847,7 +3885,7 @@ html[data-fontscale="l"]{font-size:112.5%}
   </div>
 
   <!-- EQUIPMENT HISTORY TIMELINE MODAL -->
-  <div v-if="equipHistoryModal.show" class="modal-bg" @click.self="closeEquipHistory">
+  <transition name="mfade"><div v-if="equipHistoryModal.show" class="modal-bg" @click.self="closeEquipHistory">
     <div class="modal" style="max-width:480px;position:relative">
       <button aria-label="Tutup" @click="closeEquipHistory" title="Tutup" style="position:absolute;top:10px;right:10px;background:none;border:none;font-size:1.3rem;line-height:1;cursor:pointer;color:#888;padding:4px">✕</button>
       <div class="flex items-center justify-between" style="margin:0 0 14px;gap:8px">
@@ -3906,7 +3944,7 @@ html[data-fontscale="l"]{font-size:112.5%}
         </div>
       </div>
     </div>
-  </div>
+  </div></transition>
 
   <!-- WELCOME POPUP (shown on fresh login, auto-hides after 10s) -->
   <div v-if="welcomePopup" class="welcome-popup-bg no-print" @click.self="welcomePopup=false">
@@ -4094,7 +4132,7 @@ html[data-fontscale="l"]{font-size:112.5%}
       <svg v-if="!copyFab.done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       <span v-else aria-hidden="true">✓</span>
     </button>
-    <div v-if="dashCustomOpen" class="modal-bg" @click.self="dashCustomOpen=false">
+    <transition name="mfade"><div v-if="dashCustomOpen" class="modal-bg" @click.self="dashCustomOpen=false">
       <div class="modal" style="max-width:480px">
         <button type="button" class="modal-x" @click="dashCustomOpen=false" aria-label="Tutup" title="Tutup">✕</button>
         <h3>⚙️ Susun Dashboard</h3>
@@ -4111,8 +4149,8 @@ html[data-fontscale="l"]{font-size:112.5%}
         </div>
         <div class="flex justify-between" style="margin-top:14px"><button class="btn btn-outline btn-sm" @click="resetDashLayout">↺ Set semula</button><button class="btn btn-primary btn-sm" @click="dashCustomOpen=false">Siap</button></div>
       </div>
-    </div>
-    <div v-if="shortcutsOpen" class="modal-bg" @click.self="shortcutsOpen=false">
+    </div></transition>
+    <transition name="mfade"><div v-if="shortcutsOpen" class="modal-bg" @click.self="shortcutsOpen=false">
       <div class="modal" style="max-width:460px">
         <button type="button" class="modal-x" @click="shortcutsOpen=false" aria-label="Tutup" title="Tutup">✕</button>
         <h3><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg> Pintasan Papan Kekunci</h3>
@@ -4129,7 +4167,7 @@ html[data-fontscale="l"]{font-size:112.5%}
         </div>
         <p class="text-sm text-muted" style="margin-top:14px">Tip: tekan <kbd>?</kbd> di mana-mana halaman (bukan semasa menaip).</p>
       </div>
-    </div>
+    </div></transition>
     <button v-if="showScrollTop" class="scroll-top-btn no-print" @click="scrollToTop" title="Ke atas" aria-label="Scroll ke atas"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
     <div class="topbar no-print" :class="{'topbar-compact':topbarCompact}" :style="topbarAccentColor ? {borderBottomColor: topbarAccentColor, borderBottomWidth: '3px'} : {}">
       <div class="topbar-title">
@@ -4351,7 +4389,7 @@ html[data-fontscale="l"]{font-size:112.5%}
               </div>
               <div class="ops-stat">
                 <div class="ops-stat-num">{{fmtNum(cctvRecordsCount + virRecordsCount)}}</div>
-                <div class="ops-stat-lbl">Jumlah Rekod PM</div>
+                <div class="ops-stat-lbl" title="Semua borang PM dan CM yang dihantar (CCTV + VIR)">Jumlah Rekod Borang</div>
               </div>
             </div>
             <div class="ops-zone-row">
@@ -5325,7 +5363,7 @@ html[data-fontscale="l"]{font-size:112.5%}
       </div>
 
       <!-- ====== TAMBAH / EDIT PRINSIPAL MODAL ====== -->
-      <div v-if="principalModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="principalModal.show" class="modal-bg">
         <div class="modal" style="position:relative;max-width:720px">
           <button aria-label="Tutup" @click="principalModal.show=false" title="Tutup" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:1.2rem;line-height:1;cursor:pointer;color:#888">✕</button>
           <h3>{{principalModal.editId ? 'Edit Prinsipal' : 'Tambah Prinsipal'}}</h3>
@@ -5364,7 +5402,7 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="savePrincipal" :disabled="loading">{{loading ? 'Menyimpan...' : principalModal.editId ? 'Simpan Perubahan' : 'Tambah Prinsipal'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== SURAT & MEMO ====== -->
       <div v-if="page==='surat-memo' && canViewCredentials" class="page-view">
@@ -5742,13 +5780,13 @@ html[data-fontscale="l"]{font-size:112.5%}
             <label class="text-sm" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" v-model="sitesOnlyOverdue"> ⚠ Lampau sahaja</label>
           </div>
           <div class="tbl-wrap">
-            <table class="site-list-tbl">
+            <table class="site-list-tbl sticky-act">
               <thead><tr><th>#</th><th>Nama Site</th><th>Kod</th><th>Kamera</th><th>NVR</th><th>Lesen Kamera</th><th>HDD</th><th>POE Switch</th><th>Tindakan</th></tr></thead>
               <tbody>
                 <tr v-if="!sitesShownFor(SITES).length"><td colspan="9" class="empty">Tiada site sepadan.</td></tr>
                 <tr v-for="(s,i) in sitesShownFor(SITES)" :key="s.id">
                   <td>{{i+1}}</td>
-                  <td><button type="button" :class="['fav-star',{on:isFavSite(s.id)}]" @click.stop="toggleFavSite(s.id)" :title="isFavSite(s.id)?'Buang dari kegemaran':'Tandakan sebagai kegemaran'" :aria-pressed="isFavSite(s.id)">★</button><span v-if="siteRing(s.id)" :class="['pm-ring',{done:siteRing(s.id).complete}]" :title="siteRing(s.id).title"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="pr-bg"/><circle cx="10" cy="10" r="8" class="pr-fg" :style="{strokeDashoffset: siteRing(s.id).off}"/></svg><b>{{siteRing(s.id).done}}</b></span><span class="site-morph-name" :data-site-hover="s.id" :style="morphSiteId===s.id ? 'view-transition-name:site-hero' : ''" v-html="highlightQuery(s.name, sitesSearch)"></span> <span v-if="overdueMap[s.id]" class="badge badge-red badge-overdue-pulse" style="font-size:.7rem">⚠ Overdue</span><button v-if="canViewCredentials && openIssuesBySite.get(s.id)" type="button" class="isu-badge" @click.stop="openBacklog(s.id)" :title="openIssuesBySite.get(s.id)+' isu tertunggak — klik untuk lihat di Backlog'">🗂️ {{openIssuesBySite.get(s.id)}}</button></td>
+                  <td class="site-name-cell"><button type="button" :class="['fav-star',{on:isFavSite(s.id)}]" @click.stop="toggleFavSite(s.id)" :title="isFavSite(s.id)?'Buang dari kegemaran':'Tandakan sebagai kegemaran'" :aria-pressed="isFavSite(s.id)">★</button><span v-if="siteRing(s.id)" :class="['pm-ring',{done:siteRing(s.id).complete}]" :title="siteRing(s.id).title"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="pr-bg"/><circle cx="10" cy="10" r="8" class="pr-fg" :style="{strokeDashoffset: siteRing(s.id).off}"/></svg><b>{{siteRing(s.id).done}}</b></span><span class="site-morph-name" :data-site-hover="s.id" :style="morphSiteId===s.id ? 'view-transition-name:site-hero' : ''" v-html="highlightQuery(s.name, sitesSearch)"></span> <span v-if="overdueMap[s.id]" class="badge badge-red badge-overdue-pulse" style="font-size:.7rem">⚠ Overdue</span><button v-if="canViewCredentials && openIssuesBySite.get(s.id)" type="button" class="isu-badge" @click.stop="openBacklog(s.id)" :title="openIssuesBySite.get(s.id)+' isu tertunggak — klik untuk lihat di Backlog'">🗂️ {{openIssuesBySite.get(s.id)}}</button></td>
                   <td><span class="badge badge-blue">{{s.code}}</span></td>
                   <td>{{cctvSiteStats.bySite[s.id].cams}} unit</td>
                   <td>{{cctvSiteStats.bySite[s.id].nvr}} unit</td>
@@ -5792,7 +5830,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <tr v-if="!sitesShownFor(VIR_SITES).length"><td colspan="4" class="empty">Tiada site sepadan.</td></tr>
                 <tr v-for="(s,i) in sitesShownFor(VIR_SITES)" :key="s.id">
                   <td>{{i+1}}</td>
-                  <td><button type="button" :class="['fav-star',{on:isFavSite(s.id)}]" @click.stop="toggleFavSite(s.id)" :title="isFavSite(s.id)?'Buang dari kegemaran':'Tandakan sebagai kegemaran'" :aria-pressed="isFavSite(s.id)">★</button><span v-if="siteRing(s.id)" :class="['pm-ring',{done:siteRing(s.id).complete}]" :title="siteRing(s.id).title"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="pr-bg"/><circle cx="10" cy="10" r="8" class="pr-fg" :style="{strokeDashoffset: siteRing(s.id).off}"/></svg><b>{{siteRing(s.id).done}}</b></span><span class="site-morph-name" :data-site-hover="s.id" :style="morphSiteId===s.id ? 'view-transition-name:site-hero' : ''" v-html="highlightQuery(s.name, sitesSearch)"></span> <span v-if="overdueMap[s.id]" class="badge badge-red badge-overdue-pulse" style="font-size:.7rem">⚠ Overdue</span><button v-if="canViewCredentials && openIssuesBySite.get(s.id)" type="button" class="isu-badge" @click.stop="openBacklog(s.id)" :title="openIssuesBySite.get(s.id)+' isu tertunggak — klik untuk lihat di Backlog'">🗂️ {{openIssuesBySite.get(s.id)}}</button></td>
+                  <td class="site-name-cell"><button type="button" :class="['fav-star',{on:isFavSite(s.id)}]" @click.stop="toggleFavSite(s.id)" :title="isFavSite(s.id)?'Buang dari kegemaran':'Tandakan sebagai kegemaran'" :aria-pressed="isFavSite(s.id)">★</button><span v-if="siteRing(s.id)" :class="['pm-ring',{done:siteRing(s.id).complete}]" :title="siteRing(s.id).title"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="pr-bg"/><circle cx="10" cy="10" r="8" class="pr-fg" :style="{strokeDashoffset: siteRing(s.id).off}"/></svg><b>{{siteRing(s.id).done}}</b></span><span class="site-morph-name" :data-site-hover="s.id" :style="morphSiteId===s.id ? 'view-transition-name:site-hero' : ''" v-html="highlightQuery(s.name, sitesSearch)"></span> <span v-if="overdueMap[s.id]" class="badge badge-red badge-overdue-pulse" style="font-size:.7rem">⚠ Overdue</span><button v-if="canViewCredentials && openIssuesBySite.get(s.id)" type="button" class="isu-badge" @click.stop="openBacklog(s.id)" :title="openIssuesBySite.get(s.id)+' isu tertunggak — klik untuk lihat di Backlog'">🗂️ {{openIssuesBySite.get(s.id)}}</button></td>
                   <td><span class="badge badge-blue">{{s.code}}</span></td>
                   <td class="flex gap-8">
                     <button class="btn btn-sm btn-outline" @click="openSiteEquip(s,'rooms')" title="Urus senarai bilik & tag sistem"><svg class="ic ic-t" aria-hidden="true"><use href="#i-door"/></svg> Bilik &amp; Sistem</button>
@@ -7525,7 +7563,7 @@ html[data-fontscale="l"]{font-size:112.5%}
 
           <!-- Desktop table -->
           <div class="tbl-wrap pm-desktop-table">
-            <table>
+            <table class="sticky-act">
               <thead><tr>
                 <th><input type="checkbox" :checked="filteredPM.length>0 && filteredPM.every(r=>batchSelected.includes(r.id))" :title="'Pilih semua '+filteredPM.length+' rekod (semua halaman)'" @change="e=>{ batchSelected = e.target.checked ? filteredPM.map(r=>r.id) : [] }"></th>
                 <th class="sortable-th" @click="togglePmSort('refNo')" title="Klik untuk susun">No. Rujukan <span v-if="pmSortColumn==='refNo'" class="sort-arrow">{{pmSortDir==='asc'?'▲':'▼'}}</span></th>
@@ -7541,7 +7579,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                   <td><input type="checkbox" :value="r.id" v-model="batchSelected" data-kbd-sel></td>
                   <td><b class="mono-data pm-morph" :data-rec-hover="r.id" :style="morphRefId===r.id ? 'view-transition-name:pm-ref' : ''"><ref-no :v="r.refNo"></ref-no></b></td>
                   <td><span :class="'badge '+maintTypeBadgeClass(r.maintType)" :title="maintTypeFull(r.maintType)">{{maintTypeBadge(r.maintType)}}</span></td>
-                  <td><span :data-site-hover="r.siteId" v-html="highlightQuery(r.siteName, pmSearch)"></span></td>
+                  <td class="rec-site-cell"><span :data-site-hover="r.siteId" v-html="highlightQuery(r.siteName, pmSearch)"></span></td>
                   <td v-if="currentProject!=='vir'">{{cctvSystemBrands(r.cameras) || '—'}}</td>
                   <td v-if="currentProject==='vir'">{{virSystemShortLabel(r.virSystem)}}</td>
                   <td>{{r.month?MONTHS[r.month-1]:'—'}} {{r.year}}</td>
@@ -7554,7 +7592,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                       <span :class="'badge badge-'+(r.cmStatus==='resolved'?'green':r.cmStatus==='in-progress'?'blue':'red')" style="display:block;margin-bottom:4px">
                         {{r.cmStatus==='resolved'?'Selesai':r.cmStatus==='in-progress'?'Dalam Proses':'Terbuka'}}
                       </span>
-                      <select class="form-control" style="width:auto;min-width:120px;font-size:.75rem" :disabled="!canEditPmRecord(r)" @change="updateCMStatus(r.id,$event.target.value)" :value="r.cmStatus||'open'">
+                      <select class="form-control" style="width:auto;min-width:120px;font-size:.75rem" :disabled="!canEditPmRecord(r)" @change="updateCMStatus(r.id,$event.target.value,$event.target)" :value="r.cmStatus||'open'">
                         <option value="open">Terbuka</option>
                         <option value="in-progress">Dalam Proses</option>
                         <option value="resolved">Selesai</option>
@@ -7605,7 +7643,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <span :class="'badge badge-'+(r.cmStatus==='resolved'?'green':r.cmStatus==='in-progress'?'blue':'red')">
                   {{r.cmStatus==='resolved'?'Selesai':r.cmStatus==='in-progress'?'Dalam Proses':'Terbuka'}}
                 </span>
-                <select class="form-control" style="font-size:.78rem;flex:1" :disabled="!canEditPmRecord(r)" @change="updateCMStatus(r.id,$event.target.value)" :value="r.cmStatus||'open'">
+                <select class="form-control" style="font-size:.78rem;flex:1" :disabled="!canEditPmRecord(r)" @change="updateCMStatus(r.id,$event.target.value,$event.target)" :value="r.cmStatus||'open'">
                   <option value="open">Terbuka</option>
                   <option value="in-progress">Dalam Proses</option>
                   <option value="resolved">Selesai</option>
@@ -8338,7 +8376,7 @@ html[data-fontscale="l"]{font-size:112.5%}
         </div>
 
         <!-- ====== STAFF ROTATION DETAIL MODAL ====== -->
-        <div v-if="staffRotationModal.show && staffRotationDetail" class="modal-bg" @click.self="staffRotationModal.show=false">
+        <transition name="mfade"><div v-if="staffRotationModal.show && staffRotationDetail" class="modal-bg" @click.self="staffRotationModal.show=false">
           <div class="modal" style="max-width:520px;position:relative">
             <button aria-label="Tutup" @click="staffRotationModal.show=false" title="Tutup" style="position:absolute;top:10px;right:10px;background:none;border:none;font-size:1.3rem;line-height:1;cursor:pointer;color:#888;padding:4px">✕</button>
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
@@ -8381,7 +8419,7 @@ html[data-fontscale="l"]{font-size:112.5%}
               </template>
             </div>
           </div>
-        </div>
+        </div></transition>
 
         <!-- ====== CUTI BULAN INI ====== -->
         <div class="on-page-text" style="margin-top:24px">
@@ -8463,7 +8501,7 @@ html[data-fontscale="l"]{font-size:112.5%}
       </div>
 
       <!-- ====== TEAM MODAL ====== -->
-      <div v-if="autoPlan.show" class="modal-bg" @click.self="autoPlan.show=false">
+      <transition name="mfade"><div v-if="autoPlan.show" class="modal-bg" @click.self="autoPlan.show=false">
         <div class="modal" style="max-width:1000px;width:96vw">
           <button type="button" class="modal-x" @click="autoPlan.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3>✨ Cadang Jadual PM</h3>
@@ -8496,8 +8534,8 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" :disabled="autoPlan.busy || !autoPlanSelCount" @click="createAutoPlan">{{autoPlan.busy ? 'Mencipta…' : 'Cipta ' + autoPlanSelCount + ' Penugasan'}}</button>
           </div>
         </div>
-      </div>
-      <div v-if="teamModal.show" class="modal-bg">
+      </div></transition>
+      <transition name="mfade"><div v-if="teamModal.show" class="modal-bg">
         <div class="modal" style="max-width:520px">
           <button type="button" class="modal-x" @click="teamModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3>{{teamModal.editing?'Edit':'Tambah'}} Penugasan Team</h3>
@@ -8650,10 +8688,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="saveTeamWithRepeat" :disabled="loading"><svg class="ic ic-t" aria-hidden="true"><use href="#i-save"/></svg> Simpan</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== DAY DETAIL MODAL — full team list for one date ====== -->
-      <div v-if="dayDetailModal.show" class="modal-bg" @click.self="dayDetailModal.show=false">
+      <transition name="mfade"><div v-if="dayDetailModal.show" class="modal-bg" @click.self="dayDetailModal.show=false">
         <div class="modal" style="max-width:560px;position:relative">
           <button aria-label="Tutup" @click="dayDetailModal.show=false" title="Tutup" style="position:absolute;top:10px;right:10px;background:none;border:none;font-size:1.3rem;line-height:1;cursor:pointer;color:#888;padding:4px">✕</button>
           <h3 style="margin-bottom:16px"><svg class="ic ic-t" aria-hidden="true"><use href="#i-calendar"/></svg> {{fmtDate(dayDetailModal.date)}} — {{dayDetailTeams.length}} Penugasan</h3>
@@ -8690,7 +8728,7 @@ html[data-fontscale="l"]{font-size:112.5%}
             </div>
           </div>
         </div>
-      </div>
+      </div></transition>
 
 
       <!-- ====== USER MANAGEMENT ====== -->
@@ -9115,7 +9153,7 @@ html[data-fontscale="l"]{font-size:112.5%}
       </div>
 
       <!-- ====== IMPORT EQUIPMENT FILE MODAL ====== -->
-      <div v-if="importState.show" class="modal-bg">
+      <transition name="mfade"><div v-if="importState.show" class="modal-bg">
         <div class="modal modal-wide" :style="importState.rows.length?'--modal-max-width:900px':'--modal-max-width:640px'">
           <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-file-text"/></svg> Import Peralatan</h3>
           <div v-if="importState.loading" class="empty">⏳ Menganalisa fail{{importState.ocrProgress?' (OCR '+importState.ocrProgress+'%)':'...'}}</div>
@@ -9170,10 +9208,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-outline" @click="importState.show=false">{{!importState.loading && importState.rows.length ? 'Batal' : 'Tutup'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== ADD/EDIT USER MODAL ====== -->
-      <div v-if="userModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="userModal.show" class="modal-bg">
         <div class="modal">
           <button type="button" class="modal-x" @click="userModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3>{{userModal.editing?'Edit Pengguna':'Tambah Pengguna Baru'}}</h3>
@@ -9251,11 +9289,11 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="submitUser" :disabled="loading">{{loading?'Menyimpan...':userModal.editing?'Simpan Perubahan':'Daftar Pengguna'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== CONTACT PERSON MODAL (multi-contact per site) ====== -->
       <!-- 🔎 Cadangan dari Borang — see openCpSuggestions -->
-      <div v-if="cpSuggest.show" class="modal-bg">
+      <transition name="mfade"><div v-if="cpSuggest.show" class="modal-bg">
         <div class="modal" style="max-width:760px">
           <button type="button" class="modal-x" @click="cpSuggest.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-search"/></svg> Cadangan Pegawai dari Rekod Borang</h3>
@@ -9288,9 +9326,9 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="applyCpSuggestions" :disabled="loading||!cpSuggestPicked.length">{{loading?'Menyimpan...':'💾 Simpan Terpilih ('+cpSuggestPicked.length+')'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
-      <div v-if="cpModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="cpModal.show" class="modal-bg">
         <div class="modal">
           <button type="button" class="modal-x" @click="cpModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-phone"/></svg> Pegawai Hubungan — {{cpModal.siteName}}</h3>
@@ -9313,10 +9351,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="saveCpModal" :disabled="loading">{{loading?'Menyimpan...':'💾 Simpan'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== ADD/EDIT CONTRACT MODAL ====== -->
-      <div v-if="contractModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="contractModal.show" class="modal-bg">
         <div class="modal">
           <button type="button" class="modal-x" @click="contractModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3>{{contractModal.editing?'Edit Kontrak':'Tambah Kontrak Baru'}}</h3>
@@ -9334,10 +9372,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="submitContract" :disabled="loading">{{loading?'Menyimpan...':contractModal.editing?'Simpan Perubahan':'Tambah Kontrak'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== EDIT PUKAL WARANTI (see applyWarrantyBulkEdit) ====== -->
-      <div v-if="warrantyBulkModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="warrantyBulkModal.show" class="modal-bg">
         <div class="modal" style="position:relative">
           <button aria-label="Tutup" @click="warrantyBulkModal.show=false" title="Tutup" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:1.2rem;line-height:1;cursor:pointer;color:#888">✕</button>
           <h3>Edit Pukal — {{warrantySelected.length}} rekod waranti</h3>
@@ -9385,10 +9423,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="applyWarrantyBulkEdit" :disabled="loading">{{loading ? 'Menyimpan...' : 'Simpan Perubahan'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== ADD/EDIT WARANTI PERALATAN MODAL ====== -->
-      <div v-if="warrantyModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="warrantyModal.show" class="modal-bg">
         <div class="modal" style="position:relative">
           <button aria-label="Tutup" @click="warrantyModal.show=false" title="Tutup" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:1.2rem;line-height:1;cursor:pointer;color:#888">✕</button>
           <h3>{{warrantyModal.editing?'Edit Waranti Peralatan':'Tambah Waranti Peralatan'}}</h3>
@@ -9459,10 +9497,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="submitWarranty" :disabled="loading">{{loading?'Menyimpan...':warrantyModal.editing?'Simpan Perubahan':warrantyBulkActive?'Tambah Waranti ('+warrantyModal.bulkKeys.length+' peralatan)':'Tambah Peralatan'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== ADD/EDIT SURAT & MEMO MODAL ====== -->
-      <div v-if="letterMemoModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="letterMemoModal.show" class="modal-bg">
         <div class="modal" style="position:relative">
           <button aria-label="Tutup" @click="letterMemoModal.show=false" title="Tutup" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:1.2rem;line-height:1;cursor:pointer;color:#888">✕</button>
           <h3>{{letterMemoModal.editing?'Edit Surat/Memo':'Tambah Surat/Memo'}}</h3>
@@ -9503,10 +9541,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="submitLetterMemo" :disabled="loading">{{loading?'Menyimpan...':letterMemoModal.editing?'Simpan Perubahan':'Tambah Surat/Memo'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== ADD/EDIT KES CM MODAL ====== -->
-      <div v-if="cmCaseModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="cmCaseModal.show" class="modal-bg">
         <div class="modal" style="position:relative">
           <button aria-label="Tutup" @click="cmCaseModal.show=false" title="Tutup" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:1.2rem;line-height:1;cursor:pointer;color:#888">✕</button>
           <h3>{{cmCaseModal.editing?'Edit Kes CM':'Buka Kes CM Baru'}}</h3>
@@ -9533,10 +9571,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="submitCmCase" :disabled="loading">{{loading?'Menyimpan...':cmCaseModal.editing?'Simpan Perubahan':'Buka Kes'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== ADD/EDIT REKOD RMA MODAL ====== -->
-      <div v-if="rmaModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="rmaModal.show" class="modal-bg">
         <div class="modal modal-wide" style="position:relative;--modal-max-width:780px">
           <button aria-label="Tutup" @click="rmaModal.show=false" title="Tutup" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:1.2rem;line-height:1;cursor:pointer;color:#888">✕</button>
           <h3>{{rmaModal.data.recordType==='servis' ? (rmaModal.editing?'Kemas Kini Rekod Servis':'Rekod Servis di Site Baru') : (rmaModal.editing?'Kemas Kini Rekod RMA':'Rekod RMA Baru')}}</h3>
@@ -9696,10 +9734,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="submitRma" :disabled="loading">{{loading?'Menyimpan...':rmaModal.editing?'Simpan Perubahan':rmaModal.data.recordType==='servis'?'Simpan Rekod Servis':'Simpan Rekod RMA'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== DETAIL/TIMELINE KES CM MODAL ====== -->
-      <div v-if="cmCaseDetail.show && cmCaseDetailCase" class="modal-bg">
+      <transition name="mfade"><div v-if="cmCaseDetail.show && cmCaseDetailCase" class="modal-bg">
         <div class="modal modal-wide" style="position:relative">
           <button aria-label="Tutup" @click="cmCaseDetail.show=false" title="Tutup" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:1.2rem;line-height:1;cursor:pointer;color:#888">✕</button>
           <h3>{{cmCaseDetailCase.title}}</h3>
@@ -9746,10 +9784,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-outline btn-sm" style="margin-left:auto" @click="cmCaseDetail.show=false">Tutup</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== ADD/EDIT WARANTI PERALATAN VIR MODAL ====== -->
-      <div v-if="virWarrantyModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="virWarrantyModal.show" class="modal-bg">
         <div class="modal" style="position:relative">
           <button aria-label="Tutup" @click="virWarrantyModal.show=false" title="Tutup" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:1.2rem;line-height:1;cursor:pointer;color:#888">✕</button>
           <h3>{{virWarrantyModal.editing?'Edit Waranti Peralatan VIR':'Tambah Waranti Peralatan VIR'}}</h3>
@@ -9785,10 +9823,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="submitVirWarranty" :disabled="loading">{{loading?'Menyimpan...':virWarrantyModal.editing?'Simpan Perubahan':'Tambah Part'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== FAIL SERVIS VENDOR (service report) MODAL ====== -->
-      <div v-if="serviceReportModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="serviceReportModal.show" class="modal-bg">
         <div class="modal modal-wide" style="position:relative;--modal-max-width:820px">
           <button aria-label="Tutup" @click="serviceReportModal.show=false" title="Tutup" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:1.2rem;line-height:1;cursor:pointer;color:#888">✕</button>
           <h3>{{serviceReportModal.collection==='virEquipmentWarranty' ? '📎 Resit/Bukti Pembelian' : serviceReportModal.collection==='suratMemo' ? '📎 Lampiran Surat/Memo' : serviceReportModal.collection==='rmaRecords' ? (rmaIsServis(serviceReportModal.warranty) ? '📎 Lampiran Servis (Laporan Servis / Gambar)' : '📎 Lampiran RMA (Borang RMA / DO / Gambar)') : '📎 Fail Servis Vendor'}}</h3>
@@ -9819,10 +9857,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <p v-if="serviceReportModal.uploading" class="text-muted text-sm" style="margin-top:6px">⏳ Sedang memuat naik...</p>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== IN-APP FILE PREVIEW MODAL (PDF/gambar) ====== -->
-      <div v-if="filePreviewModal.show" class="modal-bg" @click.self="closeFilePreview">
+      <transition name="mfade"><div v-if="filePreviewModal.show" class="modal-bg" @click.self="closeFilePreview">
         <div style="position:relative;background:#fff;border-radius:10px;width:min(900px,94vw);height:min(85vh,85dvh);display:flex;flex-direction:column;overflow:hidden">
           <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #eee">
             <span style="font-weight:600;font-size:.88rem;word-break:break-all">{{filePreviewModal.name}}</span>
@@ -9842,10 +9880,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <img v-else-if="filePreviewModal.type==='image'" :src="filePreviewModal.url" :style="{maxWidth: filePreviewModal.zoom<=1?'100%':'none', maxHeight: filePreviewModal.zoom<=1?'100%':'none', width: filePreviewModal.zoom>1?(filePreviewModal.zoom*100)+'%':'auto', objectFit:'contain'}">
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== ℹ️ PAGE/FEATURE INFO MODAL (generic, reused by showInfo()) ====== -->
-      <div v-if="infoModal.show" class="modal-bg" @click.self="infoModal.show=false">
+      <transition name="mfade"><div v-if="infoModal.show" class="modal-bg" @click.self="infoModal.show=false">
         <div class="modal" style="max-width:480px">
           <h3>{{infoModal.title}}</h3>
           <p style="white-space:pre-line;font-size:.88rem;line-height:1.6;color:#333;margin-bottom:16px">{{infoModal.body}}</p>
@@ -9853,11 +9891,11 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="infoModal.show=false">Faham</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== BULK EDIT EQUIPMENT MODAL ====== -->
       <!-- ====== SEBAB PADAM PERALATAN (powers Sejarah Ganti/Rosak report) ====== -->
-      <div v-if="removeReasonModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="removeReasonModal.show" class="modal-bg">
         <div class="modal" style="max-width:420px">
           <button type="button" class="modal-x" @click="removeReasonModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-trash"/></svg> Padam Peralatan</h3>
@@ -9879,10 +9917,10 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-danger" @click="confirmRemoveItem"><svg class="ic ic-t" aria-hidden="true"><use href="#i-trash"/></svg> Padam</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ✍️ Rekod Manual — Sejarah Peralatan Sementara (see submitTempHistManual) -->
-      <div v-if="tempHistModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="tempHistModal.show" class="modal-bg">
         <div class="modal" style="max-width:640px">
           <button type="button" class="modal-x" @click="tempHistModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3>{{tempHistModal.editId ? '✏️ Betulkan Rekod Manual' : '✍️ Rekod Manual'}} — Sejarah Ganti Sementara</h3>
@@ -9945,11 +9983,11 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" :disabled="loading" @click="submitTempHistManual"><svg class="ic ic-t" aria-hidden="true"><use href="#i-save"/></svg> {{tempHistModal.editId ? 'Simpan Perubahan' : 'Simpan Rekod'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- Ganti Sementara (see openTempReplace). mode 'replace' records a
            stand-in unit; mode 'info' shows the stored original + restore. -->
-      <div v-if="tempReplaceModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="tempReplaceModal.show" class="modal-bg">
         <div class="modal" style="max-width:480px">
           <button type="button" class="modal-x" @click="tempReplaceModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <template v-if="tempReplaceModal.mode==='replace'">
@@ -10025,9 +10063,9 @@ html[data-fontscale="l"]{font-size:112.5%}
             </div>
           </template>
         </div>
-      </div>
+      </div></transition>
 
-      <div v-if="bulkEditModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="bulkEditModal.show" class="modal-bg">
         <div class="modal">
           <button type="button" class="modal-x" @click="bulkEditModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-pencil"/></svg> Edit Pukal — {{equipSelected[bulkEditModal.kind]?.size||0}} rekod terpilih</h3>
@@ -10049,7 +10087,7 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="applyBulkEdit"><svg class="ic ic-t" aria-hidden="true"><use href="#i-check"/></svg> Terapkan</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== TONG SAMPAH (soft-deleted PM/CM records) ====== -->
       <div v-if="page==='trash' && authProfile?.role==='superadmin'" class="page-view">
@@ -10397,7 +10435,7 @@ html[data-fontscale="l"]{font-size:112.5%}
       </div>
 
       <!-- Kontraktor Luar add/edit modal -->
-      <div v-if="kModal.show" class="modal-bg">
+      <transition name="mfade"><div v-if="kModal.show" class="modal-bg">
         <div class="modal">
           <button type="button" class="modal-x" @click="kModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-wrench"/></svg> {{kModal.editId ? 'Edit' : 'Tambah'}} Kontraktor/Kedai{{kModal.editId ? ' — '+(kModal.proj==='vir'?'VIR':'CCTV') : ''}}</h3>
@@ -10434,7 +10472,7 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-primary" @click="saveKModal" :disabled="loading">{{loading?'Menyimpan...':'Simpan'}}</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== VIR ROOM-SCOPED SYSTEM (OPTAGER HD4000 / VCS / SONY) —
            WHICH ROOM? PICKER ======
@@ -10448,7 +10486,7 @@ html[data-fontscale="l"]{font-size:112.5%}
            and the roomChoicesForModal/pickRoomForModal dispatch helpers
            (a 3-way ternary chain directly in the template got unwieldy once
            SONY was added as a 3rd room-scoped system). -->
-      <div v-if="virRoomPickerModal.show" class="modal-bg" @click.self="virRoomPickerModal.show=false">
+      <transition name="mfade"><div v-if="virRoomPickerModal.show" class="modal-bg" @click.self="virRoomPickerModal.show=false">
         <div class="modal">
           <button type="button" class="modal-x" @click="virRoomPickerModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
           <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-door"/></svg> Urus Peralatan — Bilik Mana? <span class="text-muted text-sm">({{virRoomPickerModal.site?.name}} — {{virRoomPickerModal.system}})</span></h3>
@@ -10464,7 +10502,7 @@ html[data-fontscale="l"]{font-size:112.5%}
             <button class="btn btn-outline" @click="virRoomPickerModal.show=false">Batal</button>
           </div>
         </div>
-      </div>
+      </div></transition>
 
       <!-- ====== LAPORAN ====== -->
       <div v-if="page==='laporan' && canViewCredentials" class="page-view">
@@ -10766,7 +10804,7 @@ html[data-fontscale="l"]{font-size:112.5%}
           </template>
         </div>
 
-        <div v-if="notaCloseModal.show" class="modal-bg" @click.self="notaCloseModal.show=false">
+        <transition name="mfade"><div v-if="notaCloseModal.show" class="modal-bg" @click.self="notaCloseModal.show=false">
           <div class="modal" style="max-width:460px">
             <button type="button" class="modal-x" @click="notaCloseModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
             <h3>{{notaCloseModal.mode==='reopen' ? '↩ Buka Semula Isu' : '✅ Tutup Isu'}} <span class="text-muted" style="font-weight:400;font-size:.85rem">({{notaCloseModal.ids.length}})</span></h3>
@@ -10779,7 +10817,7 @@ html[data-fontscale="l"]{font-size:112.5%}
               <button :disabled="loading" :class="['btn', notaCloseModal.mode==='reopen' ? 'btn-primary' : 'btn-success']" @click="confirmNotaCloseModal">{{notaCloseModal.mode==='reopen' ? '↩ Buka Semula' : '✅ Tutup Isu'}}</button>
             </div>
           </div>
-        </div>
+        </div></transition>
 
         <!-- Year-in-Review -->
         <div class="card" style="margin-top:0;border-top:3px solid #4a148c" id="lp-yir">
@@ -10809,7 +10847,7 @@ html[data-fontscale="l"]{font-size:112.5%}
         </div>
 
         <!-- ====== TIME-LAPSE PM SETAHUN MODAL ====== -->
-        <div v-if="timelapseModal.show" class="modal-bg" @click.self="closeTimelapse">
+        <transition name="mfade"><div v-if="timelapseModal.show" class="modal-bg" @click.self="closeTimelapse">
           <div class="modal modal-wide" style="--modal-max-width:680px;position:relative">
             <button aria-label="Tutup" @click="closeTimelapse" title="Tutup" style="position:absolute;top:10px;right:10px;background:none;border:none;font-size:1.3rem;line-height:1;cursor:pointer;color:#888;padding:4px">✕</button>
             <h3 style="margin-bottom:4px"><svg class="ic ic-t" aria-hidden="true"><use href="#i-play"/></svg> Time-lapse Liputan PM Setahun</h3>
@@ -10839,7 +10877,7 @@ html[data-fontscale="l"]{font-size:112.5%}
               <div style="color:#4a148c"><b>{{timelapseYearVisitedSites.size}}</b> / {{timelapseYearTotalSites}} site diliputi setahun</div>
             </div>
           </div>
-        </div>
+        </div></transition>
 
         <!-- Laporan Bulanan Auto-Generate -->
         <div class="card" style="margin-top:0;border-top:3px solid #003366" id="lp-bulanan">
@@ -11953,7 +11991,7 @@ html[data-fontscale="l"]{font-size:112.5%}
   </div><!-- /main -->
 
   <!-- MODAL: RESET KATA LALUAN (superadmin) -->
-  <div v-if="resetPwModal.show" class="modal-bg" @click.self="resetPwModal.show=false">
+  <transition name="mfade"><div v-if="resetPwModal.show" class="modal-bg" @click.self="resetPwModal.show=false">
     <div class="modal" style="max-width:420px">
           <button type="button" class="modal-x" @click="resetPwModal.show=false" aria-label="Tutup" title="Tutup">✕</button>
       <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-key"/></svg> Reset Kata Laluan</h3>
@@ -11972,10 +12010,10 @@ html[data-fontscale="l"]{font-size:112.5%}
         <button class="btn btn-warning" @click="submitResetPw" :disabled="loading">{{loading?'Memproses...':'✅ Sahkan Reset'}}</button>
       </div>
     </div>
-  </div>
+  </div></transition>
 
   <!-- MODAL: PAKSA TUKAR KATA LALUAN (user selepas login) -->
-  <div v-if="forcePwModal.show" class="modal-bg">
+  <transition name="mfade"><div v-if="forcePwModal.show" class="modal-bg">
     <div class="modal" style="max-width:420px">
       <h3><svg class="ic ic-t" aria-hidden="true"><use href="#i-lock"/></svg> Tukar Kata Laluan</h3>
       <p style="font-size:.85rem;color:#555;margin-bottom:16px">Pentadbir telah meminta anda menukar kata laluan. Sila tetapkan kata laluan baru sebelum meneruskan.</p>
@@ -11998,10 +12036,10 @@ html[data-fontscale="l"]{font-size:112.5%}
         {{loading?'Menyimpan...':'Simpan Kata Laluan Baru'}}
       </button>
     </div>
-  </div>
+  </div></transition>
 
   <!-- ONBOARDING TUTORIAL -->
-  <div v-if="tutorialModal.show" class="modal-bg" @click.self="closeTutorial">
+  <transition name="mfade"><div v-if="tutorialModal.show" class="modal-bg" @click.self="closeTutorial">
     <div class="modal" style="max-width:420px;text-align:center;position:relative">
       <button aria-label="Tutup" @click="closeTutorial" title="Tutup" style="position:absolute;top:10px;right:10px;background:none;border:none;font-size:1.3rem;line-height:1;cursor:pointer;color:#888;padding:4px">✕</button>
       <div style="font-size:2.6rem;margin-bottom:10px">{{TUTORIAL_STEPS[tutorialModal.step].icon}}</div>
@@ -12016,10 +12054,10 @@ html[data-fontscale="l"]{font-size:112.5%}
         <button class="btn btn-primary" style="flex:1" @click="tutorialNext">{{tutorialModal.step===TUTORIAL_STEPS.length-1?'Selesai':'Seterusnya →'}}</button>
       </div>
     </div>
-  </div>
+  </div></transition>
 
   <!-- WHAT'S NEW -->
-  <div v-if="whatsNewModal.show" class="modal-bg" @click.self="closeWhatsNew">
+  <transition name="mfade"><div v-if="whatsNewModal.show" class="modal-bg" @click.self="closeWhatsNew">
     <div class="modal" style="max-width:440px;position:relative">
       <button aria-label="Tutup" @click="closeWhatsNew" title="Tutup" style="position:absolute;top:10px;right:10px;background:none;border:none;font-size:1.3rem;line-height:1;cursor:pointer;color:#888;padding:4px">✕</button>
       <div style="text-align:center;margin-bottom:14px">
@@ -12031,7 +12069,7 @@ html[data-fontscale="l"]{font-size:112.5%}
       </ul>
       <button class="btn btn-primary" style="width:100%" @click="closeWhatsNew">Faham, Terima Kasih!</button>
     </div>
-  </div>
+  </div></transition>
 
   <!-- 📺 MOD TV / PUSAT KAWALAN (see tvMode in setup) — read-only wall display -->
   <div v-if="tvMode" ref="tvRootEl" class="tv-wall no-print" :class="{'tv-idle':tvIdle}" @mousemove="tvPoke" @touchstart.passive="tvPoke" role="dialog" aria-label="Mod TV — Pusat Kawalan">
@@ -12132,7 +12170,7 @@ html[data-fontscale="l"]{font-size:112.5%}
         </tr>
         <tr>
           <td style="border:1px solid #000;padding:4px 8px"><b>Jenis:</b></td>
-          <td style="border:1px solid #000;padding:4px 8px">{{r.maintType==='CM'?'CM — Corrective':r.maintType==='INST'?'New Installation':'PM — Preventive'}} {{r.maintType==='PM'?'(Ke-'+r.pmNo+')':''}}</td>
+          <td style="border:1px solid #000;padding:4px 8px">{{r.maintType==='CM'?'CM — Corrective':r.maintType==='INST'?'New Installation':'PM — Preventive'}} {{(r.maintType||'PM')==='PM'&&r.pmNo?'(Ke-'+r.pmNo+')':''}}</td>
           <td style="border:1px solid #000;padding:4px 8px"><b>Status:</b></td>
           <td style="border:1px solid #000;padding:4px 8px">{{r.status==='submitted'?'Submitted':'Draft'}}</td>
         </tr>
@@ -13147,7 +13185,9 @@ createApp({
       loginClock.value = now.toLocaleTimeString('ms-MY', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
       loginDateStr.value = now.toLocaleDateString('ms-MY', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
       const h = now.getHours();
-      loginGreeting.value = h < 12 ? 'Selamat Pagi ☀️' : h < 18 ? 'Selamat Petang 🌤️' : 'Selamat Malam 🌙';
+      // Same hours as the dashboard greeting (pagi <12, tengah hari <15,
+      // petang <19) — at 6:30 pm this said "Malam" while the dashboard said "petang".
+      loginGreeting.value = h < 12 ? 'Selamat Pagi ☀️' : h < 15 ? 'Selamat Tengah Hari 🌞' : h < 19 ? 'Selamat Petang 🌤️' : 'Selamat Malam 🌙';
     }
     // Rotating tips on the login screen — deliberately STATIC copy, not
     // live data. Real stats (site health, PM counts) live behind Firestore
@@ -22915,7 +22955,7 @@ tr.late td{background:#fff3e0}
         e.preventDefault();
         // Tab can still reach the menu behind an open modal/popup — opening a
         // page from there would leave the modal sitting over the wrong page.
-        const OVERLAYS = '.modal-bg,.welcome-popup-bg,#sessionWarningOverlay,.tv-wall';
+        const OVERLAYS = '.modal-bg:not(.mfade-leave-active),.welcome-popup-bg,#sessionWarningOverlay,.tv-wall';
         const overlayOpen = [...document.querySelectorAll(OVERLAYS)].some(el => el.getClientRects().length);
         if(overlayOpen && !e.target.closest(OVERLAYS)) return;
         e.target.click(); return;
@@ -22926,14 +22966,14 @@ tr.late td{background:#fff3e0}
       // shortcuts panel promises it) — one that can't be dismissed that way,
       // like the forced password change, stays open.
       if(e.key === 'Escape' && !e.defaultPrevented) {
-        const bgs = [...document.querySelectorAll('.modal-bg,.welcome-popup-bg')].filter(el => el.getClientRects().length);
+        const bgs = [...document.querySelectorAll('.modal-bg:not(.mfade-leave-active),.welcome-popup-bg')].filter(el => el.getClientRects().length);
         if(bgs.length) {
           const z = el => parseInt(getComputedStyle(el).zIndex, 10) || 0;
           bgs.reduce((a, b) => z(b) >= z(a) ? b : a).dispatchEvent(new MouseEvent('click', { bubbles:true }));
           return;
         }
       }
-      if(e.key === 'Escape' && focusMode.value && !document.querySelector('.modal-bg')) { focusMode.value = false; return; }
+      if(e.key === 'Escape' && focusMode.value && !document.querySelector('.modal-bg:not(.mfade-leave-active)')) { focusMode.value = false; return; }
       if(!e.ctrlKey && !e.metaKey && !e.altKey && _goKey(e)) return;
       if(['j','k','x','J','K','X','Enter'].includes(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && _kbdRowNav(e)) return;
       if(e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && authUser.value && !tvMode.value && !pinGate.value
@@ -23893,7 +23933,10 @@ tr.late td{background:#fff3e0}
         Jenis: maintTypeName(r.maintType),
         'Status CM': r.maintType==='CM' ? (r.cmStatus==='resolved'?'Selesai':r.cmStatus==='in-progress'?'Dalam Proses':'Terbuka') : '-',
         Status: r.status==='submitted'?'Submitted':'Draft',
-        Kamera: r.cameras?.length||0,
+        // A VIR borang keeps its equipment per room/system, not in r.cameras —
+        // its row said "Kamera 0" and never named the room or system.
+        'Bilik / Sistem': r.project==='vir' ? [r.virRoomNo, r.virSystem ? virSystemShortLabel(r.virSystem) : ''].filter(Boolean).join(' · ') || '-' : '-',
+        Kamera: r.project==='vir' ? '-' : (r.cameras?.length||0),
       }));
       const ws = XLSX.utils.json_to_sheet(_xlsxSafeRows(rows));
       _autoFitExcelCols(ws, rows);
@@ -24544,9 +24587,13 @@ tr.late td{background:#fff3e0}
     });
 
     // ---- CM Status ----
-    async function updateCMStatus(recordId, status) {
+    // sel: the dropdown that changed. The list binds it one-way (:value), so
+    // when the write failed it went on showing the status the user picked
+    // beside a badge still showing the real one — put it back.
+    async function updateCMStatus(recordId, status, sel) {
       const rec = pmRecords.value.find(r => r.id === recordId);
-      if(!rec || !canEditPmRecord(rec)){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const revert = () => { if(sel) sel.value = (pmRecords.value.find(r => r.id === recordId) || rec)?.cmStatus || 'open'; };
+      if(!rec || !canEditPmRecord(rec)){ revert(); showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       try {
         // Track resolvedAt only the moment status first becomes 'resolved' —
         // used for the Time-to-Resolution report (createdAt -> resolvedAt).
@@ -24576,7 +24623,7 @@ tr.late td{background:#fff3e0}
           }
         }
         showToast('Status CM dikemaskini!');
-      } catch(e) { showToast('Gagal kemaskini status CM: '+e.message, 'error'); }
+      } catch(e) { revert(); showToast('Gagal kemaskini status CM: '+e.message, 'error'); }
     }
 
     // ---- Bulk CM Status ----
@@ -35266,7 +35313,7 @@ ${sec('📞 Contact Person', 3, '<th>Nama</th><th>Jawatan / Label</th><th>Telefo
     function _kbdRowNav(e) {
       if(e.defaultPrevented || !['pm-list', 'laporan'].includes(page.value) || pinGate.value || tvMode.value || sessionWarning.show) return false;
       if(e.target.closest?.('textarea,select,[contenteditable="true"],input:not([type="checkbox"]):not([type="radio"])')) return false;
-      if([...document.querySelectorAll('.modal-bg,.welcome-popup-bg')].some(el => el.getClientRects().length)) return false;
+      if([...document.querySelectorAll('.modal-bg:not(.mfade-leave-active),.welcome-popup-bg')].some(el => el.getClientRects().length)) return false;
       const rows = [...document.querySelectorAll('[data-kbd-row]')].filter(el => el.getClientRects().length);
       if(!rows.length) return false;
       const key = e.key.toLowerCase();
@@ -35471,7 +35518,7 @@ ${sec('📞 Contact Person', 3, '<th>Nama</th><th>Jawatan / Label</th><th>Telefo
       if(!authUser.value || e.defaultPrevented || e.target.closest?.('input,textarea,select,[contenteditable="true"]')) return false;
       // Not behind the PIN gate, the TV wall or the idle warning either.
       if(pinGate.value || tvMode.value || sessionWarning.show) return false;
-      if([...document.querySelectorAll('.modal-bg,.welcome-popup-bg')].some(el => el.getClientRects().length)) return false;
+      if([...document.querySelectorAll('.modal-bg:not(.mfade-leave-active),.welcome-popup-bg')].some(el => el.getClientRects().length)) return false;
       const key = (e.key || '').toLowerCase();
       if(_gAt && Date.now() - _gAt < 1200) {
         _gAt = 0;
@@ -38875,11 +38922,6 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       const id = siteHover.id;
       const cctv = SITES.find(x => x.id === id), site = cctv || VIR_SITES.find(x => x.id === id);
       if(!site) return null;
-      const proj = cctv ? 'cctv' : 'vir';
-      const nx = siteNextPmMap.value[id] || {};
-      const last = _lastPmDate(id);
-      const status = nx.overdue ? (nx.daysSince != null ? `Lampau · ${nx.daysSince} hari` : 'Lampau · tiada rekod')
-        : nx.daysUntilDue != null ? `Due dalam ${nx.daysUntilDue} hari` : 'Dalam jadual';
       return _siteSummary(id);
     });
     watch(page, () => { siteHover.show = false; });
