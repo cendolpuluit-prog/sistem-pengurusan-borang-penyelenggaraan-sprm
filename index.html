@@ -18888,7 +18888,7 @@ Teruskan tukar emel?`)) return;
     // Surat & Memo had no export at all — the list as filtered on screen.
     function _letterMemoExportRows() {
       return letterMemosFiltered.value.map((m, i) => ({
-        '#': i + 1, Tarikh: m.letterDate ? fmtDate(m.letterDate) : '-', Kategori: letterMemoCategoryLabel(m.category).replace(/^\S+\s/, ''),
+        '#': i + 1, Tarikh: m.letterDate ? fmtDate(m.letterDate) : '-', Kategori: letterMemoCategoryLabel(m.category).replace(/^[^\p{L}\p{N}\s]+\s+/u, ''),
         Projek: m.project ? m.project.toUpperCase() : '-', Site: m.siteName || '-', Daripada: m.fromParty || '-', Kepada: m.toParty || '-',
         Perihal: m.perihal || '-', Nota: m.notes || '-', Lampiran: (m.serviceReports || []).length,
       }));
@@ -21765,8 +21765,15 @@ tr.late td{background:#fff3e0}
     async function collectFullBackupData() {
       const data = collectBackupData();
       data.full = true;
+      // Server copy only: with offline persistence on, a plain get() answers
+      // from this device's cache when the line is down — collections never
+      // opened here came back EMPTY and the backup still said "berjaya".
+      // pmRecords too: the in-memory list may be the cache paint, or a copy
+      // whose server refresh failed (newer borang missing from the file).
+      const pmSnap = await db.collection('pmRecords').get({ source: 'server' });
+      data.pmRecords = pmSnap.docs.map(d => ({id:d.id, ...d.data()}));
       for(const coll of FULL_BACKUP_EXTRA_COLLECTIONS) {
-        const snap = await db.collection(coll).get();
+        const snap = await db.collection(coll).get({ source: 'server' });
         data[coll] = snap.docs.map(d => ({id:d.id, ...d.data()}));
       }
       return data;
@@ -22059,6 +22066,12 @@ tr.late td{background:#fff3e0}
       migrateHanwhaModal.running = false;
     }
     async function doManualBackup() {
+      if(!navigator.onLine || !isOnline.value) { showToast('Tiada sambungan internet — backup perlu salinan terkini dari pelayan. Cuba semula bila talian pulih.', 'error'); return; }
+      // Equipment comes from memory (it is merged with credentials there). A
+      // half-loaded / failed / cache-only copy would make a backup missing
+      // sites or every device password — and restoring THAT file later
+      // overwrites the good credentials with empty ones.
+      if(initialLoading.value || dataStale.value || !equipLoadState.cctv || !equipLoadState.vir) { showToast('Data belum dimuat sepenuhnya dari pelayan — backup tidak dibuat supaya fail tidak terkurang. Tunggu sebentar atau muat semula halaman (F5), kemudian cuba lagi.', 'error'); return; }
       loading.value = true;
       try {
         const data = await collectFullBackupData();
@@ -22101,6 +22114,7 @@ tr.late td{background:#fff3e0}
     const backupReminder = computed(() => {
       if(authProfile.value?.role !== 'superadmin' || lastBackupAt.value == null) return null;
       if(!lastBackupAt.value) return { days: null };
+      void _dayKey.value; // a tab left open for days still crosses the 14-day mark
       const days = Math.floor((Date.now() - lastBackupAt.value) / 864e5);
       return days >= 14 ? { days } : null;
     });
@@ -24974,6 +24988,19 @@ tr.late td{background:#fff3e0}
             // clean logout.
             showToast('Akaun anda telah tamat tempoh.', 'error');
             await doLogout();
+          } else if(typeof ownData?.role === 'string' && ownData.role && ownData.role !== authProfile.value.role) {
+            // Role changed by a Superadmin while this tab stayed open: the
+            // rules already apply the new role, but the menus and already-
+            // loaded pages still showed the old one (a demoted admin kept the
+            // admin pages; saves failed with "permission"). Fresh login, same
+            // as a freeze — a promotion to superadmin must pass the PIN gate.
+            showToast('Peranan akaun anda telah ditukar oleh Superadmin — sila log masuk semula.', 'error');
+            await doLogout();
+          } else {
+            // Extra permissions granted/withdrawn: take them in place.
+            const _po = o => JSON.stringify(Object.entries(o && typeof o === 'object' ? o : {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+            if(authProfile.value && _po(ownData?.permissionOverrides) !== _po(authProfile.value.permissionOverrides))
+              authProfile.value = { ...authProfile.value, permissionOverrides: ownData?.permissionOverrides || {} };
           }
         } catch(e) { /* fail-open — don't force-logout on a network hiccup */ }
       }
@@ -33097,7 +33124,9 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // Header
       setCell('AF6', r.refNo || '');
       setCell('F9', r.siteName);
-      setCell('F10', (r.month?MONTHS[r.month-1]:'—') + ' ' + r.year);
+      // An older record with no year showed "— undefined" — fall back to the visit date's year.
+      const _xlYear = r.year || (/^\d{4}/.test(r.visitDate || '') ? r.visitDate.slice(0, 4) : '');
+      setCell('F10', ((r.month?MONTHS[r.month-1]:'—') + ' ' + _xlYear).trim());
 
       // Indoor cameras (rows 25,27,29,31,33,35,37,39,41,43)
       const _isOut = c => ['outdoor','ptz'].includes(String(c.camType||'').trim().toLowerCase());
@@ -33150,7 +33179,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // HDD (row 92)
       if(r.hdd && r.hdd[0]){
         const h=r.hdd[0];
-        setCell('D92', h.brand+' '+h.model+' ('+(h.capacity||'—')+' x'+(h.totalUnit||'1')+'unit) — '+(h.raidType||'—'));
+        setCell('D92', ([h.brand, h.model].filter(Boolean).join(' ') || '—')+' ('+(h.capacity||'—')+' x'+(h.totalUnit||'1')+'unit) — '+(h.raidType||'—'));
         setCell('AN92', h.serial);
         setTick('AF92','AI92', h.status);
       }
@@ -33160,7 +33189,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       (r.switches||[]).forEach((s,i)=>{
         if(i>=swRows.length) return;
         const row=swRows[i];
-        setCell('D'+row, s.brand+' '+s.model); setCell('AN'+row, s.serial);
+        setCell('D'+row, [s.brand, s.model].filter(Boolean).join(' ')); setCell('AN'+row, s.serial);
         setTick('AA'+row,'Y'+row, s.errNotif==='Tiada'?'Baik':'Tidak');
         setTick('AF'+row,'AI'+row, s.portStatus);
       });
@@ -33192,9 +33221,18 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       setCell('AF202', r.clientTarikh ? fmtDateDash(r.clientTarikh) : '');
       setCell('AF203', r.clientJawatan||'');
 
-      _saveTemplateXlsx(tplB64, { [wb.SheetNames[0]]: edits }, 'PM-'+(r.siteName||'site').replace(/\s+/g,'-')+'-'+(r.month?MONTHS[r.month-1]:'NA')+'-'+r.year+'.xlsx');
+      _saveTemplateXlsx(tplB64, { [wb.SheetNames[0]]: edits }, 'PM-'+(r.siteName||'site').replace(/\s+/g,'-')+'-'+(r.month?MONTHS[r.month-1]:'NA')+'-'+(_xlYear||'NA')+'.xlsx');
       await logAudit('EXPORT_EXCEL', `${r.refNo||'-'} — ${r.siteName}`);
-      showToast('Excel berjaya dieksport!');
+      // The official template has a fixed number of rows per section — what
+      // doesn't fit was left out with only "berjaya" shown. Say so.
+      const _len = a => Array.isArray(a) ? a.length : 0;
+      const _over = [
+        [indoor.length - 10, 'kamera dalaman (had 10)'], [outdoor.length - 14, 'kamera luaran (had 14)'],
+        [_len(r.nvr) - nvrRows.length, `NVR (had ${nvrRows.length})`], [_len(r.hdd) - 1, 'HDD (had 1)'],
+        [_len(r.switches) - swRows.length, `switch (had ${swRows.length})`], [_len(r.alarms) - almRows.length, `alarm (had ${almRows.length})`],
+      ].filter(([n]) => n > 0).map(([n, l]) => `${n} ${l}`);
+      if(_over.length) showToast(`Excel dieksport, tetapi templat Excel tidak muat semua item — tidak dimasukkan: ${_over.join(', ')}. Guna PDF atau DOCX untuk senarai penuh.`, 'error');
+      else showToast('Excel berjaya dieksport!');
     }
 
     // ---- EXPORT EXCEL VIR ----
@@ -33367,7 +33405,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
           margins: { top: 60, bottom: 60, left: 80, right: 80 },
         });
       }
-      const bulan = r.project === 'vir' ? `No. Bilik VIR: ${r.virRoomNo||'—'}` : `Bulan: ${r.month?MONTHS[r.month-1]:'—'} ${r.year}`;
+      const bulan = r.project === 'vir' ? `No. Bilik VIR: ${r.virRoomNo||'—'}` : `Bulan: ${r.month?MONTHS[r.month-1]:'—'} ${r.year || (/^\d{4}/.test(r.visitDate || '') ? r.visitDate.slice(0, 4) : '')}`.trim();
       children.push(new Table({
         rows: [
           new TableRow({ children: [infoCell('Cawangan / Site:',true), infoCell(r.siteName), infoCell(r.maintType==='INST'?'Tarikh Pemasangan:':'Tarikh Penyelenggaraan:',true), infoCell(fmtDateDash(r.visitDate))] }),
@@ -33548,7 +33586,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       a.href = url;
       const fname = r.project === 'vir'
         ? `PM-VIR-${(r.siteName||'site').replace(/\s+/g,'-')}-${r.visitDate||r.year}.docx`
-        : `PM-CCTV-${(r.siteName||'site').replace(/\s+/g,'-')}-${r.month?MONTHS[r.month-1]:'NA'}-${r.year}.docx`;
+        : `PM-CCTV-${(r.siteName||'site').replace(/\s+/g,'-')}-${r.month?MONTHS[r.month-1]:'NA'}-${r.year || (/^\d{4}/.test(r.visitDate || '') ? r.visitDate.slice(0, 4) : 'NA')}.docx`;
       a.download = fname;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -35165,7 +35203,7 @@ ${sec('📞 Contact Person', 3, '<th>Nama</th><th>Jawatan / Label</th><th>Telefo
     function _planOffDay(ds, state) {
       const wd = _parseLocalDate(ds).getDay();
       if(wd === 0 || wd === 6 || (wd === 5 && _PLAN_FRI_OFF.includes(state))) return true;
-      return publicHolidaysForDay(ds, state || null).length > 0;
+      return publicHolidaysForDay(ds, state || null).length > 0 || stateHolidaysForDay(ds, state).length > 0;
     }
     function _planTeams() {
       const since = _localDateStr(_addMonths(_parseLocalDate(_localDateStr()), -6));
@@ -35192,7 +35230,7 @@ ${sec('📞 Contact Person', 3, '<th>Nama</th><th>Jawatan / Label</th><th>Telefo
     }
     function _planWarn(r) {
       if(!r.date) return 'Tiada hari kosong dalam bulan ini';
-      if(_planOffDay(r.date, r.state)) return '⚠ Hujung minggu / cuti umum';
+      if(_planOffDay(r.date, r.state)) return '⚠ Hujung minggu / cuti umum / cuti negeri';
       if(r.minDate && r.date < r.minDate) return '⚠ Sebelum tetingkap PM bermula (' + fmtDateLoose(r.minDate) + ')';
       if(autoPlan.rows.some(x => x.key !== r.key && x.on && x.team === r.team && x.date === r.date)
         || teamAssignments.value.some(t => t.team === r.team && t.date === r.date)) return '⚠ Team ' + r.team + ' sudah ada tugasan pada tarikh ini';
@@ -35936,7 +35974,7 @@ ${sec('📞 Contact Person', 3, '<th>Nama</th><th>Jawatan / Label</th><th>Telefo
         site && ('Site: ' + site),
         laporanNotaSites.value.length && ('Site: ' + laporanNotaSites.value.map(laporanNotaSiteName).join(', ')),
         laporanNotaJenis.value !== 'all' && ('Jenis: ' + laporanNotaJenis.value),
-        laporanNotaStatus.value !== 'all' && ('Status: ' + NOTA_STATUS_META[laporanNotaStatus.value].label.replace(/^\S+\s/, '')),
+        laporanNotaStatus.value !== 'all' && ('Status: ' + NOTA_STATUS_META[laporanNotaStatus.value].label.replace(/^[^\p{L}\p{N}\s]+\s+/u, '')),
         laporanNotaSearch.value.trim() && ('Carian: "' + laporanNotaSearch.value.trim() + '"')].filter(Boolean).join(' | ');
     }
     function _notaSummaryText() {
