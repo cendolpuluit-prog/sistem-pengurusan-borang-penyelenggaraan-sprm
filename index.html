@@ -21223,30 +21223,42 @@ tr.late td{background:#fff3e0}
         showToast('Gagal padam: ' + e.message, 'error');
       }
     }
+    // The stored model lists that belong to this brand. Models saved under
+    // another casing of it ("hikvision", from before brand casing was
+    // unified) show in the dropdowns (modelOptionsFor matches ignoring
+    // case) — but this page only looked up the exact spelling, so they were
+    // never listed here and could not be removed.
+    function _cleanupBrandKeys(project, equipType, brand) {
+      const bk = String(brand || '').trim().toLowerCase();
+      return Object.keys(customModels[project]?.[equipType] || {}).filter(k => k.trim().toLowerCase() === bk);
+    }
     const customEquipCleanupList = computed(() => {
       const { equipType, project, brand } = customEquipCleanup;
       if(!brand) return [];
-      return customModels[project]?.[equipType]?.[brand] || [];
+      const seen = new Set(), out = [];
+      _cleanupBrandKeys(project, equipType, brand).forEach(k => (customModels[project][equipType][k] || []).forEach(m => { if(!seen.has(m)) { seen.add(m); out.push(m); } }));
+      return out;
     });
     async function removeCustomModel(model) {
       const { equipType, project, brand } = customEquipCleanup;
       if(!isAdminRole() || authProfile.value?.role !== 'superadmin') return;
-      const list = customModels[project][equipType][brand] || [];
-      const idx = list.indexOf(model);
-      if(idx === -1) return;
-      list.splice(idx, 1);
+      const keys = _cleanupBrandKeys(project, equipType, brand).filter(k => (customModels[project][equipType][k] || []).includes(model));
+      if(!keys.length) return;
+      const removed = keys.map(k => { const list = customModels[project][equipType][k]; const idx = list.indexOf(model); list.splice(idx, 1); return [k, list, idx]; });
       try {
-        await db.collection(CUSTOM_EQUIP_OPTIONS_COLLECTION).doc('model__'+equipType+'__'+_safeIdPart(brand)+'__'+project).set({
-          kind: 'model', equipType, brand, project,
-          items: firebase.firestore.FieldValue.arrayRemove(model),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        }, { merge: true });
+        for(const [k] of removed) {
+          await db.collection(CUSTOM_EQUIP_OPTIONS_COLLECTION).doc('model__'+equipType+'__'+_safeIdPart(k)+'__'+project).set({
+            kind: 'model', equipType, brand: k, project,
+            items: firebase.firestore.FieldValue.arrayRemove(model),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          }, { merge: true });
+        }
         await logAudit('CUSTOM_MODEL_DELETE', `[${project.toUpperCase()}] ${equipType}/${brand}: ${model}`);
         showToast('Model custom dipadam.');
       } catch(e) {
         // Removed from the list before the write — put it back, or the
         // screen shows it gone while it's still saved in Firestore.
-        if(!list.includes(model)) list.splice(Math.min(idx, list.length), 0, model);
+        removed.forEach(([, list, idx]) => { if(!list.includes(model)) list.splice(Math.min(idx, list.length), 0, model); });
         showToast('Gagal padam: ' + e.message, 'error');
       }
     }
@@ -21255,8 +21267,10 @@ tr.late td{background:#fff3e0}
       const { equipType, project, brand } = customEquipCleanup;
       if(!brand || !await askConfirm(`Padam SEMUA model custom untuk ${brand} (${project.toUpperCase()})?`)) return;
       try {
-        await db.collection(CUSTOM_EQUIP_OPTIONS_COLLECTION).doc('model__'+equipType+'__'+_safeIdPart(brand)+'__'+project).delete();
-        customModels[project][equipType][brand] = [];
+        for(const k of _cleanupBrandKeys(project, equipType, brand)) {
+          await db.collection(CUSTOM_EQUIP_OPTIONS_COLLECTION).doc('model__'+equipType+'__'+_safeIdPart(k)+'__'+project).delete();
+          customModels[project][equipType][k] = [];
+        }
         await logAudit('CUSTOM_MODEL_CLEAR_ALL', `[${project.toUpperCase()}] ${equipType}/${brand}`);
         showToast('Semua model custom untuk brand ini dipadam.');
       } catch(e) { showToast('Gagal padam: ' + e.message, 'error'); }
@@ -34579,11 +34593,35 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const ref = data.refNo || '', at = Date.now();
       const want = _issueSpecsFor(recId, data);
       const mine = new Map(_notaIssuesEff.value.filter(x => x.openedRecId === recId).map(x => [x.id, x]));
+      // Ids go by the item's place in the borang, so removing or reordering
+      // an item in an edit shifts the ones after it. The slot then took the
+      // next item's text but kept its OWN status — a still-open item read
+      // as closed (with another item's closing note) and a closed one stayed
+      // under the wrong text. Each issue's state now follows its item (same
+      // masalah, same _i / _p list) to its new place; a slot it left starts
+      // fresh, or is voided below if no item is there any more. The state
+      // is copied as stored (not the Tong Sampah view of _notaIssuesEff).
+      const _ik = (id, x) => id.slice(recId.length + 1, recId.length + 2) + '|' + String(x?.masalah || '').trim().toLowerCase();
+      const rawMine = new Map(notaIssues.value.filter(x => x.openedRecId === recId).map(x => [x.id, x]));
+      const inPlace = new Set(), moveFrom = new Map(), movedAway = new Set();
+      Object.entries(want).forEach(([id, f]) => { const c = mine.get(id); if(c && c.status !== 'void' && _ik(id, c) === _ik(id, f)) inPlace.add(id); });
+      Object.entries(want).forEach(([id, f]) => {
+        if(inPlace.has(id)) return;
+        for(const [sid, x] of mine) {
+          if(sid === id || inPlace.has(sid) || movedAway.has(sid) || x.status === 'void' || !rawMine.has(sid) || _ik(sid, x) !== _ik(id, f)) continue;
+          moveFrom.set(id, rawMine.get(sid)); movedAway.add(sid); break;
+        }
+      });
       const batch = db.batch();
       let n = 0;
       Object.entries(want).forEach(([id, f]) => {
-        const cur = mine.get(id);
-        if(!cur || cur.status === 'void') {
+        const src = moveFrom.get(id);
+        const cur = movedAway.has(id) ? null : mine.get(id); // its own issue moved on — this slot starts fresh
+        if(src) {
+          const { id: _srcId, ...st } = src;
+          batch.set(coll.doc(id), { ...st, ...f, updatedAt: FV.serverTimestamp() });
+          n++;
+        } else if(!cur || cur.status === 'void') {
           batch.set(coll.doc(id), { ...f, status: 'open', closedRecId: '', closedRef: '', closedDate: '', closeNote: '',
             createdBy: email, createdByName: who, createdAt: cur?.createdAt || FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
             history: [...(cur?.history || []), { at, by: who, action: cur ? 'buka-semula' : 'buka', ref }] });
@@ -34594,7 +34632,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         }
       });
       mine.forEach((cur, id) => {
-        if(!want[id] && cur.status === 'open') {
+        if(!want[id] && (cur.status === 'open' || (movedAway.has(id) && cur.status !== 'void'))) {
           batch.update(coll.doc(id), { status: 'void', updatedAt: FV.serverTimestamp(), history: FV.arrayUnion({ at, by: who, action: 'batal', ref }) });
           n++;
         }
