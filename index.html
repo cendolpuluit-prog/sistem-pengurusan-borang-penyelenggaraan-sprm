@@ -17686,6 +17686,7 @@ Teruskan tukar emel?`)) return;
 
     async function submitContract() {
       if(!isAdminRole()){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const _ss = contractModal._sess, _eid = contractModal._editId;
       contractModal.err = '';
       contractModal.data.title = String(contractModal.data.title || '').trim();
       if(!contractModal.data.title || !contractModal.data.startDate || !contractModal.data.endDate) {
@@ -17708,14 +17709,14 @@ Teruskan tukar emel?`)) return;
           showToast('Kontrak berjaya ditambah!');
           flashSavedCheckmark();
         } else {
-          await _fw(db.collection('contracts').doc(contractModal._editId).update(data));
-          _localUpsert(contracts, contractModal._editId, data, sortByEnd);
+          await _fw(db.collection('contracts').doc(_eid).update(data));
+          _localUpsert(contracts, _eid, data, sortByEnd);
           logAudit('CONTRACT_EDIT', data.title);
           showToast('Kontrak dikemas kini!');
           flashSavedCheckmark();
         }
-        contractModal.show = false;
-      } catch(e) { contractModal.err = 'Ralat: ' + e.message; }
+        _modalDone(contractModal, _ss);
+      } catch(e) { _modalErr(contractModal, _ss, 'Ralat: ' + e.message); }
       loading.value = false;
     }
 
@@ -18381,6 +18382,7 @@ Teruskan tukar emel?`)) return;
     async function submitWarranty() {
       const allowed = warrantyModal.editing ? canEditWarranty.value : canAddWarranty.value;
       if(!allowed){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const _ss = warrantyModal._sess, _eid = warrantyModal._editId;
       warrantyModal.err = '';
       const d = warrantyModal.data;
       d.principal = (d.principal || '').trim();
@@ -18423,20 +18425,21 @@ Teruskan tukar emel?`)) return;
           showToast('Waranti peralatan berjaya ditambah!');
           flashSavedCheckmark();
         } else {
-          await _fw(db.collection('equipmentWarranty').doc(warrantyModal._editId).update(data));
-          _localUpsert(warranty, warrantyModal._editId, data, sortByEnd);
+          await _fw(db.collection('equipmentWarranty').doc(_eid).update(data));
+          _localUpsert(warranty, _eid, data, sortByEnd);
           logAudit('WARRANTY_EDIT', `${data.equipmentName} — ${data.siteName}`);
           showToast('Waranti peralatan dikemaskini!');
           flashSavedCheckmark();
         }
-        warrantyModal.show = false;
-      } catch(e) { warrantyModal.err = 'Ralat: ' + e.message; }
+        _modalDone(warrantyModal, _ss);
+      } catch(e) { _modalErr(warrantyModal, _ss, 'Ralat: ' + e.message); }
       loading.value = false;
     }
     // "Pilih beberapa peralatan" — one warranty per ticked unit, sharing the
     // form's vendor/dates/type/notes. Written as one batch (chunked only past
     // Firestore's 500-write cap), so a normal selection saves all or nothing.
     async function _submitWarrantyBulk() {
+      const _ss = warrantyModal._sess;
       const d = warrantyModal.data;
       const picked = warrantyModal.bulkKeys.map(k => _warrantyEquipByKey.value[k]).filter(Boolean);
       if(!d.vendor || !d.principal || !d.siteId || !d.startDate || !d.endDate) {
@@ -18468,8 +18471,8 @@ Teruskan tukar emel?`)) return;
         logAudit('WARRANTY_ADD', `${rows.length} peralatan — ${d.siteName} (pukal)`);
         showToast(`${rows.length} rekod waranti berjaya ditambah!`);
         flashSavedCheckmark();
-        warrantyModal.show = false;
-      } catch(e) { warrantyModal.err = 'Ralat: ' + e.message; }
+        _modalDone(warrantyModal, _ss);
+      } catch(e) { _modalErr(warrantyModal, _ss, 'Ralat: ' + e.message); }
       loading.value = false;
     }
     // 🛡 on Urus Peralatan rows (CCTV only) — the unit's warranty, if any.
@@ -18545,6 +18548,7 @@ Teruskan tukar emel?`)) return;
     async function applyWarrantyBulkEdit() {
       if(!canEditWarranty.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       const m = warrantyBulkModal, d = m.data, use = m.use;
+      const _ss = m._sess;
       m.err = '';
       const recs = warranty.value.filter(w => warrantySelected.value.includes(w.id));
       if(!recs.length) { m.err = 'Tiada rekod dipilih.'; return; }
@@ -18578,9 +18582,9 @@ Teruskan tukar emel?`)) return;
         recs.forEach(w => _localUpsert(warranty, w.id, { ...w, ...patch }, sortByEnd));
         logAudit('WARRANTY_BULK_EDIT', `${recs.length} rekod — ${labels}`);
         showToast(`${recs.length} rekod waranti dikemaskini.`);
-        m.show = false;
-        warrantySelected.value = [];
-      } catch(e) { m.err = 'Ralat: ' + e.message; }
+        _modalDone(m, _ss);
+        warrantySelected.value = warrantySelected.value.filter(id => !recs.some(w => w.id === id));
+      } catch(e) { _modalErr(m, _ss, 'Ralat: ' + e.message); }
       loading.value = false;
     }
     async function bulkDeleteWarranty() {
@@ -18710,10 +18714,15 @@ Teruskan tukar emel?`)) return;
     async function savePrincipal() {
       if(!canEditWarranty.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       const m = principalModal, d = m.data;
+      // Which principal this save is for, taken now — see _modalDone. A
+      // rename waits for loadWarranty() below; closing the dialog and opening
+      // ANOTHER principal meanwhile made this save overwrite that one in
+      // Firestore (its name, brands and contacts replaced by these).
+      const _ss = m._sess, _eid = m.editId;
       m.err = '';
       const name = String(d.name || '').trim().replace(/\s+/g, ' ');
       if(!name) { m.err = 'Nama syarikat wajib diisi.'; return; }
-      if(principals.value.some(p => p.id !== m.editId && _pKey(p.name) === _pKey(name))) { m.err = `"${name}" sudah ada dalam direktori.`; return; }
+      if(principals.value.some(p => p.id !== _eid && _pKey(p.name) === _pKey(name))) { m.err = `"${name}" sudah ada dalam direktori.`; return; }
       const t = v => String(v ?? '').trim();
       const brands = _parsePrincipalBrands(d.brandsText);
       const contacts = d.contacts.map(c => ({ id: c.id || _genId(), name: t(c.name), position: t(c.position), phone: t(c.phone), email: t(c.email),
@@ -18728,7 +18737,7 @@ Teruskan tukar emel?`)) return;
       const data = { name, phone: t(d.phone), address: t(d.address), website: t(d.website), brands,
         categories: PRINCIPAL_CATEGORIES.filter(c => (d.categories || []).includes(c)), contacts, notes: t(d.notes),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: authUser.value?.email || '' };
-      const old = m.editId ? principals.value.find(p => p.id === m.editId) : null;
+      const old = _eid ? principals.value.find(p => p.id === _eid) : null;
       // A renamed principal: its warranty records still carry the old name.
       // The page starts loadWarranty() without waiting — a quick rename
       // before it finished found none, so they silently kept the old name.
@@ -18739,9 +18748,9 @@ Teruskan tukar emel?`)) return;
       loading.value = true;
       try {
         const sortByName = (a, b) => (a.name || '').localeCompare(b.name || '');
-        if(m.editId) {
-          await _fw(db.collection('warrantyPrincipals').doc(m.editId).update(data));
-          _localUpsert(principals, m.editId, { ...data, updatedAt: _fakeServerTimestamp() }, sortByName);
+        if(_eid) {
+          await _fw(db.collection('warrantyPrincipals').doc(_eid).update(data));
+          _localUpsert(principals, _eid, { ...data, updatedAt: _fakeServerTimestamp() }, sortByName);
           logAudit('PRINCIPAL_EDIT', name);
         } else {
           const ref = await _fw(db.collection('warrantyPrincipals').add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdBy: authUser.value?.email || '' }));
@@ -18758,9 +18767,9 @@ Teruskan tukar emel?`)) return;
           renamed.forEach(w => _localUpsert(warranty, w.id, { ...w, principal: name }, sortByEnd));
           logAudit('WARRANTY_BULK_EDIT', `${renamed.length} rekod — Prinsipal "${old.name}" → "${name}"`);
         }
-        showToast(m.editId ? `Prinsipal dikemaskini${carryOver ? ` (${renamed.length} rekod waranti turut dikemas kini)` : ''}.` : 'Prinsipal ditambah.');
-        m.show = false;
-      } catch(e) { m.err = 'Ralat: ' + e.message; }
+        showToast(_eid ? `Prinsipal dikemaskini${carryOver ? ` (${renamed.length} rekod waranti turut dikemas kini)` : ''}.` : 'Prinsipal ditambah.');
+        _modalDone(m, _ss);
+      } catch(e) { _modalErr(m, _ss, 'Ralat: ' + e.message); }
       loading.value = false;
     }
     async function deletePrincipal(p) {
@@ -18984,6 +18993,7 @@ Teruskan tukar emel?`)) return;
     async function submitLetterMemo() {
       const allowed = letterMemoModal.editing ? canEditLetterMemo.value : canAddLetterMemo.value;
       if(!allowed){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const _ss = letterMemoModal._sess, _eid = letterMemoModal._editId;
       letterMemoModal.err = '';
       const d = letterMemoModal.data;
       if(!d.category || !d.letterDate || !d.perihal.trim()) {
@@ -19006,13 +19016,13 @@ Teruskan tukar emel?`)) return;
           logAudit('LETTER_MEMO_ADD', `${letterMemoCategoryLabel(category)} — ${d.letterDate}`);
           showToast('Surat/memo berjaya ditambah!');
         } else {
-          await _fw(db.collection('suratMemo').doc(letterMemoModal._editId).update(data));
-          _localUpsert(letterMemos, letterMemoModal._editId, data, sortByLetterDateDesc);
+          await _fw(db.collection('suratMemo').doc(_eid).update(data));
+          _localUpsert(letterMemos, _eid, data, sortByLetterDateDesc);
           logAudit('LETTER_MEMO_EDIT', `${letterMemoCategoryLabel(category)} — ${d.letterDate}`);
           showToast('Surat/memo dikemaskini!');
         }
-        letterMemoModal.show = false;
-      } catch(e) { letterMemoModal.err = 'Ralat: ' + e.message; }
+        _modalDone(letterMemoModal, _ss);
+      } catch(e) { _modalErr(letterMemoModal, _ss, 'Ralat: ' + e.message); }
       loading.value = false;
     }
     async function deleteLetterMemo(m) {
@@ -19209,6 +19219,7 @@ Teruskan tukar emel?`)) return;
     async function submitCmCase() {
       const allowed = cmCaseModal.editing ? canEditCmCase.value : canAddCmCase.value;
       if(!allowed){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const _ss = cmCaseModal._sess, _eid = cmCaseModal._editId;
       cmCaseModal.err = '';
       const d = cmCaseModal.data;
       if(!d.siteId || !d.title.trim() || !d.openedDate) {
@@ -19242,13 +19253,13 @@ Teruskan tukar emel?`)) return;
           showToast('Kes CM berjaya dibuka!');
         } else {
           const patch = { project:d.project, siteId:d.siteId, siteName:d.siteName, title:d.title.trim(), openedDate:d.openedDate };
-          await _fw(db.collection('cmCases').doc(cmCaseModal._editId).update(patch));
-          _localUpsert(cmCases, cmCaseModal._editId, patch, sortByOpenedDesc);
+          await _fw(db.collection('cmCases').doc(_eid).update(patch));
+          _localUpsert(cmCases, _eid, patch, sortByOpenedDesc);
           logAudit('CM_CASE_EDIT', `${d.title.trim()} — ${d.siteName}`);
           showToast('Kes CM dikemaskini!');
         }
-        cmCaseModal.show = false;
-      } catch(e) { cmCaseModal.err = 'Ralat: ' + e.message; }
+        _modalDone(cmCaseModal, _ss);
+      } catch(e) { _modalErr(cmCaseModal, _ss, 'Ralat: ' + e.message); }
       loading.value = false;
     }
     async function deleteCmCase(k) {
@@ -19307,9 +19318,13 @@ Teruskan tukar emel?`)) return;
         const entry = { id:'e'+Date.now()+Math.random().toString(36).slice(2,7), date:cmCaseDetail.newEntryDate, status:cmCaseDetail.newEntryStatus.trim(), note:cmCaseDetail.newEntryNote.trim(), ts:Date.now(), author:authProfile.value?.username || authUser.value?.email || '' };
         await _fw(db.collection('cmCases').doc(k.id).update({ entries: firebase.firestore.FieldValue.arrayUnion(entry) }));
         k.entries = [...(k.entries||[]), entry];
-        cmCaseDetail.newEntryStatus = '';
-        cmCaseDetail.newEntryNote = '';
-        cmCaseDetail.newEntryDate = _localDateStr();
+        // (Not if the panel has moved on to another case/entry meanwhile —
+        // that would wipe what the user is typing there.)
+        if(cmCaseDetail.show && cmCaseDetail.id === k.id && !cmCaseDetail.editingEntryId && cmCaseDetail.newEntryNote.trim() === entry.note) {
+          cmCaseDetail.newEntryStatus = '';
+          cmCaseDetail.newEntryNote = '';
+          cmCaseDetail.newEntryDate = _localDateStr();
+        }
         await logAudit('CM_CASE_ADD_ENTRY', `${k.title} — ${entry.date}`);
         showToast('Catatan ditambah!');
       } catch(e) { cmCaseDetail.err = 'Ralat: ' + e.message; }
@@ -19347,6 +19362,15 @@ Teruskan tukar emel?`)) return;
       if(!cmCaseDetail.newEntryDate || !cmCaseDetail.newEntryNote.trim()) {
         cmCaseDetail.err = 'Tarikh dan catatan wajib diisi.'; return;
       }
+      // The entry and its new text are taken NOW. They used to be read from
+      // the panel after the fresh read below came back — by then the user
+      // could have pressed Edit on another entry (that entry was "saved"
+      // with its own old text, this edit was lost, toast said dikemaskini),
+      // or closed the panel / opened another case (editingEntryId reset:
+      // the edit was dropped as "dipadam oleh pengguna lain", unseen).
+      const editId = cmCaseDetail.editingEntryId;
+      const upd = { date: cmCaseDetail.newEntryDate, status: cmCaseDetail.newEntryStatus.trim(), note: cmCaseDetail.newEntryNote.trim() };
+      const _stillHere = () => cmCaseDetail.show && cmCaseDetail.id === k.id;
       loading.value = true;
       try {
         // Apply the edit to the case's CURRENT entries, re-read just now —
@@ -19357,20 +19381,20 @@ Teruskan tukar emel?`)) return;
         // page sat open. If the read fails, nothing is written.
         const fresh = await db.collection('cmCases').doc(k.id).get();
         const current = (fresh.exists && fresh.data().entries) || [];
-        if(!current.some(e => e.id === cmCaseDetail.editingEntryId)) {
-          cmCaseDetail.err = 'Catatan ini telah dipadam oleh pengguna lain — sila tutup dan buka semula kes ini.';
+        if(!current.some(e => e.id === editId)) {
+          const msg = 'Catatan ini telah dipadam oleh pengguna lain — sila tutup dan buka semula kes ini.';
+          if(_stillHere()) cmCaseDetail.err = msg; else showToast(msg, 'error');
           loading.value = false;
           return;
         }
-        const newEntries = current.map(e => e.id === cmCaseDetail.editingEntryId
-          ? { ...e, date:cmCaseDetail.newEntryDate, status:cmCaseDetail.newEntryStatus.trim(), note:cmCaseDetail.newEntryNote.trim() }
-          : e);
+        const newEntries = current.map(e => e.id === editId ? { ...e, ...upd } : e);
         await _fw(db.collection('cmCases').doc(k.id).update({ entries: newEntries }));
         k.entries = newEntries;
-        await logAudit('CM_CASE_EDIT_ENTRY', `${k.title} — ${cmCaseDetail.newEntryDate}`);
+        await logAudit('CM_CASE_EDIT_ENTRY', `${k.title} — ${upd.date}`);
         showToast('Catatan dikemaskini!');
-        cancelEditCmCaseEntry();
-      } catch(e) { cmCaseDetail.err = 'Ralat: ' + e.message; }
+        // Only leaves edit mode if the panel is still on this entry.
+        if(_stillHere() && cmCaseDetail.editingEntryId === editId) cancelEditCmCaseEntry();
+      } catch(e) { if(_stillHere()) cmCaseDetail.err = 'Ralat: ' + e.message; else showToast('Gagal simpan catatan: ' + e.message, 'error'); }
       loading.value = false;
     }
     async function deleteCmCaseEntry(entryId) {
@@ -19831,6 +19855,7 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
       });
     }
     async function submitRma() {
+      const _ss = rmaModal._sess;
       if(!canAddRma.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
       rmaModal.err = '';
       const d = rmaModal.data;
@@ -19912,9 +19937,9 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
           logAudit(servis ? 'SERVIS_EDIT' : 'RMA_EDIT', `${label} — ${servis ? 'Servis di site' : rmaLabel(RMA_STATUSES, data.status)}`);
           showToast(servis ? 'Rekod servis dikemaskini!' : 'Rekod RMA dikemaskini!');
         }
-        rmaModal.show = false;
+        _modalDone(rmaModal, _ss);
         _rmaRefreshLocal(savedId);
-      } catch(e) { rmaModal.err = 'Ralat: ' + e.message; loading.value = false; return; }
+      } catch(e) { _modalErr(rmaModal, _ss, 'Ralat: ' + e.message); loading.value = false; return; }
       loading.value = false;
       if(offerSerial && await askConfirm(`Vendor ganti unit baru (No. Siri ${data.returnSerial}).\n\nKemas kini No. Siri peralatan "${data.equipName || data.model || '-'}" di ${data.siteName} daripada ${data.serial || '(kosong)'} kepada ${data.returnSerial}?\n\nHalaman peralatan site akan dibuka untuk dikemas kini.`)) {
         _rmaOpenEquipForSerial({ id: savedId, ...data });
@@ -20636,6 +20661,7 @@ tr.late td{background:#fff3e0}
     }
     async function submitVirWarranty() {
       if(!canEditVirWarranty.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const _ss = virWarrantyModal._sess, _eid = virWarrantyModal._editId;
       virWarrantyModal.err = '';
       const d = virWarrantyModal.data;
       // Trimmed like Waranti CCTV / RMA — a name of only spaces passed the
@@ -20671,13 +20697,13 @@ tr.late td{background:#fff3e0}
           logAudit('VIR_WARRANTY_ADD', `${data.equipmentName} — ${data.siteName}`);
           showToast('Waranti peralatan VIR berjaya ditambah!');
         } else {
-          await _fw(db.collection('virEquipmentWarranty').doc(virWarrantyModal._editId).update(data));
-          _localUpsert(virWarranty, virWarrantyModal._editId, data, sortByEnd);
+          await _fw(db.collection('virEquipmentWarranty').doc(_eid).update(data));
+          _localUpsert(virWarranty, _eid, data, sortByEnd);
           logAudit('VIR_WARRANTY_EDIT', `${data.equipmentName} — ${data.siteName}`);
           showToast('Waranti peralatan VIR dikemaskini!');
         }
-        virWarrantyModal.show = false;
-      } catch(e) { virWarrantyModal.err = 'Ralat: ' + e.message; }
+        _modalDone(virWarrantyModal, _ss);
+      } catch(e) { _modalErr(virWarrantyModal, _ss, 'Ralat: ' + e.message); }
       loading.value = false;
     }
     async function deleteVirWarranty(w) {
@@ -27776,6 +27802,10 @@ Menukarnya di sini TIDAK menukar emel akaun log masuk. Pengguna ini TIDAK akan d
 
 Teruskan tukar emel?`)) return;
       }
+      // (see _modalDone) — the dialog can be closed and reopened on another
+      // account while the username check / account creation is on the way.
+      const _ss = userModal._sess, _eid = userModal._editId, _editing = userModal.editing;
+      const _ud = { ...userModal.data };
       loading.value=true;
       try {
         // Re-check against Firestore itself (not the cached allUsers list)
@@ -27783,15 +27813,15 @@ Teruskan tukar emel?`)) return;
         // in separate tabs both pass the earlier cache-based check and both
         // create the same username (login looks it up, so the loser becomes
         // an inaccessible orphan account).
-        if(!userModal.editing) {
-          const dupeSnap = await db.collection('users').where('username','==',userModal.data.username).limit(1).get();
+        if(!_editing) {
+          const dupeSnap = await db.collection('users').where('username','==',_ud.username).limit(1).get();
           if(!dupeSnap.empty) {
-            userModal.err = `Username "${userModal.data.username}" sudah digunakan. Sila pilih username lain.`;
+            _modalErr(userModal, _ss, `Username "${_ud.username}" sudah digunakan. Sila pilih username lain.`);
             loading.value = false;
             return;
           }
         }
-        if(!userModal.editing) {
+        if(!_editing) {
           // Create Firebase Auth user via secondary app instance
           const sec = firebase.initializeApp(FIREBASE_CONFIG, 'secondary_'+Date.now());
           let uid;
@@ -27801,7 +27831,7 @@ Teruskan tukar emel?`)) return;
           try {
             const secAuth = sec.auth();
             const cred = await secAuth.createUserWithEmailAndPassword(
-              userModal.data.email, userModal.data.password
+              _ud.email, _ud.password
             );
             uid = cred.user.uid;
             // Save profile to Firestore — while the new login is still
@@ -27812,16 +27842,16 @@ Teruskan tukar emel?`)) return;
             // it in Firebase Console. Undo the login instead, so a retry works.
             try {
               await db.collection('users').doc(uid).set({
-                username: userModal.data.username,
-                email: userModal.data.email,
-                name: userModal.data.name,
-                role: userModal.data.role,
-                jawatan: userModal.data.jawatan,
+                username: _ud.username,
+                email: _ud.email,
+                name: _ud.name,
+                role: _ud.role,
+                jawatan: _ud.jawatan,
                 jabatan: resolvedJabatan,
-                phone: userModal.data.phone,
-                accessType: userModal.data.accessType || 'permanent',
-                expiryDate: userModal.data.accessType === 'temporary' ? (userModal.data.expiryDate || '') : '',
-                permissionOverrides: userModal.data.permissionOverrides || {},
+                phone: _ud.phone,
+                accessType: _ud.accessType || 'permanent',
+                expiryDate: _ud.accessType === 'temporary' ? (_ud.expiryDate || '') : '',
+                permissionOverrides: _ud.permissionOverrides || {},
                 disabled: false,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
               });
@@ -27833,31 +27863,31 @@ Teruskan tukar emel?`)) return;
           } finally {
             try { await sec.delete(); } catch(_) {}
           }
-          await logAudit('USER_CREATE', userModal.data.username);
+          await logAudit('USER_CREATE', _ud.username);
           showToast('Pengguna berjaya didaftarkan!');
         } else {
           // Edit existing user
-          await db.collection('users').doc(userModal._editId).update({
-            name: userModal.data.name,
-            role: userModal.data.role,
-            jawatan: userModal.data.jawatan,
+          await db.collection('users').doc(_eid).update({
+            name: _ud.name,
+            role: _ud.role,
+            jawatan: _ud.jawatan,
             jabatan: resolvedJabatan,
-            phone: userModal.data.phone,
-            email: userModal.data.email,
-            accessType: userModal.data.accessType || 'permanent',
-            expiryDate: userModal.data.accessType === 'temporary' ? (userModal.data.expiryDate || '') : '',
-            permissionOverrides: userModal.data.permissionOverrides || {},
+            phone: _ud.phone,
+            email: _ud.email,
+            accessType: _ud.accessType || 'permanent',
+            expiryDate: _ud.accessType === 'temporary' ? (_ud.expiryDate || '') : '',
+            permissionOverrides: _ud.permissionOverrides || {},
           });
-          await logAudit('USER_EDIT', userModal.data.username);
+          await logAudit('USER_EDIT', _ud.username);
           showToast('Maklumat pengguna dikemaskini!');
         }
-        userModal.show=false;
+        _modalDone(userModal, _ss);
         await loadUsers();
       } catch(e) {
         // Username clashes are caught above — this one is the EMAIL already
         // owning a Firebase Auth account (e.g. a user deleted from this list:
         // deleteUser removes the profile, not the Auth account).
-        userModal.err = e.code==='auth/email-already-in-use'?'Emel ini sudah didaftarkan pada akaun log masuk lain (termasuk akaun yang pernah dipadam). Sila guna emel lain.':'Ralat: '+e.message;
+        _modalErr(userModal, _ss, e.code==='auth/email-already-in-use'?'Emel ini sudah didaftarkan pada akaun log masuk lain (termasuk akaun yang pernah dipadam). Sila guna emel lain.':'Ralat: '+e.message);
       }
       loading.value=false;
     }
@@ -27867,6 +27897,19 @@ Teruskan tukar emel?`)) return;
     // can have more than one contact (e.g. a primary + backup officer).
     const contactPersons = ref({});
     const cpModal = reactive({ show:false, proj:'cctv', siteId:null, siteName:'', contacts:[], err:'', _loadedSig:'' });
+    // A dialog's Batal/✕ still works while its Simpan is on the way, so the
+    // user could close it and open ANOTHER record in the same dialog before
+    // the save came back. The save then finished on the new one: the list
+    // showed the first record's data under the second (saving that one again
+    // later wrote it to Firestore), the dialog the user was typing in shut by
+    // itself, and an error landed in a dialog no longer showing it. Each
+    // opening now counts as a new session (see the watch near the end); a
+    // save only closes / reports into the session it started in.
+    function _modalDone(m, ss) { if(m._sess === ss) m.show = false; }
+    function _modalErr(m, ss, msg) {
+      if(m._sess === ss && m.show) m.err = msg;
+      else showToast(msg, 'error');
+    }
     // Field-order-independent fingerprint of a site's contact list, for
     // saveCpModal's "changed by someone else since opened" check. Leaves out
     // id: _normalizeContactData gives legacy single-contact sites a fresh
@@ -27984,7 +28027,8 @@ Teruskan tukar emel?`)) return;
       const badEmail = cleaned.find(c => !isValidEmail(c.email));
       if(badEmail) { cpModal.err = `Format email tidak sah: ${badEmail.email}`; return; }
       const update = {};
-      update[cpModal.siteId] = cleaned;
+      const _ss = cpModal._sess, _sid = cpModal.siteId, _sname = cpModal.siteName, _sig = cpModal._loadedSig;
+      update[_sid] = cleaned;
       // The Simpan button is :disabled="loading" but nothing set it — a
       // double-click saved twice, and the 2nd run's check below saw the
       // 1st run's write as "changed by another user".
@@ -27997,15 +28041,15 @@ Teruskan tukar emel?`)) return;
         // Same normalized read openCpModal used, so legacy-shaped data
         // compares like-for-like.
         const proj = cpModal.proj || currentProject.value;
-        const fresh = (await _fetchContactPersons(proj))[cpModal.siteId] || [];
-        if(_cpSig(fresh) !== cpModal._loadedSig
-          && !await askConfirm(`Senarai pegawai ${cpModal.siteName} telah dikemas kini oleh pengguna lain sejak anda membukanya (kini ${fresh.length} pegawai).\n\nTeruskan simpan? Senarai mereka akan digantikan dengan senarai anda — tutup dan buka semula jika mahu semak dahulu.`)) return;
+        const fresh = (await _fetchContactPersons(proj))[_sid] || [];
+        if(_cpSig(fresh) !== _sig
+          && !await askConfirm(`Senarai pegawai ${_sname} telah dikemas kini oleh pengguna lain sejak anda membukanya (kini ${fresh.length} pegawai).\n\nTeruskan simpan? Senarai mereka akan digantikan dengan senarai anda — tutup dan buka semula jika mahu semak dahulu.`)) return;
         await _fw(db.collection('contactPersons').doc(proj).set(update, { merge: true }));
-        if(currentProject.value === proj) contactPersons.value[cpModal.siteId] = cleaned;
-        await logAudit('CONTACT_PERSON_EDIT', `[${proj.toUpperCase()}] ${cpModal.siteName} → ${cleaned.length} pegawai`);
-        cpModal.show = false;
+        if(currentProject.value === proj) contactPersons.value[_sid] = cleaned;
+        await logAudit('CONTACT_PERSON_EDIT', `[${proj.toUpperCase()}] ${_sname} → ${cleaned.length} pegawai`);
+        _modalDone(cpModal, _ss);
         showToast('Maklumat pegawai dikemas kini!', 'success');
-      } catch(e) { cpModal.err = 'Gagal simpan: ' + e.message; }
+      } catch(e) { _modalErr(cpModal, _ss, 'Gagal simpan: ' + e.message); }
       finally { loading.value = false; }
     }
 
@@ -28604,6 +28648,7 @@ Teruskan tukar emel?`)) return;
       const proj = kModal.proj;
       const areaParts = [kModal.subKawasan, kModal.kawasan, kModal.negeri].filter(Boolean);
       const areaService = areaParts.join(', ');
+      const _ss = kModal._sess;
       const entry = { id: kModal.editId || _genId(), name: kModal.name.trim(), bidangKerja: kModal.bidangKerja.trim(), areaService, negeri: kModal.negeri, kawasan: kModal.kawasan, subKawasan: kModal.subKawasan, phone: kModal.phone.trim() };
       // A double-click on Simpan used to run this twice — each run mints its
       // own id for a new contractor, so the list got the same one twice.
@@ -28623,9 +28668,9 @@ Teruskan tukar emel?`)) return;
         await _fw(db.collection('kontraktorLuar').doc(proj).set({ list }, { merge: true }));
         kontraktorLuar.value[proj] = list;
         await logAudit('KONTRAKTOR_LUAR_EDIT', `[${proj.toUpperCase()}] ${entry.name}`);
-        kModal.show = false;
+        _modalDone(kModal, _ss);
         showToast('Kontraktor disimpan!', 'success');
-      } catch(e) { kModal.err = 'Gagal simpan: ' + e.message; }
+      } catch(e) { _modalErr(kModal, _ss, 'Gagal simpan: ' + e.message); }
       finally { loading.value = false; }
     }
 
@@ -28776,19 +28821,22 @@ Teruskan tukar emel?`)) return;
     }
 
     async function submitResetPw() {
+      if(loading.value) return;
       resetPwModal.err = '';
       resetPwModal.userEmail = (resetPwModal.userEmail||'').trim();
       if(!resetPwModal.userEmail) {
         resetPwModal.err = 'Pengguna ini tiada email berdaftar. Sila kemaskini profil mereka dahulu.';
         return;
       }
+      const _ss = resetPwModal._sess, _email = resetPwModal.userEmail, _uname = resetPwModal.username;
+      loading.value = true;
       try {
         // No custom continueUrl — see note in submitForgotPw(): it requires
         // the exact hosting domain to be pre-authorized in Firebase Console
         // and fails hard otherwise (auth/unauthorized-continue-uri).
-        await auth.sendPasswordResetEmail(resetPwModal.userEmail);
-        await logAudit('RESET_PASSWORD', resetPwModal.username);
-        resetPwModal.show = false;
+        await auth.sendPasswordResetEmail(_email);
+        await logAudit('RESET_PASSWORD', _uname);
+        _modalDone(resetPwModal, _ss);
         // NOTE: Firebase sends this with NO error even if the email doesn't
         // match any Auth account, when "Email Enumeration Protection" is on
         // in the Firebase project (a security setting to stop attackers
@@ -28797,14 +28845,13 @@ Teruskan tukar emel?`)) return;
         // ask IT to check server-side quarantine), verify in Firebase
         // Console > Authentication > Users that this exact email address is
         // the one actually attached to the account.
-        showToast(`✅ Permintaan reset dihantar ke ${resetPwModal.userEmail}. Jika emel tidak sampai dalam beberapa minit, sila sahkan emel ini wujud tepat sama di Firebase Console > Authentication > Users.`, 'success');
+        showToast(`✅ Permintaan reset dihantar ke ${_email}. Jika emel tidak sampai dalam beberapa minit, sila sahkan emel ini wujud tepat sama di Firebase Console > Authentication > Users.`, 'success');
       } catch(e) {
-        if(e.code === 'auth/user-not-found') {
-          resetPwModal.err = 'Akaun tidak dijumpai dalam sistem. Email mungkin tidak sepadan.';
-        } else {
-          resetPwModal.err = 'Ralat: ' + e.message;
-        }
+        _modalErr(resetPwModal, _ss, e.code === 'auth/user-not-found'
+          ? 'Akaun tidak dijumpai dalam sistem. Email mungkin tidak sepadan.'
+          : 'Ralat: ' + e.message);
       }
+      loading.value = false;
     }
 
     async function submitForcePwChange() {
@@ -34949,7 +34996,11 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       Object.assign(notaCloseModal, { show:true, mode, ids:list, note:'', date:_localDateStr(), err:'' });
     }
     async function confirmNotaCloseModal() {
-      const m = notaCloseModal, note = m.note.trim();
+      // mode/date taken now: Batal or a click outside still works while the
+      // batch is on the way, and opening "Buka Semula" meanwhile turned this
+      // run's audit entry and toast into a reopen (and any batch after the
+      // first 450 into actual reopens) — see _modalDone.
+      const m = notaCloseModal, note = m.note.trim(), _ss = m._sess, mode = m.mode, date = m.date;
       if(!note) { m.err = m.mode === 'reopen' ? 'Sila nyatakan sebab isu dibuka semula.' : 'Sila nyatakan tindakan / sebab isu ditutup.'; return; }
       if(m.mode === 'close' && !m.date) { m.err = 'Sila pilih tarikh selesai.'; return; }
       if(m.mode === 'close' && m.date > _localDateStr()) { m.err = 'Tarikh selesai tidak boleh pada masa hadapan.'; return; }
@@ -34966,18 +35017,18 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       try {
         for(let i = 0; i < ids.length; i += 450) {
           const batch = db.batch();
-          ids.slice(i, i + 450).forEach(id => batch.update(coll.doc(id), m.mode === 'reopen'
+          ids.slice(i, i + 450).forEach(id => batch.update(coll.doc(id), mode === 'reopen'
             ? { status:'open', closedVia:'', closedRecId:'', closedRef:'', closedDate:'', closeNote:'', closedBy:'', closedByName:'', updatedAt:FV.serverTimestamp(),
                 history:FV.arrayUnion({ at, by:who, action:'buka-semula', via:'laporan', note }) }
-            : { status:'closed', closedVia:'laporan', closedRecId:'', closedRef:'', closedDate:m.date, closeNote:note, closedBy:email, closedByName:who,
+            : { status:'closed', closedVia:'laporan', closedRecId:'', closedRef:'', closedDate:date, closeNote:note, closedBy:email, closedByName:who,
                 closedAt:FV.serverTimestamp(), updatedAt:FV.serverTimestamp(), history:FV.arrayUnion({ at, by:who, action:'tutup', via:'laporan', note }) }));
           await _fw(batch.commit());
         }
-        await logAudit(m.mode === 'reopen' ? 'ISU_BUKA_SEMULA' : 'ISU_TUTUP', `${ids.length} isu — ${note.slice(0, 80)}`);
-        showToast(m.mode === 'reopen' ? `${ids.length} isu dibuka semula.` : `${ids.length} isu ditutup.`);
+        await logAudit(mode === 'reopen' ? 'ISU_BUKA_SEMULA' : 'ISU_TUTUP', `${ids.length} isu — ${note.slice(0, 80)}`);
+        showToast(mode === 'reopen' ? `${ids.length} isu dibuka semula.` : `${ids.length} isu ditutup.`);
         backlogSel.value = backlogSel.value.filter(id => !ids.includes(id));
-        m.show = false;
-      } catch(e) { m.err = 'Gagal: ' + e.message; }
+        _modalDone(m, _ss);
+      } catch(e) { _modalErr(m, _ss, 'Gagal: ' + e.message); }
       loading.value = false;
     }
     // One-time import: unresolved items of every submitted borang not in the
@@ -35831,6 +35882,17 @@ ${sec('📞 Contact Person', 3, '<th>Nama</th><th>Jawatan / Label</th><th>Telefo
     watch(nextRefNoSuggestion, (nv, ov) => {
       if(pm._isEdit || _pmRestoring || !pm.siteId || !pm.maintType) return;
       if(!refNoSuffix.value || refNoSuffix.value === ov) refNoSuffix.value = nv;
+    });
+    // The prefix itself can move on its own too: with Tarikh Lawatan still
+    // blank its year is today's, and a borang left open over midnight on
+    // 31 Dis kept "…/2026/…" after the date rolled to 2027 — refNoPrefix
+    // followed the day, pm.refNo (rebuilt only on the fields it watches up
+    // top) didn't. Same rebuild, same skips. (Down here for the same
+    // declaration-order reason as the watch above.)
+    watch(refNoPrefix, () => {
+      if(pm._isEdit || _pmRestoring) return;
+      const sfx = String(refNoSuffix.value || '').trim();
+      pm.refNo = refNoPrefix.value && sfx ? refNoPrefix.value + sfx : '';
     });
 
     // 📅 Jadual → phone calendar (.ics): the Jadual's own staff/team filter
@@ -38371,6 +38433,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
     }
     async function submitTempHistManual() {
       if(!canAddTempHist.value) { showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
+      const _ss = tempHistModal._sess;
       const d = tempHistModal.data, t = v => String(v || '').trim(), today = _localDateStr();
       const site = tempHistModalSites.value.find(s => s.id === d.siteId);
       const err = msg => { tempHistModal.err = msg; };
@@ -38420,8 +38483,8 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
           logAudit('TEMP_HISTORY_MANUAL_ADD', `${entry.itemName} — ${entry.siteName} (${d.date})`);
           showToast('Rekod sejarah ditambah!');
         }
-        tempHistModal.show = false;
-      } catch(e) { tempHistModal.err = 'Ralat: ' + e.message; }
+        _modalDone(tempHistModal, _ss);
+      } catch(e) { _modalErr(tempHistModal, _ss, 'Ralat: ' + e.message); }
       loading.value = false;
     }
     async function deleteTempHistManual(ep) {
@@ -40241,6 +40304,11 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         }
       });
     });
+
+    // (Down here: tempHistModal is declared late.)
+    [contractModal, warrantyModal, letterMemoModal, cmCaseModal, virWarrantyModal, tempHistModal, cpModal, rmaModal, userModal,
+     principalModal, warrantyBulkModal, notaCloseModal, kModal, resetPwModal]
+      .forEach(m => watch(() => m.show, v => { if(v) m._sess = (m._sess || 0) + 1; }, { flush: 'sync' }));
 
     return {
       page, authUser, authProfile, loading, initialLoading, listDataReady, authChecking, loginUser, loginPass, loginErr, loginShake, loginHandshake, toasts, isOnline, pendingWrites, syncStatus, syncAgoLabel, syncPillTitle, refreshDataFromPill, dataStale, sessionWarning, extendSession, SHOW_SPRM_LOGO_LOGIN,
