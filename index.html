@@ -11944,6 +11944,23 @@ html[data-fontscale="l"]{font-size:112.5%}
                   <span v-if="fieldDiff(compareRecords[0][field.key], compareRecords[1][field.key])" style="margin-left:6px;font-size:.72rem;background:#f59e0b;color:#fff;border-radius:4px;padding:1px 5px">BEZA</span>
                 </div>
               </template>
+              <template v-if="(compareRecords[0].project||'cctv')==='vir'">
+              <div class="compare-cell" style="font-weight:600;color:#555;font-size:.8rem;background:#fafafa">No. Bilik VIR</div>
+              <div :class="['compare-cell', fieldDiff(compareRecords[0].virRoomNo, compareRecords[1].virRoomNo) ? 'compare-diff' : '']">
+                <span style="color:#0056b3">{{compareRecords[0].virRoomNo||'—'}}</span>
+                <span style="color:#999;margin:0 6px">→</span>
+                <span style="color:#1e7e34">{{compareRecords[1].virRoomNo||'—'}}</span>
+                <span v-if="fieldDiff(compareRecords[0].virRoomNo, compareRecords[1].virRoomNo)" style="margin-left:6px;font-size:.72rem;background:#f59e0b;color:#fff;border-radius:4px;padding:1px 5px">BEZA</span>
+              </div>
+              <div class="compare-cell" style="font-weight:600;color:#555;font-size:.8rem;background:#fafafa">Sistem VIR</div>
+              <div :class="['compare-cell', fieldDiff(compareRecords[0].virSystem||'BCD', compareRecords[1].virSystem||'BCD') ? 'compare-diff' : '']">
+                <span style="color:#0056b3">{{compareRecords[0].virSystem||'BCD'}}</span>
+                <span style="color:#999;margin:0 6px">→</span>
+                <span style="color:#1e7e34">{{compareRecords[1].virSystem||'BCD'}}</span>
+                <span v-if="fieldDiff(compareRecords[0].virSystem||'BCD', compareRecords[1].virSystem||'BCD')" style="margin-left:6px;font-size:.72rem;background:#f59e0b;color:#fff;border-radius:4px;padding:1px 5px">BEZA</span>
+              </div>
+              </template>
+              <template v-else>
               <div class="compare-cell" style="font-weight:600;color:#555;font-size:.8rem;background:#fafafa">Bilangan Kamera</div>
               <div :class="['compare-cell', fieldDiff(compareRecords[0].cameras?.length, compareRecords[1].cameras?.length) ? 'compare-diff' : '']">
                 <span style="color:#0056b3">{{compareRecords[0].cameras?.length||0}}</span>
@@ -11958,6 +11975,7 @@ html[data-fontscale="l"]{font-size:112.5%}
                 <span style="color:#1e7e34">{{compareRecords[1].hdd?.length||0}}</span>
                 <span v-if="fieldDiff(compareRecords[0].hdd?.length, compareRecords[1].hdd?.length)" style="margin-left:6px;font-size:.72rem;background:#f59e0b;color:#fff;border-radius:4px;padding:1px 5px">BEZA</span>
               </div>
+              </template>
               <div class="compare-cell" style="font-weight:600;color:#555;font-size:.8rem;background:#fafafa">Status</div>
               <div :class="['compare-cell', fieldDiff(compareRecords[0].status, compareRecords[1].status) ? 'compare-diff' : '']">
                 <span style="color:#0056b3">{{compareShow('status', compareRecords[0].status)}}</span>
@@ -23254,8 +23272,9 @@ tr.late td{background:#fff3e0}
       // trying to DO something, not look up a record, so the action they
       // want should be the first thing they see, not buried under
       // whatever record/site happens to also contain that text.
+      const _qWords = q.split(/\s+/).filter(Boolean);
       const commandMatches = QUICK_COMMANDS
-        .filter(c => (!c.visible || c.visible()) && c.kw.includes(q))
+        .filter(c => { if(c.visible && !c.visible()) return false; const hay = (c.kw + ' ' + c.label()).toLowerCase(); return _qWords.every(w => hay.includes(w)); })
         .map(c => ({ _kind:'command', id:c.id, label:c.label(), run:c.run }));
 
       // Rekod RMA — by serial (unit sent or the one the vendor sent back),
@@ -32456,7 +32475,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         // login "lastLogin" write elsewhere — no reason to make the user
         // wait on a 3rd round-trip just to see the "saved" toast.
         logAudit(pm._isEdit ? 'BORANG_EDIT' : (status==='submitted'?'BORANG_SUBMIT':'BORANG_DRAFT'), pm.refNo||pm._draftId);
-        showToast(pm._isEdit ? 'Perubahan borang berjaya disimpan!' : (status==='submitted'?'Borang PM berjaya disubmit!':'Draft disimpan!'));
+        showToast(pm._isEdit ? 'Perubahan borang berjaya disimpan!' : (status==='submitted'?`Borang ${maintTypeName(pm.maintType)} berjaya disubmit!`:'Draft disimpan!'));
         if(status === 'submitted') {
           pmProgressPulse.value = true;
           setTimeout(() => { pmProgressPulse.value = false; }, 700);
@@ -35624,6 +35643,7 @@ ${sec('📞 Contact Person', 3, '<th>Nama</th><th>Jawatan / Label</th><th>Telefo
       if(!sel.length) { showToast('Tiada baris dipilih.', 'error'); return; }
       const warned = sel.filter(r => r.warn).length;
       if(!await askConfirm(`Cipta ${sel.length} penugasan PM dalam Jadual?` + (warned ? `\n\n${warned} baris ada amaran (⚠) — semak dahulu jika perlu.` : ''), { danger:false })) return;
+      if(autoPlan.busy || !autoPlan.show) return;
       autoPlan.busy = true;
       try {
         const coll = db.collection('teamAssignments'), by = authUser.value?.email || '';
