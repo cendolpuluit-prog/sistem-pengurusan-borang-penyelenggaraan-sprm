@@ -7682,7 +7682,7 @@ html[data-fontscale="l"]{font-size:112.5%}
           <div class="flex gap-8 pm-view-actions">
             <button v-if="canEditPmRecord(viewPM)" class="btn btn-outline" @click="editRecord(viewPM)"><svg class="ic ic-t" aria-hidden="true"><use href="#i-pencil"/></svg> Edit</button>
             <button :disabled="loading" class="btn btn-success" v-if="viewPM?.project!=='vir'" @click="exportExcel"><svg class="ic ic-t" aria-hidden="true"><use href="#i-sheet"/></svg> Excel CCTV</button>
-            <button :disabled="loading" class="btn btn-success" v-if="viewPM?.project==='vir'" @click="exportExcelVIR"><svg class="ic ic-t" aria-hidden="true"><use href="#i-sheet"/></svg> Excel VIR</button>
+            <button :disabled="loading" class="btn btn-success" v-if="viewPM?.project==='vir' && (viewPM.virSystem||'BCD')==='BCD'" @click="exportExcelVIR"><svg class="ic ic-t" aria-hidden="true"><use href="#i-sheet"/></svg> Excel VIR</button>
             <button :disabled="loading" class="btn btn-outline" @click="exportDOCX"><svg class="ic ic-t" aria-hidden="true"><use href="#i-file-text"/></svg> Export DOCX</button>
             <button :disabled="loading" class="btn btn-danger" @click="exportPDF"><svg class="ic ic-t" aria-hidden="true"><use href="#i-printer"/></svg> Export PDF</button>
           </div>
@@ -16134,6 +16134,8 @@ createApp({
           mapTopologyCache = await res.json();
         }
         if(!timelapseMapEl.value) return; // modal may have closed while the fetch was in flight
+        // Closed and reopened while loading: the other call already drew it.
+        if(timelapseMapEl.value.querySelector('svg')) { renderTimelapsePins(); return; }
         const geo = topojson.feature(mapTopologyCache, mapTopologyCache.objects.states);
         const width = 560, height = 340;
         const projection = d3.geoMercator().fitSize([width, height], geo);
@@ -17817,7 +17819,7 @@ Teruskan tukar emel?`)) return;
     // A lone "-" (every blank cell's placeholder) or a plain negative number
     // isn't a formula — escaping those printed "'-" in every empty cell.
     function _xlsxNeedsEscape(v) {
-      return typeof v === 'string' && /^[=+\-@]/.test(v) && !/^[-–—]+$/.test(v.trim()) && !/^-\d+(\.\d+)?$/.test(v.trim());
+      return typeof v === 'string' && /^[=+\-@]/.test(v) && !/^[-–—]+$/.test(v.trim()) && !/^-\d+(\.\d+)?$/.test(v.trim()) && !/^\+\d[\d\s-]*$/.test(v.trim()); // …nor a +60 phone number, which showed as '+60…
     }
     function _xlsxSafeRows(rows) {
       return rows.map(row => {
@@ -20169,7 +20171,7 @@ td:first-child{white-space:nowrap;font-weight:700;width:80px}
       const rows = list.map((r, i) => {
         const servis = rmaIsServis(r);
         return { '#': i + 1, Jenis: servis ? 'Servis di site' : 'RMA', Peralatan: r.equipName || r.category || '-', Brand: r.brand || '-', Model: r.model || '-',
-          'No. Siri': r.serial || '-', Site: r.siteName || '-', Vendor: r.vendor || '-', [servis ? 'Rujukan' : 'No. RMA']: r.rmaNo || '-',
+          'No. Siri': r.serial || '-', Site: r.siteName || '-', Vendor: r.vendor || '-', 'No. RMA / Rujukan': r.rmaNo || '-',
           'Masalah': r.fault || '-', 'Tindakan': r.actionTaken || '-', 'Tarikh Hantar/Servis': r.sendDate ? fmtDate(r.sendDate) : '-',
           'Tarikh Pulang': !servis && r.returnDate ? fmtDate(r.returnDate) : '-', 'Hari di Vendor': servis ? '-' : (rmaDays(r) ?? '-'),
           Status: servis ? 'Selesai' : (rmaLabel(RMA_STATUSES, r.status) || '-'), Keputusan: r.result ? rmaLabel(RMA_RESULTS, r.result) : '-',
@@ -22380,17 +22382,21 @@ tr.late td{background:#fff3e0}
           Object.keys(equipEditIdx).forEach(k => { if(equipEditIdx[k] !== null) cancelEditEquip(k); });
         }
         // Only mutate local state after Firestore write confirmed
-        if(data.siteEquip) { siteEquip.value = restoredSiteEquip; equipLoadState.cctv = true; }
+        // Merged by site, not replaced: a site the backup doesn't have is not
+        // written, so it still holds its equipment in Firestore — dropping it
+        // from memory showed it as empty, and the next "Simpan Semua" there
+        // overwrote the real list. equipLoadState is left alone for the same
+        // reason: if the load had failed, the other sites are still missing.
+        if(data.siteEquip) siteEquip.value = { ...siteEquip.value, ...restoredSiteEquip };
         if(data.virSiteEquip || data.virSiteEquipBCD || data.virSiteEquipOptager || data.virSiteEquipVCS || data.virSiteEquipSony) {
           // Systems absent from the backup were not written (see hasSys) —
           // keep what's in memory for them too.
-          if(data.virSiteEquip) virSiteEquip.value = restoredVirRooms;
-          if(data.virSiteEquipBCD) virSiteEquipBCD.value = restoredVirBcd;
-          if(data.virSiteEquipOptager) virSiteEquipOptager.value = restoredVirOptager;
+          if(data.virSiteEquip) virSiteEquip.value = { ...virSiteEquip.value, ...restoredVirRooms };
+          if(data.virSiteEquipBCD) virSiteEquipBCD.value = { ...virSiteEquipBCD.value, ...restoredVirBcd };
+          if(data.virSiteEquipOptager) virSiteEquipOptager.value = { ...virSiteEquipOptager.value, ...restoredVirOptager };
           _dropVirRoomMoves();
-          if(data.virSiteEquipVCS) virSiteEquipVCS.value = restoredVirVcs;
-          if(data.virSiteEquipSony) virSiteEquipSony.value = restoredVirSony;
-          equipLoadState.vir = true;
+          if(data.virSiteEquipVCS) virSiteEquipVCS.value = { ...virSiteEquipVCS.value, ...restoredVirVcs };
+          if(data.virSiteEquipSony) virSiteEquipSony.value = { ...virSiteEquipSony.value, ...restoredVirSony };
         }
 
         if(data.pmRecords?.length) {
@@ -25989,7 +25995,9 @@ tr.late td{background:#fff3e0}
       }
       const _logName = authProfile.value?.name || authProfile.value?.username || '';
       if(_myEditingRec) { try { await Promise.race([_setMyEditing(''), new Promise(r => setTimeout(r, 2000))]); } catch(e) {} }
-      await logAudit('LOGOUT', _logName);
+      // Capped like the two above: offline, a Firestore write never resolves,
+      // so the logout (idle auto-logout too) used to stop here forever.
+      await Promise.race([logAudit('LOGOUT', _logName), new Promise(r => setTimeout(r, 3000))]);
       // Close every dialog. On a shared PC an idle auto-logout used to leave
       // a half-filled form (RMA, user, kontrak, peralatan...) or a pending
       // "Padam ...?" confirmation open, and the NEXT person to sign in got
@@ -26212,15 +26220,26 @@ tr.late td{background:#fff3e0}
       // (they end up split into the companion credentials collection on
       // save, same as manually-added ones). Scanned images simply leave
       // these columns blank.
-      cameras:  ['name','ip','camType','brand','model','accessory','serial','accessUser','accessPw','nvrRef'],
-      nvr:      ['name','type','brand','model','serial','ip','accessUser','accessPw'],
-      hdd:      ['brand','model','serial','capacity','config','nvrRef'],
-      switches: ['name','brand','model','serial','accessUser','accessPw'],
-      alarms:   ['name','type','brand','model','serial','accessUser','accessPw'],
-      misc:     ['name','category','brand','model','serial','accessUser','accessPw'],
-      servers:  ['name','brand','model','serial','processor','ram','storage','gpu','mobo','moboType','lan2Ip','lanIp','wifiIp','os','optagerMachineId'],
-      tablets:  ['name','brand','model','serial','imei','controlAppMachineId'],
+      cameras:  ['name','ip','camType','brand','model','accessory','serial','installDate','accessUser','accessPw','nvrRef'],
+      nvr:      ['name','type','brand','model','serial','ip','installDate','accessUser','accessPw'],
+      hdd:      ['brand','model','serial','capacity','totalUnit','config','nvrRef','installDate'],
+      // ip / installDate / totalUnit are on every add form too — a sheet's
+      // "IP Address", "Tarikh Pasang" and "Jumlah Unit" were dropped silently.
+      switches: ['name','ip','brand','model','serial','installDate','accessUser','accessPw'],
+      alarms:   ['name','ip','type','brand','model','serial','installDate','accessUser','accessPw'],
+      misc:     ['name','ip','category','brand','model','serial','installDate','accessUser','accessPw'],
+      servers:  ['name','brand','model','serial','processor','ram','storage','gpu','mobo','moboType','lan2Ip','lanIp','wifiIp','os','optagerMachineId','installDate'],
+      tablets:  ['name','brand','model','serial','imei','controlAppMachineId','installDate'],
     };
+    // Which field identifies a unit — only these two kinds go by IP.
+    const _dupFieldOf = kind => (kind === 'cameras' || kind === 'nvr') ? 'ip' : 'serial';
+    // "15/03/2020" (also - or .) → the 2020-03-15 the date fields store;
+    // anything else ("2020", "N/A") stays as typed.
+    function _importDate(v) {
+      const t = String(v || '').trim(), m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(t);
+      if(!m || isNaN(_installDateMs(t))) return t;
+      return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+    }
     function _normCamType(v) {
       const t = String(v || '').trim();
       if(!t) return 'Indoor';
@@ -26241,6 +26260,9 @@ tr.late td{background:#fff3e0}
       capacity: ['capacity','kapasiti','size'],
       config:   ['config','configuration','konfigurasi','raid'],
       nvrRef:   ['nvr','nvr ref','nvr berkaitan'],
+      installDate: ['tarikh pasang','tarikh pemasangan','install date','installation date','date installed','installed'],
+      // never plain "unit": a data row ("4 unit … RAID 5") would look like a header
+      totalUnit: ['jumlah unit','total unit','bilangan unit','bil unit','kuantiti','quantity','qty'],
       accessUser: ['access user','username','user name','pengguna','login'],
       accessPw:   ['access pw','password','kata laluan','passwd'],
       // Appliance/Server (servers) + Tablet spec fields — these keys existed
@@ -26400,6 +26422,7 @@ tr.late td{background:#fff3e0}
         const brandHit = BRANDS.find(b => v.toLowerCase() === b.toLowerCase() || v.toLowerCase().includes(b.toLowerCase().split(' ')[0].toLowerCase()));
         if('brand' in row && !row.brand && brandHit && v.length < 30) { row.brand = brandHit; return; }
         if('serial' in row && serialRe.test(v) && /\d/.test(v) && /[A-Za-z]/.test(v)) { serialCands.push(v); return; }
+        if('installDate' in row && !row.installDate && /^\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}$/.test(v)) { row.installDate = v; return; }
         if('capacity' in row && !row.capacity && /^\d+(\.\d+)?\s*(TB|GB)$/i.test(v)) { row.capacity = v; return; }
         // A bare 15-digit IMEI has no letters, so serialRe skips it and it
         // would otherwise fall through to leftover and become the Name.
@@ -26604,7 +26627,7 @@ tr.late td{background:#fff3e0}
       const store = targetProj === 'vir' ? activeEquip() : siteEquip.value;
       if(!store[targetSiteId]) store[targetSiteId] = {cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[],servers:[],tablets:[]};
       const list = store[targetSiteId][kind];
-      const dupField = IMPORT_FIELD_KEYS[kind].includes('ip') ? 'ip' : 'serial';
+      const dupField = _dupFieldOf(kind);
       // Same rule as _findDupConflict: a placeholder serial ("N/A", "-") is
       // no identifier — every row after the first sharing one was skipped
       // as a "duplicate".
@@ -26636,6 +26659,8 @@ tr.late td{background:#fff3e0}
         }
         const item = { _uid: _genId(), _ts: Date.now() };
         IMPORT_FIELD_KEYS[kind].forEach(k => item[k] = r[k] || '');
+        item.installDate = _importDate(item.installDate);
+        if(kind === 'hdd') item.totalUnit = (/\d+/.exec(item.totalUnit) || [''])[0]; // "4 unit" → 4, as the form stores it
         if(kind === 'cameras') item.camType = _normCamType(item.camType);
         if(kind === 'nvr' && !item.type) item.type = 'NVR';
         if(kind === 'hdd' && !item.config) item.config = 'RAID 5';
@@ -26694,7 +26719,12 @@ tr.late td{background:#fff3e0}
         if(ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
           await _ensureXLSX();
           const buf = await _readFileAsArrayBuffer(file);
-          const wb = XLSX.read(buf, { type: 'array' });
+          // CSV: every value stays the text in the file. Left to guess, the
+          // reader turned a model "3-10" into the date 3/10/01, and read
+          // UTF-8 names as Latin ("é" → "Ã©").
+          let csvTxt = null;
+          if(ext === 'csv') { try { csvTxt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch(e) { csvTxt = new TextDecoder('windows-1252').decode(buf); } }
+          const wb = csvTxt !== null ? XLSX.read(csvTxt, { type: 'string', raw: true }) : XLSX.read(buf, { type: 'array', cellNF: true });
           const ws = wb.Sheets[wb.SheetNames[0]];
           // A long all-digit value stored as a number (IMEI, numeric serial)
           // reads in Excel's "General" look — 351234567890123 came in as
@@ -26702,7 +26732,16 @@ tr.late td{background:#fff3e0}
           // lost on import. Whole numbers are taken as they are instead.
           Object.keys(ws).forEach(k => {
             const c = ws[k];
-            if(k[0] !== '!' && c && c.t === 'n' && Number.isSafeInteger(c.v) && /E[+-]/i.test(String(c.w || ''))) c.w = String(c.v);
+            if(k[0] === '!' || !c || c.t !== 'n') return;
+            // A real date cell reads day first, whatever its format (Excel's
+            // default shows 5 March as "3/5/20").
+            if(c.z && XLSX.SSF.is_date(c.z)) {
+              const d = /y/i.test(c.z) && XLSX.SSF.parse_date_code(c.v);
+              if(d) c.w = `${String(d.d).padStart(2,'0')}/${String(d.m).padStart(2,'0')}/${d.y}`;
+              return;
+            }
+            // …and a serial formatted with separators came in as "1,234,567"
+            if(Number.isSafeInteger(c.v) && /E[+-]|\d,\d/i.test(String(c.w || ''))) c.w = String(c.v);
           });
           const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
           rows = _rowsFromTable(aoa, kind);
@@ -27434,9 +27473,12 @@ tr.late td{background:#fff3e0}
       try {
         const eq = {};
         SITES.forEach(s=>{ eq[s.id]={cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[]}; });
-        const VIR_EQUIP_SHAPE = {cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[],servers:[],tablets:[]};
+        // A function, not one shared object: spreading a shared object copies the
+        // references, so every site without data pointed at the SAME arrays and
+        // a unit added at one site appeared (and could be saved) at the others.
+        const VIR_EQUIP_SHAPE = () => ({cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[],servers:[],tablets:[]});
         const veqRooms = {}, veqBcd = {}, veqOptager = {}, veqVcs = {}, veqSony = {};
-        VIR_SITES.forEach(s=>{ veqRooms[s.id]={rooms:[]}; veqBcd[s.id]={...VIR_EQUIP_SHAPE}; veqOptager[s.id]={byRoom:{}}; veqVcs[s.id]={byRoom:{}}; veqSony[s.id]={byRoom:{}}; });
+        VIR_SITES.forEach(s=>{ veqRooms[s.id]={rooms:[]}; veqBcd[s.id]=VIR_EQUIP_SHAPE(); veqOptager[s.id]={byRoom:{}}; veqVcs[s.id]={byRoom:{}}; veqSony[s.id]={byRoom:{}}; });
 
         // All of these reads are independent of each other — firing them
         // together (instead of one `await` at a time) cuts login load time
@@ -27515,12 +27557,16 @@ tr.late td{background:#fff3e0}
         // saved before some equipment category existed in the schema (e.g.
         // "misc" for older records) would otherwise load with that field
         // missing entirely, and pushing onto `undefined` later throws.
+        // Applied to _equipRev only where the equipment itself is replaced:
+        // moving the version forward over kept older data let the next save
+        // overwrite another user's change without a conflict warning.
+        const _newRevs = { cctv:{}, vir:{} };
         if(snap) snap.forEach(doc=>{
           // _rev/_revBy/_revAt are the doc's save-version stamp (see
           // _equipRev) — tracked separately, never part of the equipment object.
           const { _rev, _revBy, _revAt, ...d } = doc.data();
           eq[doc.id] = {cameras:[],nvr:[],hdd:[],switches:[],alarms:[],misc:[], ...d};
-          _equipRev['siteEquipment:'+doc.id] = _rev || null;
+          _newRevs.cctv['siteEquipment:'+doc.id] = _rev || null;
         });
         // Auto-tidy any site whose list was saved out of order before the
         // auto-sort-on-add/edit existed — this fixes it in local state on
@@ -27545,6 +27591,7 @@ tr.late td{background:#fff3e0}
         const _cctvEquipOk = !!snap && (!_needCreds || !!credSnap);
         if(_cctvEquipOk || !equipLoadState.cctv || !Object.keys(siteEquip.value || {}).length) {
           siteEquip.value = eq;
+          Object.assign(_equipRev, _newRevs.cctv);
           equipLoadState.cctv = _cctvEquipOk;
         }
         // Fresh server copy in memory → a held save-conflict on it is moot
@@ -27556,7 +27603,7 @@ tr.late td{background:#fff3e0}
         // 'Optager HD4000' (their physical asset types don't overlap).
         if(vsnap) vsnap.forEach(doc=>{
           const d = doc.data();
-          _equipRev['virSiteEquipment:'+doc.id] = d._rev || null;
+          _newRevs.vir['virSiteEquipment:'+doc.id] = d._rev || null;
           veqRooms[doc.id] = { rooms: (Array.isArray(d.rooms) ? d.rooms : []).filter(r => r && typeof r === 'object') };
           // Legacy docs saved before the BCD/Optager split kept
           // cameras/nvr/hdd/switches/alarms at the top level — treat those
@@ -27565,7 +27612,7 @@ tr.late td{background:#fff3e0}
           const legacy = !d.BCD && (d.cameras || d.nvr || d.hdd || d.switches || d.alarms)
             ? {cameras:d.cameras||[], nvr:d.nvr||[], hdd:d.hdd||[], switches:d.switches||[], alarms:d.alarms||[]}
             : null;
-          veqBcd[doc.id] = {...VIR_EQUIP_SHAPE, ...(d.BCD || legacy || {})};
+          veqBcd[doc.id] = {...VIR_EQUIP_SHAPE(), ...(d.BCD || legacy || {})};
           // Optager is room-scoped (unlike BCD) — normalize whatever shape
           // this doc has (already room-scoped, or the old flat pre-split
           // shape) into {byRoom:{...}}. See _normalizeOptagerRec.
@@ -27606,6 +27653,7 @@ tr.late td{background:#fff3e0}
         const _virEquipOk = !!vsnap && (!_needCreds || !!vCredSnap);
         if(_virEquipOk || !equipLoadState.vir || !Object.keys(virSiteEquip.value || {}).length) {
           virSiteEquip.value = veqRooms;
+          Object.assign(_equipRev, _newRevs.vir);
           virSiteEquipBCD.value = veqBcd;
           virSiteEquipOptager.value = veqOptager;
           virSiteEquipVCS.value = veqVcs;
@@ -28605,6 +28653,7 @@ Teruskan tukar emel?`)) return;
 
     function openKModal(existing) {
       kModal.err = '';
+      kModal._legacyArea = '';
       _kModalLoading = true;
       // Remember which project (CCTV/VIR) this specific record actually
       // belongs to — separate from kontraktorLuarProject (the currently
@@ -28640,6 +28689,7 @@ Teruskan tukar emel?`)) return;
             kModal.kawasan = parts.slice(0,-1).join(', ');
           } else {
             kModal.negeri = ''; kModal.kawasan = '';
+            kModal._legacyArea = existing.areaService || ''; // kept by saveKModal unless a dropdown is picked
           }
           kModal.subKawasan = '';
         }
@@ -28666,7 +28716,7 @@ Teruskan tukar emel?`)) return;
       if(!isValidPhone(kModal.phone)) { kModal.err = 'Format no. telefon tidak sah.'; return; }
       const proj = kModal.proj;
       const areaParts = [kModal.subKawasan, kModal.kawasan, kModal.negeri].filter(Boolean);
-      const areaService = areaParts.join(', ');
+      const areaService = areaParts.join(', ') || kModal._legacyArea || '';
       const _ss = kModal._sess;
       const entry = { id: kModal.editId || _genId(), name: kModal.name.trim(), bidangKerja: kModal.bidangKerja.trim(), areaService, negeri: kModal.negeri, kawasan: kModal.kawasan, subKawasan: kModal.subKawasan, phone: kModal.phone.trim() };
       // A double-click on Simpan used to run this twice — each run mints its
@@ -29116,6 +29166,7 @@ Teruskan tukar emel?`)) return;
     }
     function pickOptagerRoom(roomUid) {
       const site = virRoomPickerModal.site;
+      if(!site) return; // second Enter while the dialog is closing — would open the page with no site
       virRoomPickerModal.show = false;
       virRoomPickerModal.site = null;
       openOptagerRoomEquip(site, roomUid);
@@ -29145,6 +29196,7 @@ Teruskan tukar emel?`)) return;
     }
     function pickVcsRoom(roomUid) {
       const site = virRoomPickerModal.site;
+      if(!site) return; // second Enter while the dialog is closing — would open the page with no site
       virRoomPickerModal.show = false;
       virRoomPickerModal.site = null;
       openVcsRoomEquip(site, roomUid);
@@ -29172,6 +29224,7 @@ Teruskan tukar emel?`)) return;
     }
     function pickSonyRoom(roomUid) {
       const site = virRoomPickerModal.site;
+      if(!site) return; // second Enter while the dialog is closing — would open the page with no site
       virRoomPickerModal.show = false;
       virRoomPickerModal.site = null;
       openSonyRoomEquip(site, roomUid);
@@ -30854,7 +30907,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     // duplicate. Same reason equipSerialIndex leaves misc out.
     const _QTY_RE = /^\d{1,3}\s*(unit|units|pcs?|set|sets|nos?|buah|biji|keping|ea)?\.?$/i;
     function _findDupConflict(kind, list, item, excludeIdx) {
-      const dupField = IMPORT_FIELD_KEYS[kind].includes('ip') ? 'ip' : 'serial';
+      const dupField = _dupFieldOf(kind);
       const val = String(item[dupField]||'').trim().toLowerCase();
       if(!val || (dupField==='serial' && _NON_UNIQUE_SERIAL_PLACEHOLDERS.has(val))) return null;
       if(kind === 'misc' && _QTY_RE.test(val)) return null;
@@ -31896,6 +31949,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // Firestore's local queue — say so instead of "Menyimpan…" forever.
       const saveTok = ++_equipSaveTok;
       _setEquipSaveStatus(revKey, navigator.onLine === false ? 'offline' : 'saving', saveTok);
+      const _prevRev = _equipRev[revKey];
       try {
         // Batched into one round-trip instead of two sequential awaited
         // .set() calls — this fires on every auto-save (every ~2s of
@@ -31929,6 +31983,9 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         // someone's actively typing would be constant visual noise, not delight.
         if(opts.toast !== false) { showToast('Peralatan berjaya disimpan!'); flashSavedCheckmark(); }
       } catch(e){
+        // Nothing reached the server: go back to the version we loaded, or the
+        // retry reports a conflict with another user that never happened.
+        if(_equipRev[revKey] === rev) _equipRev[revKey] = _prevRev;
         _setEquipSaveStatus(revKey, 'error', saveTok);
         // Firestore caps a document at 1 MiB — everything for one site (for
         // VIR: every room of every system) is one doc. Say what to do.
@@ -32672,7 +32729,9 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       } else {
         const parsedItems = _parseNota(r.notaCatatan);
         pm.notaItems = parsedItems.length
-          ? parsedItems.map(p => ({ masalah:p.masalah||'', tindakan:p.tindakan||'', status:'' }))
+          // Status kept (as the dropdown's own values): blanked, a re-save
+          // silently took the item's still-open issue off the Backlog.
+          ? parsedItems.map(p => ({ masalah:p.masalah||'', tindakan:p.tindakan||'', status: ({ selesai:'SELESAI', tidak:'TIDAK SELESAI', pending:'TIDAK SELESAI' })[notaStatusKind(p.status)] || '' }))
           : [{ masalah: r.notaCatatan||'', tindakan:'', status:'' }];
         // Legacy records had a per-item status, not one overall summary —
         // best-effort fallback is the first parsed item's status, if any.
@@ -33405,110 +33464,170 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         ws[ref].w = String(val);
       };
       const clr = (ref) => { if (ws[ref]) { ws[ref].v = ''; ws[ref].w = ''; edits[ref] = ''; } };
-      const setTick = (okRef, noRef, status, okVal='Baik') => {
-        if (status === okVal || status === 'Ya') { setCell(okRef, tick); clr(noRef); }
-        else { setCell(noRef, tick); clr(okRef); }
+      // Each check is label+box twice: "Baik" [W] "Tidak" [AA], and the
+      // same at AF / AK. The ✗ tick used to go on the "Tidak" label itself.
+      // No status recorded = both boxes empty.
+      const setTick = (okRef, noRef, status) => {
+        clr(okRef); clr(noRef);
+        if (status === 'Baik' || status === 'Ya') setCell(okRef, tick);
+        else if (status === 'Tidak' || status === 'Rosak') setCell(noRef, tick);
       };
+      // The template file is a borang filled in for ONE site (Batu Pahat).
+      // Whatever this export didn't overwrite — its serial numbers, second
+      // NVR/switch, workstation, logins, ready-made ticks — went out on
+      // every other site's borang. Rows with nothing to show are emptied.
+      const ROW_COLS = ['C','D','N','V','W','Y','AA','AD','AF','AI','AK','AN'];
+      const clrRow = row => ROW_COLS.forEach(col => clr(col+row));
+      const clrTicks = row => ['W','AA','AF','AK'].forEach(col => clr(col+row));
+      const list = a => Array.isArray(a) ? a.filter(Boolean) : [];
+      const brandModel = x => [x.brand, x.model].filter(Boolean).join(' ');
+      const models = l => [...new Set(l.map(brandModel).filter(Boolean))].join(', ');
+      const LOGIN = 'Username :                   / Password : ';
 
       // Header
       setCell('AF6', r.refNo || '');
-      setCell('F9', r.siteName);
+      setCell('F9', r.siteName || '');
       // An older record with no year showed "— undefined" — fall back to the visit date's year.
       const _xlYear = r.year || (/^\d{4}/.test(r.visitDate || '') ? r.visitDate.slice(0, 4) : '');
       setCell('F10', ((r.month?MONTHS[r.month-1]:'—') + ' ' + _xlYear).trim());
+      // CM / PM box, and which of the year's PM visits (1 / 2 / 3)
+      if(r.maintType === 'CM') setCell('N12', tick); else if(r.maintType === 'PM') setCell('AH12', tick);
+      if(r.maintType === 'PM' && [1,2,3].includes(+r.pmNo)) {
+        ['AL12','AN12','AP12'].forEach((c, i) => { if(i + 1 !== +r.pmNo) clr(c); });
+        clr('AM12'); clr('AO12');
+      }
 
       // Indoor cameras (rows 25,27,29,31,33,35,37,39,41,43)
-      const _isOut = c => ['outdoor','ptz'].includes(String(c.camType||'').trim().toLowerCase());
-      const indoor = (r.cameras||[]).filter(c => !_isOut(c));
-      const outdoor = (r.cameras||[]).filter(_isOut);
-      indoor.forEach((c, i) => {
-        if(i >= 10) return;
-        const row = 25 + (i * 2);
-        setCell('C'+row, i+1); setCell('D'+row, c.name);
-        setCell('N'+row, c.ip); setCell('AN'+row, c.serial);
-        setTick('W'+row,'Y'+row, c.display);
-        if(c.icam==='N/A'){clr('AF'+row);clr('AI'+row);}else setTick('AF'+row,'AI'+row, c.icam);
-      });
-      // clear unused indoor rows
-      for(let i=indoor.length;i<10;i++){
-        const row=25+(i*2);
-        ['C','D','N','V','W','Y','AD','AF','AI','AN'].forEach(col=>clr(col+row));
-      }
-
+      const _camT = c => String(c.camType||'').trim().toLowerCase();
+      const _isOut = c => ['outdoor','ptz'].includes(_camT(c));
+      const cams = list(r.cameras);
+      const indoor = cams.filter(c => !_isOut(c));
+      const outdoor = cams.filter(_isOut);
+      const camRow = (row, c, i) => {
+        setCell('C'+row, i+1); setCell('D'+row, c.name||'');
+        setCell('N'+row, c.ip||''); setCell('AN'+row, c.serial||'');
+        setTick('W'+row,'AA'+row, c.display);
+        setTick('AF'+row,'AK'+row, c.icam);
+      };
+      for(let i=0;i<10;i++) indoor[i] ? camRow(25+(i*2), indoor[i], i) : clrRow(25+(i*2));
       // Outdoor cameras (rows 49,51,53...)
-      outdoor.forEach((c, i) => {
-        if(i >= 14) return;
-        const row = 49 + (i * 2);
-        setCell('C'+row, i+1); setCell('D'+row, c.name);
-        setCell('N'+row, c.ip); setCell('AN'+row, c.serial);
-        setTick('W'+row,'Y'+row, c.display);
-        if(c.icam==='N/A'){clr('AF'+row);clr('AI'+row);}else setTick('AF'+row,'AI'+row, c.icam);
-      });
-      for(let i=outdoor.length;i<14;i++){
-        const row=49+(i*2);
-        ['C','D','N','V','W','Y','AD','AF','AI','AN'].forEach(col=>clr(col+row));
-      }
+      for(let i=0;i<14;i++) outdoor[i] ? camRow(49+(i*2), outdoor[i], i) : clrRow(49+(i*2));
+      setCell('C21', (models(indoor) + ' (Indoor)').trim()); setCell('C22', LOGIN);
+      setCell('C45', (models(outdoor) + ' (Outdoor)').trim()); setCell('C46', LOGIN);
 
-      // Camera counts
-      setCell('H15', (r.cameras||[]).length);
-      setCell('O15', outdoor.length);
-      setCell('Y15', indoor.length);
+      // Camera counts — O15 is the "Indoor" box and Y15 the "Outdoor" one
+      // (they were swapped); IR Cam and PTZ have their own.
+      const nIr = cams.filter(c => _camT(c)==='ir cam').length, nPtz = cams.filter(c => _camT(c)==='ptz').length;
+      setCell('H15', cams.length);
+      setCell('O15', indoor.length - nIr);
+      setCell('Y15', outdoor.length - nPtz);
+      setCell('AJ15', nIr);
+      setCell('AU15', nPtz);
+      clr('AE15'); // stray "33"
 
       // NVR (rows 82, 86)
-      const nvrRows = [82, 86];
-      (r.nvr||[]).forEach((n, i) => {
-        if(i >= nvrRows.length) return;
-        const row = nvrRows[i];
-        setCell('C'+row, i+1); setCell('D'+row, n.name);
-        setCell('N'+row, n.ip||''); setCell('AN'+row, n.serial);
-        setTick('W'+row,'Y'+row, n.status);
-        setTick('AF'+row,'AI'+row, n.asmOp);
+      const nvrRows = [82, 86], nvrs = list(r.nvr);
+      nvrRows.forEach((row, i) => {
+        const n = nvrs[i];
+        setCell(i ? 'C84' : 'C78', n ? (brandModel(n) || 'NVR') : i ? '' : 'NVR');
+        if(!n) { clrRow(row); return; }
+        setCell('C'+row, i+1); setCell('D'+row, n.name||'');
+        setCell('N'+row, n.ip||''); setCell('AN'+row, n.serial||'');
+        setTick('W'+row,'AA'+row, n.status);
+        setTick('AF'+row,'AK'+row, n.asmOp);
       });
+      setCell('C79', LOGIN);
 
       // HDD (row 92)
-      if(r.hdd && r.hdd[0]){
-        const h=r.hdd[0];
-        setCell('D92', ([h.brand, h.model].filter(Boolean).join(' ') || '—')+' ('+(h.capacity||'—')+' x'+(h.totalUnit||'1')+'unit) — '+(h.raidType||'—'));
-        setCell('AN92', h.serial);
-        setTick('AF92','AI92', h.status);
-      }
+      const hdds = list(r.hdd), h = hdds[0];
+      setCell('C89', h ? (brandModel(h) || 'Hard Disk') : 'Hard Disk');
+      if(h){
+        setCell('D92', (brandModel(h) || '—')+' ('+(h.capacity||'—')+' x'+(h.totalUnit||'1')+'unit) — '+(h.raidType||'—'));
+        setCell('N92', (h.totalUnit||'1')+' unit');
+        setCell('AN92', h.serial||'');
+        setTick('W92','AA92', h.raidType ? (h.raidType==='RAID 5' ? 'Ya' : 'Tidak') : '');
+        setTick('AF92','AK92', h.status);
+      } else clrRow(92);
 
       // Network Switch (rows 98, 100)
-      const swRows = [98, 100];
-      (r.switches||[]).forEach((s,i)=>{
-        if(i>=swRows.length) return;
-        const row=swRows[i];
-        setCell('D'+row, [s.brand, s.model].filter(Boolean).join(' ')); setCell('AN'+row, s.serial);
-        setTick('AA'+row,'Y'+row, s.errNotif==='Tiada'?'Baik':'Tidak');
-        setTick('AF'+row,'AI'+row, s.portStatus);
+      const swRows = [98, 100], sws = list(r.switches);
+      setCell('C95', 'Network Switch');
+      swRows.forEach((row, i) => {
+        const s = sws[i];
+        if(!s) { clrRow(row); return; }
+        setCell('C'+row, i+1); setCell('D'+row, brandModel(s) || s.name || ''); setCell('N'+row, s.ip||''); setCell('AN'+row, s.serial||'');
+        // this column asks "Error Notification: Ya / Tidak"
+        setTick('W'+row,'AA'+row, s.errNotif==='Ada' ? 'Ya' : s.errNotif==='Tiada' ? 'Tidak' : '');
+        setTick('AF'+row,'AK'+row, s.portStatus);
       });
+
+      // 5. ASM software and 6. iCam server: the borang records nothing for
+      // these — the check rows stay, unticked, for filling in by hand.
+      ['O105','R105','O107','R107'].forEach((c, i) => { if(!(i % 2)) clr(c); });
+      [105,107].forEach(clrTicks);
+      [105,107,109,111,113,115,117].forEach(row => { clr('AQ'+row); clr('AU'+row); });
+      setCell('AD119', 'Username : '); setCell('AN119', 'Password : ');
+      setCell('C122', 'Server iCam Replicator'); clr('N130');
+      [126,128,130,132,134].forEach(clrTicks);
 
       // Alarms (rows 140, 142, 144, 146, 148, 150)
-      const almRows=[140,142,144,146,148,150];
-      (r.alarms||[]).forEach((a,i)=>{
-        if(i>=almRows.length) return;
-        const row=almRows[i];
-        setCell('D'+row, a.name); setCell('N'+row, a.type||'');
+      const almRows=[140,142,144,146,148,150], alms = list(r.alarms);
+      setCell('C137', 'SMS Alarm System');
+      almRows.forEach((row, i) => {
+        const a = alms[i];
+        if(!a) { clrRow(row); return; }
+        ['V','Y'].forEach((c, k) => setCell(c+row, k ? 'Tidak' : 'Ya')); // some of these rows have no such labels
+        setCell('C'+row, i+1); setCell('D'+row, [a.name, a.type && '('+a.type+')'].filter(Boolean).join(' ')); setCell('N'+row, a.ip||'');
         setCell('AN'+row, a.serial||'');
-        setTick('AF'+row,'AI'+row, a.func);
+        setTick('W'+row,'AA'+row, a.func);
+        setTick('AF'+row,'AK'+row, a.status);
       });
 
-      // Support (rows 156,158,160,162,164,166,168,170,176)
-      const supRows=[156,158,160,162,164,166,168,170];
-      (Array.isArray(r.support) ? r.support : []).forEach((s,i)=>{
-        if(i>=supRows.length) return;
-        const row=supRows[i];
-        setTick('AF'+row,'AI'+row, s.status);
+      // Peralatan Sokongan: the first 5 rows (156-164) hold the borang's
+      // Peralatan Lain-lain; rack / konsol / kabel / buku log are ticked on
+      // their own row, found by key — they used to be ticked by position,
+      // so "Management Rack" landed on a TV.
+      const supRows = [156,158,160,162,164], misc = list(r.misc);
+      supRows.forEach((row, i) => {
+        const m = misc[i];
+        clrRow(row);
+        if(!m) return;
+        const isQty = _QTY_RE.test(String(m.serial||'').trim());
+        setCell('C'+row, i+1); setCell('D'+row, [m.name, brandModel(m) && '- '+brandModel(m)].filter(Boolean).join(' '));
+        setCell('N'+row, isQty ? m.serial : 1); setCell('AN'+row, isQty ? '' : (m.serial||''));
+        setCell('V'+row, 'Ya'); setCell('Y'+row, 'Tidak'); setCell('AD'+row, 'Baik'); setCell('AI'+row, 'Tidak');
+        setTick('AF'+row,'AK'+row, m.status);
+      });
+      const supBy = Object.fromEntries(list(r.support).map(x => [x.key, x]));
+      const SUP_FIXED = { rack:166, konsol:168, kabel:170, bukuLog:176 };
+      Object.entries(SUP_FIXED).forEach(([key, row]) => {
+        const x = supBy[key];
+        clrTicks(row);
+        if(row < 176) { clr('N'+row); setTick('W'+row,'AA'+row, supBy.kebersihan?.status); }
+        setCell('AN'+row, x?.nota||'');
+        setTick('AF'+row,'AK'+row, x?.status);
       });
 
-      // Signatures - Contractor
-      setCell('G201', r.contractorName||'');
-      setCell('G202', r.contractorTarikh ? fmtDateDash(r.contractorTarikh) : ''); // dd-mm-yyyy, as on the printed borang
-      setCell('G203', r.contractorJawatan||'');
-      // Signatures - Client
+      // NOTA (rows 179-193, one line each) — was left out of the file.
+      const notaLines = String(r.notaCatatan||'').split('\n').map(l => l.trimEnd()).filter(l => l.trim())
+        .flatMap(l => l.match(/.{1,120}(?:\s+|$)|.{1,120}/g) || []);
+      const notaCut = notaLines.length > 15;
+      if(notaCut) notaLines.splice(14, notaLines.length, '… (sambungan nota: rujuk borang PDF)');
+      notaLines.forEach((l, i) => setCell('B'+(179+i), l.trimEnd()));
+
+      // Signatures — Contractor. F:S is one merged cell, so the value goes
+      // in F with its ":" (written to G it was never visible).
+      const sign = (row, v) => setCell('F'+row, ': '+(v||''));
+      sign(201, r.contractorName);
+      sign(202, r.contractorTarikh ? fmtDateDash(r.contractorTarikh) : ''); // dd-mm-yyyy, as on the printed borang
+      sign(203, r.contractorJawatan);
+      // Client (negeri/cawangan), then HQ
       setCell('AF201', r.clientName||'');
       setCell('AF202', r.clientTarikh ? fmtDateDash(r.clientTarikh) : '');
       setCell('AF203', r.clientJawatan||'');
+      sign(212, r.client2Name);
+      sign(213, r.client2Tarikh ? fmtDateDash(r.client2Tarikh) : '');
+      sign(214, r.client2Jawatan);
 
       _saveTemplateXlsx(tplB64, { [wb.SheetNames[0]]: edits }, 'PM-'+(r.siteName||'site').replace(/\s+/g,'-')+'-'+(r.month?MONTHS[r.month-1]:'NA')+'-'+(_xlYear||'NA')+'.xlsx');
       await logAudit('EXPORT_EXCEL', `${r.refNo||'-'} — ${r.siteName}`);
@@ -33519,7 +33638,9 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         [indoor.length - 10, 'kamera dalaman (had 10)'], [outdoor.length - 14, 'kamera luaran (had 14)'],
         [_len(r.nvr) - nvrRows.length, `NVR (had ${nvrRows.length})`], [_len(r.hdd) - 1, 'HDD (had 1)'],
         [_len(r.switches) - swRows.length, `switch (had ${swRows.length})`], [_len(r.alarms) - almRows.length, `alarm (had ${almRows.length})`],
+        [_len(r.misc) - supRows.length, `peralatan lain-lain (had ${supRows.length})`], [_len(r.outOfScope), 'peralatan di luar skop'],
       ].filter(([n]) => n > 0).map(([n, l]) => `${n} ${l}`);
+      if(notaCut) _over.push('sebahagian nota');
       if(_over.length) showToast(`Excel dieksport, tetapi templat Excel tidak muat semua item — tidak dimasukkan: ${_over.join(', ')}. Guna PDF atau DOCX untuk senarai penuh.`, 'error');
       else showToast('Excel berjaya dieksport!');
     }
@@ -33534,6 +33655,9 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     }
     async function _exportExcelVir() {
       const r = viewPM.value;
+      // The official Excel template is the BCD checklist only. An Optager /
+      // VCS / SONY borang came out as a blank BCD form with its site name on.
+      if((r.virSystem || 'BCD') !== 'BCD') { showToast('Templat Excel VIR hanya untuk sistem BCD. Guna PDF atau DOCX untuk ' + r.virSystem + '.', 'error'); return; }
       await _ensureXLSX();
       const tplB64 = await _loadVirTemplateB64();
       const wb = XLSX_TEMPLATE.read(tplB64, {type:'base64'});
@@ -33548,6 +33672,16 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         // overwrite it, leaving the value box empty)
         set('E9', r.visitDate ? fmtDateDash(r.visitDate) : ''); // dd-mm-yyyy, as on the printed borang
         set('E10', r.virRoomNo||'');
+        const _box = on => on ? '☑' : '☐';
+        set('E11', _box(r.maintType==='PM') + ' PENYELENGGARAAN PENCEGAHAN  |   ' + _box(r.maintType==='CM') + ' PENYELENGGARAAN PEMBAIKAN ');
+        // The first copy still carried the serial numbers and firmware of the
+        // room the template was made from (Perlis); the other two are blank.
+        ['C52','K60','C90','C94','K108','C116','C166','K166'].forEach(c => set(c, '- No. Siri : ……………………………………………………'));
+        ['K20','K68','C126','K126'].forEach(c => set(c, '- Vers (Before Update): ………………………………'));
+        if(String(r.notaCatatan||'').trim()) set('B498', 'Nota:\n' + r.notaCatatan);
+        // Every box starts empty: a checklist group excluded for this room
+        // (or missing from an old record) kept the template's "(√)" AND "(x)".
+        VIR_CHECKLIST_TEMPLATE_BCD.forEach(t => { if(t.okCell) set(t.okCell, ''); if(t.nokCell) set(t.nokCell, ''); });
         // Checklist items — okCell/nokCell now sit only on the group-header
         // rows (see VIR_CHECKLIST_TEMPLATE_BCD), since each original single
         // checkable line was expanded into a header + several individual
@@ -33589,7 +33723,16 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     }
 
     // ---- EXPORT DOCX ----
+    // Guarded like the Excel exports: a failed library load (no line) used to
+    // end with nothing on screen, and a second tap made a second file.
     async function exportDOCX() {
+      if(!viewPM.value || loading.value) return;
+      loading.value = true;
+      try { await _exportDocx(); }
+      catch(e) { console.error(e); showToast('Gagal eksport DOCX: ' + (e?.message || e), 'error'); }
+      finally { loading.value = false; }
+    }
+    async function _exportDocx() {
       const r = viewPM.value;
       if (!r) return;
       await _ensureDocx();
@@ -33670,6 +33813,8 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         width: { size: 100, type: WidthType.PERCENTAGE },
         borders: noBorders(),
       }));
+
+      if (r.status === 'draft') children.push(new Paragraph({ children: [new TextRun({ text: 'DRAF', bold: true, size: 28, color: 'C62828' })], alignment: AlignmentType.CENTER }));
 
       // ── Title bar ──
       const titleText = r.project === 'vir'
@@ -33802,8 +33947,24 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         }
 
       } else {
-        // ── VIR Checklist ──
-        virSectionsFor(r.virSystem).forEach(sec => {
+        // ── Senarai peralatan bilik (Optager / VCS / SONY, as on the PDF) ──
+        if (['Optager HD4000','VCS','SONY'].includes(r.virSystem)) {
+          const isVcs = r.virSystem === 'VCS';
+          [['servers','APPLIANCE'],['cameras','KAMERA'],['switches','POE/NETWORK SWITCH'],['tablets','TABLET'],['misc','LAIN-LAIN']].forEach(([k, title], i) => {
+            const list = (Array.isArray(r[k]) ? r[k] : []).filter(Boolean), isMisc = k === 'misc', isSrv = k === 'servers';
+            children.push(sectionHdr(`${i+1}.  ${title} (${list.length} unit)`));
+            if (list.length) children.push(makeTable(
+              ['No.','Nama',...(isMisc?['Kategori']:[]),'Brand','Model','No. Siri'],
+              list.map((x,n)=>[n+1,x.name,...(isMisc?[x.category]:[]),x.brand||(isSrv?(isVcs?'VCS':'OPTAGER'):''),(x.model||(isSrv&&!isVcs?'HD4000':''))+(x.isTemp?'*':''),x.serial])
+            ));
+            else children.push(emptyNote('Tiada rekod.'));
+            if (pmHasTemp(list)) children.push(emptyNote('* Unit gantian sementara.'));
+            children.push(spacer());
+          });
+        }
+        // ── VIR Checklist ── (same sections as the PDF: the technician-only
+        // "Default Konfigurasi…" ones are not for SPRM)
+        viewPMVirPrintSections.value.forEach(sec => {
           children.push(sectionHdr(sec));
           // DOCX tables here have no colspan support, so pure sub-heading
           // divider rows (isHeader, e.g. "DECK 1", "i. Configuration") are
@@ -33819,6 +33980,13 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
           }
           children.push(spacer());
         });
+      }
+
+      // ── Nota / Catatan ── (on the PDF, but was missing here)
+      if (String(r.notaCatatan||'').trim()) {
+        children.push(sectionHdr('NOTA / CATATAN TAMBAHAN'));
+        r.notaCatatan.split('\n').forEach(l => children.push(new Paragraph({ children: [new TextRun({ text: l, size: 17, bold: isNotaHeaderLine(l) })], indent: { left: 80 } })));
+        children.push(spacer());
       }
 
       // ── Tandatangan ──
@@ -34323,12 +34491,13 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // its site clause.
       const _now3 = new Date();
       const cutoff3 = new Date(_now3.getFullYear(), _now3.getMonth() - (laporanTempoh.value-1), 1); // same window as laporanFiltered
+      const until3 = new Date(_now3.getFullYear(), _now3.getMonth() + 1, 1);
       const recsForSiteChart = maintRecords.value.filter(r => {
         if(laporanProject.value !== 'all' && (r.project||'cctv') !== laporanProject.value) return false;
         let d = null;
         if(r.visitDate) d = new Date(r.visitDate);
         else if(r.year && r.month) d = new Date(r.year, r.month-1, 1);
-        return d && d >= cutoff3;
+        return d && d >= cutoff3 && d < until3;
       });
       const siteCM = {};
       recsForSiteChart.filter(r=>r.maintType==='CM').forEach(r => {
@@ -34416,7 +34585,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Laporan Penyelenggaraan</title>
 <style>body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:20px}h1{font-size:14px;color:#003366;text-align:center;margin:0}h2{font-size:11px;color:#003366;margin:14px 0 4px;border-left:3px solid #003366;padding-left:6px}.header{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:center;margin-bottom:16px;border-bottom:2px solid #003366;padding-bottom:10px}.header-logo{height:44px;max-width:140px;object-fit:contain;flex-shrink:0}.header-mid{flex:1}.co{font-size:13px;font-weight:800;color:#7A841A}.sub{font-size:10px;color:#555}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.stat{border:1px solid #ccc;border-radius:6px;padding:8px;text-align:center}.stat .n{font-size:18px;font-weight:700}.stat .l{font-size:9px;color:#666}.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.chart-box{border:1px solid #ddd;border-radius:6px;padding:8px}.chart-box img{width:100%}table{width:100%;border-collapse:collapse;margin-top:6px}th{background:#003366;color:#fff;padding:5px;font-size:10px;text-align:left}td{padding:4px 5px;border-bottom:1px solid #eee;font-size:10px}tr:nth-child(even){background:#f9f9f9}.footer{margin-top:14px;font-size:9px;color:#aaa;text-align:center;border-top:1px solid #ddd;padding-top:8px}.nota-hint{font-size:8.5px;color:#999;margin-top:4px}@media print{body{margin:10px}}</style>
 </head><body>
-<div class="header"><img src="LogoD1.svg" alt="Daya One" class="header-logo"><div class="header-mid"><div class="co">DAYA ONE RESOURCES SDN BHD</div><div class="sub">No 29-1 Jalan Equine 9A, Seri Kembangan 43300 Selangor</div><h1 style="margin-top:8px">LAPORAN PENYELENGGARAAN — ${months[0]?months[0].label:''} hingga ${months[months.length-1]?months[months.length-1].label:''}</h1><div class="sub">Projek: ${laporanProject.value==='all'?'Semua':laporanProject.value.toUpperCase()} &nbsp;|&nbsp; Site: ${laporanSite.value==='all'?'Semua':laporanSite.value} &nbsp;|&nbsp; Jana: ${new Date().toLocaleDateString('ms-MY')}</div></div><img src="Logo-SPRM.webp" onerror="this.onerror=null;this.src='Logo-SPRM.svg'" alt="SPRM" class="header-logo"></div>
+<div class="header"><img src="LogoD1.svg" alt="Daya One" class="header-logo"><div class="header-mid"><div class="co">DAYA ONE RESOURCES SDN BHD</div><div class="sub">No 29-1 Jalan Equine 9A, Seri Kembangan 43300 Selangor</div><h1 style="margin-top:8px">LAPORAN PENYELENGGARAAN — ${months[0]?months[0].label:''} hingga ${months[months.length-1]?months[months.length-1].label:''}</h1><div class="sub">Projek: ${laporanProject.value==='all'?'Semua':laporanProject.value.toUpperCase()} &nbsp;|&nbsp; Site: ${laporanSite.value==='all'?'Semua':esc([...SITES, ...VIR_SITES].find(x => x.id === laporanSite.value)?.name || laporanSite.value)} &nbsp;|&nbsp; Jana: ${new Date().toLocaleDateString('ms-MY')}</div></div><img src="Logo-SPRM.webp" onerror="this.onerror=null;this.src='Logo-SPRM.svg'" alt="SPRM" class="header-logo"></div>
 <div class="stats"><div class="stat"><div class="n" style="color:#003366">${recs.length}</div><div class="l">Jumlah Rekod</div></div><div class="stat"><div class="n" style="color:#7A841A">${pmCount}</div><div class="l">Rekod PM</div></div><div class="stat"><div class="n" style="color:#b71c1c">${cmCount}</div><div class="l">Rekod CM</div></div><div class="stat"><div class="n" style="color:#4a148c">${siteCount}</div><div class="l">Site Diliputi</div></div></div>
 <div class="charts"><div class="chart-box"><h2>Trend PM vs CM per Bulan</h2>${img1?`<img src="${img1}">`:''}</div><div class="chart-box"><h2>Nisbah PM : CM</h2>${img2?`<img src="${img2}">`:''}</div></div>
 <div class="charts"><div class="chart-box"><h2>Top Site — CM Tertinggi</h2>${img3?`<img src="${img3}">`:''}</div><div class="chart-box"><h2>Peralatan Kerap Gagal</h2>${img4?`<img src="${img4}">`:''}</div></div>
@@ -36654,6 +36823,9 @@ ${allIssues.length > 0 ? `
       const totalCM = recs.filter(r=>r.maintType==='CM').length;
       const cctvCompliance = SITES.length ? Math.round(cctvData.reduce((s,x)=>s+Math.min(100,x.pct),0)/SITES.length) : 0; // capped per site: an extra PM at one site mustn't hide a missed one elsewhere
       const virCompliance = VIR_SITES.length ? Math.round(virData.reduce((s,x)=>s+Math.min(100,x.pct),0)/VIR_SITES.length) : 0;
+      // VIR's target that year (1/2/1 over 2026-2028, else the old flat 2x) —
+      // the headings said "2x" above a table counting out of 1.
+      const virTarget = _virExpectedForYear(yr) || PM_PER_YEAR.vir;
       const worstSites = [...cctvData,...virData].filter(s=>s.pmCount<s.expected).sort((a,b)=>a.pct-b.pct).slice(0,5);
       const bestSites = [...cctvData,...virData].filter(s=>s.pmCount>=s.expected).slice(0,5);
 
@@ -36744,7 +36916,7 @@ tr:nth-child(even) td{background:#f9fafc}
     <div class="cp-title">Penyelenggaraan Sistem CCTV &amp; VIR</div>
     <div class="cp-sub">Disediakan untuk Suruhanjaya Pencegahan Rasuah Malaysia (SPRM)</div>
     <div class="cp-kpis">
-      <div class="cp-kpi"><b>${totalPM}</b><span>Lawatan PM</span></div>
+      <div class="cp-kpi"><b>${totalPM}</b><span>Rekod PM</span></div>
       <div class="cp-kpi"><b>${totalCM}</b><span>Kes CM</span></div>
       <div class="cp-kpi"><b>${cctvCompliance}%</b><span>Pematuhan CCTV</span></div>
       <div class="cp-kpi"><b>${virCompliance}%</b><span>Pematuhan VIR</span></div>
@@ -36778,7 +36950,7 @@ tr:nth-child(even) td{background:#f9fafc}
     <div style="font-size:9px;color:#888;margin-top:4px">${cctvData.filter(s=>s.pmCount>=s.expected).length} / ${SITES.length} site mencapai sasaran</div>
   </div>
   <div class="stat-box">
-    <div class="l" style="margin-bottom:6px">Kadar Pematuhan PM — VIR (Sasaran 2x/tahun)</div>
+    <div class="l" style="margin-bottom:6px">Kadar Pematuhan PM — VIR (Sasaran ${virTarget}x/tahun)</div>
     <div class="compliance-bar-wrap"><div class="compliance-bar" style="width:${virCompliance}%;background:${virCompliance>=80?'#7A841A':virCompliance>=50?'#f57c00':'#c62828'}">${virCompliance}%</div></div>
     <div style="font-size:9px;color:#888;margin-top:4px">${virData.filter(s=>s.pmCount>=s.expected).length} / ${VIR_SITES.length} site mencapai sasaran</div>
   </div>
@@ -36799,7 +36971,7 @@ ${worstSites.length||bestSites.length ? `<div class="highlight-grid">
 <table><thead><tr><th>#</th><th>Nama Site</th><th>PM Selesai</th><th>Bil. CM</th><th>Skor Kesihatan</th><th>Bulan PM</th></tr></thead>
 <tbody>${siteTableRows(cctvData,'cctv')}</tbody></table>
 
-<div class="section-title">STATUS PENYELENGGARAAN VIR — ${yr} (Sasaran: 2x PM/tahun, Interval 6 Bulan)</div>
+<div class="section-title">STATUS PENYELENGGARAAN VIR — ${yr} (Sasaran: ${virTarget}x PM/tahun${_virExpectedForYear(yr) ? ', ikut jadual kontrak' : ', Interval 6 Bulan'})</div>
 <table><thead><tr><th>#</th><th>Nama Site</th><th>PM Selesai</th><th>Bil. CM</th><th>Skor Kesihatan</th><th>Bulan PM</th></tr></thead>
 <tbody>${siteTableRows(virData,'vir')}</tbody></table>
 
@@ -37577,7 +37749,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       failureByModel.value.slice(0, 3).forEach(e => { if(e.count >= 2) map[e.model] = e.pct; });
       return map;
     });
-    function _riskKey(brand, model) { return (brand||'Tidak diketahui')+' — '+(model||'Tidak diketahui'); }
+    function _riskKey(brand, model) { return (canonBrand(brand)||'Tidak diketahui')+' — '+(canonModel(model)||'Tidak diketahui'); }
     function isHighRiskEquip(brand, model) {
       if(!brand && !model) return false;
       return highRiskEquipMap.value[_riskKey(brand, model)] !== undefined;
@@ -40542,7 +40714,9 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       confirmModal, askConfirm, respondConfirmModal, copyToClipboard, runToastUndo,
       darkMode, themeIconSpin, toggleDarkMode, morphSiteId,
       tvMode, tvProject, tvIdle, tvMapEl, tvRootEl, tvRotateKey, tvSiteRows, tvSummary, tvTickerItems, tvTickerDuration, tvClockStr, tvDateStr, tvLevel, tvSwitchProject, tvPoke, openTvMode, closeTvMode,
-      setTimeout
+      // Wrapped: a template calls it as a method of the page's own proxy, and
+      // the browser's bare setTimeout refuses that ("Illegal invocation").
+      setTimeout: (fn, ms) => window.setTimeout(fn, ms)
     };
   }
 }).mount('#app');
