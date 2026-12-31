@@ -15342,6 +15342,7 @@ createApp({
         pmStep.value = draft.pmStep || 1;
         page.value = 'new-pm';
         showToast('Draft borang dipulihkan.');
+        return true; // stay on it — see _postAuthLoad
       } else {
         clearPmDraftLocal();
       }
@@ -15455,6 +15456,7 @@ createApp({
           openSiteEquip(site, draft.project === 'vir' ? equipVirSystem.value : undefined);
         }
         showToast('Draf peralatan dipulihkan. Jangan lupa klik "Simpan Semua".', 'success');
+        return true;
       } else {
         clearEquipDraftLocal();
       }
@@ -18553,7 +18555,7 @@ Teruskan tukar emel?`)) return;
     function openEquipWarranty(w) { if(w && canEditWarranty.value) openEditWarranty(w); }
     async function deleteWarranty(w) {
       if(!canDeleteWarranty.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
-      if(!await askConfirm(`Padam rekod waranti "${w.equipmentName}" (${w.siteName})? Rekod akan dipindah ke Tong Sampah selama ${TRASH_RETENTION_DAYS} hari sebelum dipadam kekal.`)) return;
+      if(!await askConfirm(`Padam rekod waranti "${w.equipmentName || '-'}" (${w.siteName || '-'})? Rekod akan dipindah ke Tong Sampah selama ${TRASH_RETENTION_DAYS} hari sebelum dipadam kekal.`)) return;
       loading.value = true; // see deleteContract
       try {
         const data = await _softDeleteToTrash('equipmentWarranty', 'deletedEquipmentWarranty', w.id);
@@ -20803,7 +20805,7 @@ tr.late td{background:#fff3e0}
     }
     async function deleteVirWarranty(w) {
       if(!canEditVirWarranty.value){ showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
-      if(!await askConfirm(`Padam rekod waranti "${w.equipmentName}" (${w.siteName})? Rekod akan dipindah ke Tong Sampah selama ${TRASH_RETENTION_DAYS} hari sebelum dipadam kekal.`)) return;
+      if(!await askConfirm(`Padam rekod waranti "${w.equipmentName || '-'}" (${w.siteName || '-'})? Rekod akan dipindah ke Tong Sampah selama ${TRASH_RETENTION_DAYS} hari sebelum dipadam kekal.`)) return;
       loading.value = true; // see deleteContract
       try {
         const data = await _softDeleteToTrash('virEquipmentWarranty', 'deletedVirEquipmentWarranty', w.id);
@@ -26147,21 +26149,9 @@ tr.late td{background:#fff3e0}
       if(await askConfirm('Adakah anda pasti untuk keluar?', {danger:false})) doLogout();
     }
 
-    async function doLogout() {
-      // An equipment edit made in the last 2s (autosave debounce) was never
-      // sent: the timer fired after signOut, found no permission and gave
-      // up. Send it now, while still signed in — capped so a slow network
-      // can't hold the logout.
-      if(_equipAutoSaveTimer) {
-        clearTimeout(_equipAutoSaveTimer);
-        _equipAutoSaveTimer = null;
-        try { await Promise.race([_writeSiteEquipToFirestore({ toast:false }), new Promise(r => setTimeout(r, 5000))]); } catch(e) {}
-      }
-      const _logName = authProfile.value?.name || authProfile.value?.username || '';
-      if(_myEditingRec) { try { await Promise.race([_setMyEditing(''), new Promise(r => setTimeout(r, 2000))]); } catch(e) {} }
-      // Capped like the two above: offline, a Firestore write never resolves,
-      // so the logout (idle auto-logout too) used to stop here forever.
-      await Promise.race([logAudit('LOGOUT', _logName), new Promise(r => setTimeout(r, 3000))]);
+    // Both halves of what a logout clears, shared by doLogout and
+    // _wipeForNextUser below.
+    function _closeUserUi() {
       // Close every dialog. On a shared PC an idle auto-logout used to leave
       // a half-filled form (RMA, user, kontrak, peralatan...) or a pending
       // "Padam ...?" confirmation open, and the NEXT person to sign in got
@@ -26195,40 +26185,16 @@ tr.late td{background:#fff3e0}
       jadualFilterStaff.value = ''; jadualFilterTeam.value = '';
       clearAllPmFilters(); resetNotaFilters();
       Object.assign(backlogFilter, { status:'open', project:'all', site:'', type:'all', q:'', sort:'oldest' });
-      // "Secure Session Wipe" — brief CRT-style black wipe while the actual
-      // teardown below happens hidden underneath it. Deliberately a plain
-      // body-appended overlay (see .logout-wipe-overlay), NOT a CSS
-      // transform on #app itself — transforming #app would make it a new
-      // containing block for every position:fixed descendant inside it
-      // (modals, the offline banner, scroll-top button, etc.), silently
-      // breaking their positioning for the animation's duration.
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let wipe = null, wipeMsg = null;
-      if (!reduceMotion) {
-        wipe = document.createElement('div');
-        wipe.className = 'logout-wipe-overlay';
-        document.body.appendChild(wipe);
-        // Separate sibling element, not a child of `wipe` — see
-        // .logout-wipe-msg's own comment for why.
-        wipeMsg = document.createElement('div');
-        wipeMsg.className = 'logout-wipe-msg';
-        wipeMsg.textContent = 'Sesi Ditamatkan Dengan Selamat';
-        document.body.appendChild(wipeMsg);
-        await new Promise(r => setTimeout(r, 450));
-      }
-      _clearPinOk(); // next superadmin session on this device must pass the PIN again
-      // Same shared/kiosk-device reasoning as the cache/data wipes below:
-      // the last-visited page is remembered across sessions, so without
-      // this the NEXT person to sign in gets restored onto whatever page
-      // the previous user was on — including role-gated ones they
-      // shouldn't reach (restoreLastPage() sets page.value directly,
-      // bypassing the nav item's v-if). _canLandOnPage() now also blocks
-      // that, but clearing the key removes the cross-session leak itself.
-      try { localStorage.removeItem(LAST_PAGE_KEY); } catch(e) {}
-      _stopAllLive(); // before signOut, or every listener errors on the lost permission
-      auth.signOut();
-      authProfile.value=null;
-      loginUser.value = rememberId.value ? (_lsGet('pm_rememberIdVal') || '') : ''; loginPass.value='';
+      // Same for the search text and filters of the other lists.
+      [contractFilterStatus, warrantyFilterVendor, warrantyFilterPrincipal, warrantyFilterStatus, warrantyFilterSite, warrantySearch,
+       letterMemoFilterSite, letterMemoFilterCategory, letterMemoFilterProject, letterMemoSearch,
+       cmCaseFilterSite, cmCaseFilterProject, cmCaseFilterStatus, cmCaseSearch,
+       rmaFilterType, rmaFilterStatus, rmaFilterSite, virWarrantyFilterStatus, virWarrantyFilterSite, virWarrantyFilterSystem, virWarrantySearch,
+       sitesSearch, cpSearch, cpFilter, kontraktorSearch, kontraktorFilterNegeri, assetSearch, laporanNotaSearch].forEach(x => { x.value = ''; });
+      rmaFilterUnit.value = null; userStatusFilter.value = 'all';
+      Object.assign(auditLogFilter, { user:'', action:'', dateFrom:'', dateTo:'', q:'' });
+    }
+    function _dropUserData() {
       allUsers.value=[];
       pwChange.newPw=''; pwChange.confirmPw=''; pwChange.err='';
       ocrState.active=false; ocrState.tokens=[];
@@ -26295,6 +26261,81 @@ tr.late td{background:#fff3e0}
       // it, and keeping it is what lets a technician resume a half-filled
       // form after the 30-min idle auto-logout.
       clearEquipDraftLocal();
+    }
+    // Signed out some other way (Keluar in another tab, session revoked):
+    // doLogout never ran here, so the next person to sign in on this tab got
+    // the previous user's open dialog, page, filters, ticked rows and pending
+    // equipment autosave — able to save them under their own account. The same
+    // person signing back in keeps their place.
+    let _sessionUid = null;
+    function _wipeForNextUser(uid) {
+      const prev = _sessionUid;
+      _sessionUid = uid;
+      if(!prev || prev === uid) return;
+      // Timers first: they would fire under the new account.
+      clearTimeout(_equipAutoSaveTimer); _equipAutoSaveTimer = null;
+      clearTimeout(_equipDraftTimer);
+      clearTimeout(_pmDraftTimer); _pmDraftTimer = null;
+      _myEditingRec = '';
+      _stopAllLive();
+      _closeUserUi();
+      try { localStorage.removeItem(LAST_PAGE_KEY); } catch(e) {}
+      _dropUserData();
+      page.value = 'dashboard';
+    }
+
+    async function doLogout() {
+      // An equipment edit made in the last 2s (autosave debounce) was never
+      // sent: the timer fired after signOut, found no permission and gave
+      // up. Send it now, while still signed in — capped so a slow network
+      // can't hold the logout.
+      if(_equipAutoSaveTimer) {
+        clearTimeout(_equipAutoSaveTimer);
+        _equipAutoSaveTimer = null;
+        try { await Promise.race([_writeSiteEquipToFirestore({ toast:false }), new Promise(r => setTimeout(r, 5000))]); } catch(e) {}
+      }
+      const _logName = authProfile.value?.name || authProfile.value?.username || '';
+      if(_myEditingRec) { try { await Promise.race([_setMyEditing(''), new Promise(r => setTimeout(r, 2000))]); } catch(e) {} }
+      // Capped like the two above: offline, a Firestore write never resolves,
+      // so the logout (idle auto-logout too) used to stop here forever.
+      await Promise.race([logAudit('LOGOUT', _logName), new Promise(r => setTimeout(r, 3000))]);
+      _closeUserUi();
+      // "Secure Session Wipe" — brief CRT-style black wipe while the actual
+      // teardown below happens hidden underneath it. Deliberately a plain
+      // body-appended overlay (see .logout-wipe-overlay), NOT a CSS
+      // transform on #app itself — transforming #app would make it a new
+      // containing block for every position:fixed descendant inside it
+      // (modals, the offline banner, scroll-top button, etc.), silently
+      // breaking their positioning for the animation's duration.
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let wipe = null, wipeMsg = null;
+      if (!reduceMotion) {
+        wipe = document.createElement('div');
+        wipe.className = 'logout-wipe-overlay';
+        document.body.appendChild(wipe);
+        // Separate sibling element, not a child of `wipe` — see
+        // .logout-wipe-msg's own comment for why.
+        wipeMsg = document.createElement('div');
+        wipeMsg.className = 'logout-wipe-msg';
+        wipeMsg.textContent = 'Sesi Ditamatkan Dengan Selamat';
+        document.body.appendChild(wipeMsg);
+        await new Promise(r => setTimeout(r, 450));
+      }
+      _clearPinOk(); // next superadmin session on this device must pass the PIN again
+      // Same shared/kiosk-device reasoning as the cache/data wipes below:
+      // the last-visited page is remembered across sessions, so without
+      // this the NEXT person to sign in gets restored onto whatever page
+      // the previous user was on — including role-gated ones they
+      // shouldn't reach (restoreLastPage() sets page.value directly,
+      // bypassing the nav item's v-if). _canLandOnPage() now also blocks
+      // that, but clearing the key removes the cross-session leak itself.
+      try { localStorage.removeItem(LAST_PAGE_KEY); } catch(e) {}
+      _stopAllLive(); // before signOut, or every listener errors on the lost permission
+      auth.signOut();
+      authProfile.value=null;
+      loginUser.value = rememberId.value ? (_lsGet('pm_rememberIdVal') || '') : ''; loginPass.value='';
+      _dropUserData();
+      _sessionUid = null; // already wiped — see _wipeForNextUser
       page.value='dashboard';
       if (wipe) {
         await nextTick();
@@ -26823,10 +26864,28 @@ tr.late td{background:#fff3e0}
     }
     // Word: the tables, cell by cell. Read as plain text every cell became a
     // line — and a piece of equipment — of its own.
+    // <table> → rows of text with every cell under its own column. A cell merged
+    // down (rowSpan) or across (colSpan) gives its text once and '' for the
+    // rest, same as Excel — without the rowSpan part, each row under a merged
+    // "Lokasi" cell slid left (IP landed in No. Siri, model in Brand).
+    function _tableGrid(table) {
+      const rows = [...table.rows], grid = rows.map(() => []);
+      rows.forEach((tr, y) => {
+        let x = 0;
+        [...tr.cells].forEach(c => {
+          while(grid[y][x] !== undefined) x++;
+          const w = Math.max(1, c.colSpan), h = c.rowSpan === 0 ? rows.length - y : Math.max(1, c.rowSpan);
+          for(let dy = 0; dy < h && y + dy < rows.length; dy++) for(let dx = 0; dx < w; dx++) grid[y + dy][x + dx] = '';
+          grid[y][x] = [...c.childNodes].map(n => n.textContent.trim()).filter(Boolean).join(' ');
+          x += w;
+        });
+      });
+      return grid.map(r => Array.from(r, v => v ?? ''));
+    }
     function _rowsFromDocxHtml(html, kind) {
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const tables = [...doc.querySelectorAll('table')].filter(t => !t.querySelector('table'))
-        .map(t => [...t.rows].map(tr => [...tr.cells].flatMap(c => [[...c.childNodes].map(n => n.textContent.trim()).filter(Boolean).join(' '), ...Array(Math.max(0, c.colSpan - 1)).fill('')])))
+        .map(_tableGrid)
         .filter(a => a.length);
       const out = [], plain = [];
       let head = null;
@@ -32858,6 +32917,8 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         const docRef = db.collection('pmRecords').doc(pm._draftId);
         const _pmCountBefore = siteHealthScores.value[data.siteId]?.pmCount;
         await _fw(docRef.set(data));
+        // Live again: its copy in Tong Sampah would only overwrite it later.
+        if(_recreateDeleted) db.collection('deletedPmRecords').doc(pm._draftId).delete().catch(() => {});
         if(status === 'submitted') {
           try {
             // Said nothing before — the borang's issues just never reached the Backlog.
@@ -33327,6 +33388,12 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const start = _refContractStart(r.project === 'vir' ? 'vir' : 'cctv', _pmRecDateStr(r))?.getTime() ?? 0;
       return [seg.slice(0, 3).join('/'), seg.slice(4, -1).join('/'), n, start].join('|');
     }
+    // A record can be live AND in Tong Sampah (saved again after it was
+    // deleted): restoring used to replace the newer live one without a word.
+    async function _okReplaceLive(collection, id) {
+      if(!(await db.collection(collection).doc(id).get()).exists) return true;
+      return askConfirm('Rekod ini masih aktif dalam sistem — ia disimpan semula selepas dipadam.\n\nGantikan rekod aktif itu dengan salinan lama dari Tong Sampah?');
+    }
     async function restoreDeletedRecord(id) {
       if(authProfile.value?.role !== 'superadmin') { showToast('Hanya superadmin boleh memulihkan rekod.', 'error'); return; }
       const rec = trashedPmRecords.value.find(r=>r.id===id);
@@ -33352,6 +33419,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // there. Without this the pre-dialog check above is advisory only.
       if(_refNoTaken()) { _refNoErr(); return; }
       try {
+        if(!await _okReplaceLive('pmRecords', id)) return;
         const { deletedAt, deletedBy, id:_id, ...data } = rec;
         const batch = db.batch();
         // Older trashed records may still carry equipment credentials —
@@ -33367,7 +33435,9 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
         // directly. `data` here came from a Firestore read (loadTrash), not
         // a fresh write, so its timestamps are already real — no sentinel
         // stand-in needed like savePM's case.
-        if(!pmRecords.value.some(r => r.id === id)) pmRecords.value.unshift(_tidyRecordLists({ id, ...data }));
+        const _at = pmRecords.value.findIndex(r => r.id === id);
+        if(_at > -1) pmRecords.value[_at] = _tidyRecordLists({ id, ...data });
+        else pmRecords.value.unshift(_tidyRecordLists({ id, ...data }));
         logAudit('BORANG_RESTORE', rec.refNo||id);
         showToast('Rekod berjaya dipulihkan!');
       } catch(e) { showToast('Gagal memulihkan rekod: ' + e.message, 'error'); }
@@ -33395,16 +33465,28 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       const snap = await db.collection(collection).doc(id).get();
       // Batched — see deleteRecord() above for why (avoids a record existing
       // in both the live and trash collections if one write fails).
-      const batch = db.batch();
-      if(snap.exists) {
-        batch.set(db.collection(deletedCollection).doc(id), {
-          ...snap.data(),
-          deletedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          deletedBy: authUser.value?.email || '',
-        });
+      const _move = () => {
+        const batch = db.batch();
+        if(snap.exists) {
+          batch.set(db.collection(deletedCollection).doc(id), {
+            ...snap.data(),
+            deletedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            deletedBy: authUser.value?.email || '',
+          });
+        }
+        batch.delete(db.collection(collection).doc(id));
+        return _fw(batch.commit());
+      };
+      try { await _move(); }
+      catch(e) {
+        // An older copy of the same record still in Tong Sampah (deleted, then
+        // saved again or brought back by a backup restore) turns the set into
+        // an update, which the rules refuse: the record could not be deleted
+        // by anyone. Drop that copy, then try once more.
+        if(e.code !== 'permission-denied' || !snap.exists) throw e;
+        try { await _fw(db.collection(deletedCollection).doc(id).delete()); } catch(e2) { throw e; }
+        await _move();
       }
-      batch.delete(db.collection(collection).doc(id));
-      await _fw(batch.commit());
       // Returned so callers can offer an immediate "Undo" toast action
       // without depending on the Tong Sampah page's own trashed-list cache
       // (which is usually empty — only populated once that page is opened).
@@ -33445,6 +33527,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       // in another tab, or auto-purged past the retention window) reported
       // a successful restore that never happened.
       if(!rec) throw new Error('Rekod tiada dalam Tong Sampah — mungkin telah dipadam kekal.');
+      if(!await _okReplaceLive(collection, id)) return null;
       const { deletedAt, deletedBy, id:_id, ...data } = rec;
       const batch = db.batch();
       batch.set(db.collection(collection).doc(id), data);
@@ -33498,6 +33581,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       if(!rec || !await askConfirm(`Pulihkan kontrak "${rec.title||id}"?`)) return;
       try {
         const data = await _restoreFromTrash('deletedContracts', 'contracts', id, trashedContracts);
+        if(!data) return; // kept the live one
         if(data) _localUpsert(contracts, id, data, (a,b) => (a.endDate||'').localeCompare(b.endDate||''));
         logAudit('CONTRACT_RESTORE', rec.title||id);
         showToast('Kontrak berjaya dipulihkan!');
@@ -33530,6 +33614,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       if(!rec || !await askConfirm(`Pulihkan waranti "${rec.equipmentName||id}" (${rec.siteName||'-'})?`)) return;
       try {
         const data = await _restoreFromTrash('deletedEquipmentWarranty', 'equipmentWarranty', id, trashedWarranty);
+        if(!data) return; // kept the live one
         if(data) _localUpsert(warranty, id, data, (a,b) => (a.endDate||'').localeCompare(b.endDate||''));
         logAudit('WARRANTY_RESTORE', `${rec.equipmentName||id} — ${rec.siteName||'-'}`);
         showToast('Waranti berjaya dipulihkan!');
@@ -33562,6 +33647,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       if(!rec || !await askConfirm(`Pulihkan waranti VIR "${rec.equipmentName||id}" (${rec.siteName||'-'})?`)) return;
       try {
         const data = await _restoreFromTrash('deletedVirEquipmentWarranty', 'virEquipmentWarranty', id, trashedVirWarranty);
+        if(!data) return; // kept the live one
         if(data) _localUpsert(virWarranty, id, data, (a,b) => (a.endDate||'').localeCompare(b.endDate||''));
         logAudit('VIR_WARRANTY_RESTORE', `${rec.equipmentName||id} — ${rec.siteName||'-'}`);
         showToast('Waranti VIR berjaya dipulihkan!');
@@ -33594,6 +33680,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       if(!rec || !await askConfirm(`Pulihkan surat/memo "${letterMemoCategoryLabel(rec.category)}" (${fmtDate(rec.letterDate)})?`)) return;
       try {
         const data = await _restoreFromTrash('deletedSuratMemo', 'suratMemo', id, trashedSuratMemo);
+        if(!data) return; // kept the live one
         if(data) _localUpsert(letterMemos, id, data, (a,b) => (b.letterDate||'').localeCompare(a.letterDate||''));
         logAudit('LETTER_MEMO_RESTORE', `${letterMemoCategoryLabel(rec.category)} — ${rec.letterDate}`);
         showToast('Surat/memo berjaya dipulihkan!');
@@ -33627,6 +33714,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       if(!rec || !await askConfirm(`Pulihkan kes CM "${rec.title}" (${rec.siteName})?`)) return;
       try {
         const data = await _restoreFromTrash('deletedCmCases', 'cmCases', id, trashedCmCases);
+        if(!data) return; // kept the live one
         // Tidied like every other way in (load, live, Undo) — a case with a
         // malformed `entries` blanked the whole Log Kes CM list (flatMap).
         if(data) _localUpsert(cmCases, id, _tidyCmCase({ ...data }), (a,b) => (b.openedDate||'').localeCompare(a.openedDate||''));
@@ -33663,6 +33751,7 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
       if(!rec || !await askConfirm(`Pulihkan rekod RMA "${recLabel}"?`)) return;
       try {
         const data = await _restoreFromTrash('deletedRmaRecords', 'rmaRecords', id, trashedRma);
+        if(!data) return; // kept the live one
         if(data) _localUpsert(rmaRecords, id, data, (a,b) => (b.sendDate||'').localeCompare(a.sendDate||''));
         logAudit('RMA_RESTORE', recLabel);
         showToast('Rekod RMA berjaya dipulihkan!');
@@ -35595,9 +35684,13 @@ Unit asal ${bo.brand||''} ${bo.model||''} (SN ${bo.serial||'-'}) tidak akan dipu
     });
     async function runNotaBackfill() {
       if(!['superadmin','admin'].includes(authProfile.value?.role)) { showToast('Anda tiada kebenaran untuk tindakan ini.','error'); return; }
-      const { specs, borang } = notaBackfillPending.value;
+      let { specs, borang } = notaBackfillPending.value;
       if(!specs.length) return;
       if(!await askConfirm(`Masukkan ${specs.length} isu dari ${borang} borang ke Daftar Isu Tertunggak?\n\nSemua bermula sebagai TERBUKA. Isu lama yang sebenarnya sudah selesai boleh ditutup sekali gus dengan "Tutup pukal".`, { danger:false, title:'Daftar Isu Tertunggak' })) return;
+      // Another admin may have imported (and closed) some while the question was
+      // up — writing those again would reopen them.
+      specs = specs.filter(([id]) => !_notaIssueById.value.has(id));
+      if(!specs.length) { showToast('Isu ini sudah dimasukkan oleh pengguna lain.'); return; }
       const FV = firebase.firestore.FieldValue, coll = db.collection('notaIssues');
       const who = authProfile.value?.name || authProfile.value?.username || authUser.value?.email || '', email = authUser.value?.email || '', at = Date.now();
       loading.value = true;
@@ -40240,9 +40333,9 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
       // call would then hang forever, its promise never resolved).
       // Native confirm() never had this problem since it blocked the
       // whole JS thread until dismissed, serializing these for free.
-      await checkPmDraftRecovery();
-      await checkEquipDraftRecovery();
-      restoreLastPage();
+      const _pmBack = await checkPmDraftRecovery();
+      const _eqBack = await checkEquipDraftRecovery();
+      if(!_pmBack && !_eqBack) restoreLastPage(); // a recovered draft has already opened its own page
       // Eager (not just on nav-click) — warrantyExpiringCount's nav
       // badge and the "Perlu Perhatian Hari Ini" dashboard widget both
       // need this on every login/refresh, not only after the user
@@ -40789,6 +40882,7 @@ td{padding:5px 8px;border-bottom:1px solid #eaecf2}
         let profileGone = false, profileRefused = false;
         try {
           if(user) {
+          _wipeForNextUser(user.uid);
             // Login screen (clock tick + rotating tips) isn't shown while
             // authenticated — these two 1s/6s intervals were never cleared
             // anywhere before, so they kept firing in the background for
